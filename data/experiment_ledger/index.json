@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-11-30T04:14:05.907623+00:00",
-  "records": 1913,
-  "runs": 493,
+  "generated_at": "2026-11-30T06:28:23.654433+00:00",
+  "records": 1914,
+  "runs": 494,
   "experiments": {
     "cortex": {
-      "runs": 112,
-      "generations": 112,
-      "accepted_generations": 78,
-      "acceptance_rate": 0.6964285714285714,
+      "runs": 113,
+      "generations": 113,
+      "accepted_generations": 79,
+      "acceptance_rate": 0.6991150442477876,
       "top_runs_by_anchor": [
         {
           "experiment": "cortex",
@@ -192,9 +192,9 @@
           "best_full_delta": 1.0
         },
         "unpromoted": {
-          "generations": 40,
-          "runs": 40,
-          "accepted_generations": 40,
+          "generations": 41,
+          "runs": 41,
+          "accepted_generations": 41,
           "acceptance_rate": 1.0,
           "best_anchor_delta": 1.0,
           "best_full_delta": 5.0
@@ -746,8 +746,8 @@
   },
   "knowledge_domains": {
     "sol_manifold": {
-      "records": 1612,
-      "accepted_generations": 465,
+      "records": 1613,
+      "accepted_generations": 466,
       "experiments": [
         "cortex",
         "dream",
@@ -804,15 +804,15 @@
       ]
     },
     "injection:grail": {
-      "records": 111,
-      "accepted_generations": 78,
+      "records": 112,
+      "accepted_generations": 79,
       "experiments": [
         "cortex"
       ]
     },
     "damping": {
-      "records": 97,
-      "accepted_generations": 70,
+      "records": 98,
+      "accepted_generations": 71,
       "experiments": [
         "cortex"
       ]
@@ -1126,8 +1126,8 @@
       ]
     },
     "psi_diffusion": {
-      "records": 22,
-      "accepted_generations": 11,
+      "records": 23,
+      "accepted_generations": 12,
       "experiments": [
         "cortex"
       ]
@@ -32824,8 +32824,8 @@
       ]
     },
     "stable_replay": {
-      "records": 74,
-      "accepted_generations": 74,
+      "records": 75,
+      "accepted_generations": 75,
       "experiments": [
         "cortex"
       ]
@@ -32910,8 +32910,8 @@
       ]
     },
     "mechanistic_gap": {
-      "records": 75,
-      "accepted_generations": 60,
+      "records": 76,
+      "accepted_generations": 61,
       "experiments": [
         "cortex"
       ]

@@ -1,11 +1,11 @@
 # Experiment Ledger
 
-Generated: 2026-11-30T04:14:05.907623+00:00
-Records: 1913 | Runs: 493
+Generated: 2026-11-30T06:28:23.654433+00:00
+Records: 1914 | Runs: 494
 
 ## cortex
 
-- Runs: 112 | Generations: 112 | Accepted: 78 | Acceptance: 69.64%
+- Runs: 113 | Generations: 113 | Accepted: 79 | Acceptance: 69.91%
 
 ### Modes
 
@@ -16,7 +16,7 @@ Records: 1913 | Runs: 493
 | open_question | 33 | 33 | 33 | 100.00% | 1.0000 | 8.0000 |
 | unexplored_param | 2 | 2 | 2 | 100.00% | 1.0000 | 4.0000 |
 | unfalsified | 1 | 1 | 1 | 100.00% | 1.0000 | 1.0000 |
-| unpromoted | 40 | 40 | 40 | 100.00% | 1.0000 | 5.0000 |
+| unpromoted | 41 | 41 | 41 | 100.00% | 1.0000 | 5.0000 |
 | weak_evidence | 1 | 1 | 1 | 100.00% | 1.0000 | 10.0000 |
 
 ### Top Runs
@@ -134,7 +134,7 @@ Records: 1913 | Runs: 493
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| sol_manifold | 1612 | 465 | cortex, dream, self_train |
+| sol_manifold | 1613 | 466 | cortex, dream, self_train |
 | policy_adaptation | 1138 | 25 | self_train |
 | dream_replay | 362 | 362 | dream |
 | entropy_band:0p90 | 355 | 355 | dream |
@@ -142,8 +142,8 @@ Records: 1913 | Runs: 493
 | entropy_band:0p70 | 242 | 242 | dream |
 | entropy_band:0p80 | 178 | 178 | dream |
 | open_questions | 133 | 8 | rsi |
-| injection:grail | 111 | 78 | cortex |
-| damping | 97 | 70 | cortex |
+| injection:grail | 112 | 79 | cortex |
+| damping | 98 | 71 | cortex |
 | rho:1 | 87 | 87 | dream |
 | entropy_band:0p60 | 42 | 42 | dream |
 | source:cx_20260316_064244 | 38 | 38 | dream |
@@ -188,7 +188,7 @@ Records: 1913 | Runs: 493
 | source:cx_20260217_013501 | 30 | 30 | dream |
 | source:cx_20260216_063358 | 24 | 24 | dream |
 | source:cx_20261109_062619 | 24 | 24 | dream |
-| psi_diffusion | 22 | 11 | cortex |
+| psi_diffusion | 23 | 12 | cortex |
 | entropy_band:0p50 | 21 | 21 | dream |
 | entropy_band:0p10 | 20 | 20 | dream |
 | source:cx_20260214_074804 | 18 | 18 | dream |
@@ -4721,7 +4721,7 @@ Records: 1913 | Runs: 493
 | basin_reinforced | 107 | 107 | dream |
 | high_replay_yield | 78 | 78 | dream |
 | threshold_transition | 78 | 57 | cortex |
-| stable_replay | 74 | 74 | cortex |
+| stable_replay | 75 | 75 | cortex |
 | basin_migration | 30 | 30 | cortex |
 | topological_reorganization | 30 | 30 | cortex |
 | accepted_candidate | 25 | 25 | self_train |
@@ -4738,7 +4738,7 @@ Records: 1913 | Runs: 493
 | decay_dominant | 356 | 356 | dream |
 | cycle_error | 125 | 0 | rsi |
 | entropy_band_drift | 112 | 112 | dream |
-| mechanistic_gap | 75 | 60 | cortex |
+| mechanistic_gap | 76 | 61 | cortex |
 | unknown_mechanics | 65 | 56 | cortex |
 | open_question | 34 | 34 | cortex |
 | unmapped_regime | 30 | 30 | cortex |

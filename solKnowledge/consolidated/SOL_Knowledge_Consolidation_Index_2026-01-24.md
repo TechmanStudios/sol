@@ -1285,3 +1285,20 @@ Additional proof packets were promoted by tying claim-ledger items to on-disk CS
   - Question: What are the canonical metric outputs for standard injection protocols?
   - Claim: CL-3 | Sanity: PASS
   - Gap: CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins — no proof packet found
+
+## Cortex Session: CX-20261130-062752 (consolidated 2026-11-30)
+
+- [PP-2026-11-30-cortex-CX-20261130-062752-h-001-damping.md](solKnowledge/proof_packets/PP-2026-11-30-cortex-CX-20261130-062752-h-001-damping.md)
+  - Question: How does damping affect entropy, flux, and mass over 200 steps?
+  - Claim: CL-1 | Sanity: PASS
+  - Gap: CL-1 (Robust): Baseline restore is non-negotiable for comparability — no proof packet found
+
+- [PP-2026-11-30-cortex-CX-20261130-062752-h-002-psi_diffusion.md](solKnowledge/proof_packets/PP-2026-11-30-cortex-CX-20261130-062752-h-002-psi_diffusion.md)
+  - Question: How does psi_diffusion affect entropy distribution and basin selection?
+  - Claim: CL-2 | Sanity: PASS
+  - Gap: CL-2 (Supported): Degree-power anchored CapLaw generalizes beyond superhubs and is dt-robust at coarse scale — no proof packet found
+
+- [PP-2026-11-30-cortex-CX-20261130-062752-h-003-None.md](solKnowledge/proof_packets/PP-2026-11-30-cortex-CX-20261130-062752-h-003-None.md)
+  - Question: Do different injection targets produce distinct basin formations?
+  - Claim: CL-3 | Sanity: PASS
+  - Gap: CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins — no proof packet found

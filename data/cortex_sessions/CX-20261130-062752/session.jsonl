@@ -1,0 +1,31 @@
+{"ts": "2026-11-30T06:27:52.468671Z", "event": "session_start", "session_id": "CX-20261130-062752", "config": {"max_protocols": "3", "max_total_steps": "100000", "gap_type_filter": "None", "dry_run": "False", "out_dir": "/home/runner/work/sol/sol/data/cortex_sessions", "strict_guardrails": "True", "verbose": "True"}}
+{"ts": "2026-11-30T06:27:53.659514Z", "event": "meta_gap_prioritized", "top_gap": "unpromoted:CL-1", "boosted_priority": 4.7138}
+{"ts": "2026-11-30T06:27:53.673231Z", "event": "knowledge_scan", "total_gaps": 696, "by_type": {"unpromoted": 6, "unfalsified": 4, "replication": 385, "unexplored_param": 4, "open_question": 225, "weak_evidence": 71, "headless_baseline": 1}}
+{"ts": "2026-11-30T06:27:53.715736Z", "event": "gap_selected", "gap_id": "unpromoted:CL-1", "gap_type": "unpromoted", "priority": 2, "description": "CL-1 (Robust): Baseline restore is non-negotiable for comparability \u2014 no proof packet found"}
+{"ts": "2026-11-30T06:27:53.717062Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-1", "memory_context": "Memory nodes: 31 | Memory edges: 163 | Avg confidence: 0.344 | Tags: basin(31), entropy(31), rhoMax(31)"}
+{"ts": "2026-11-30T06:27:53.717245Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-1", "template": "parameter_sweep"}
+{"ts": "2026-11-30T06:27:53.717282Z", "event": "hypothesis_generated", "hypothesis_id": "H-001", "template": "parameter_sweep", "question": "How does damping affect entropy, flux, and mass over 200 steps?"}
+{"ts": "2026-11-30T06:27:53.717436Z", "event": "hypothesis_augmented", "hypothesis_id": "H-001", "memory_falsifiers": 2}
+{"ts": "2026-11-30T06:27:53.717794Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261130-062752/protocols/h-001_protocol.json"}
+{"ts": "2026-11-30T06:27:53.774506Z", "event": "execution_start", "hypothesis_id": "H-001", "series": "h-001"}
+{"ts": "2026-11-30T06:28:02.957614Z", "event": "execution_complete", "hypothesis_id": "H-001", "elapsed_sec": 9.18, "sanity_passed": true, "anomalies": [], "total_session_steps": 2400}
+{"ts": "2026-11-30T06:28:02.957858Z", "event": "meta_recorded", "hypothesis_id": "H-001", "template": "parameter_sweep", "gap_type": "unpromoted"}
+{"ts": "2026-11-30T06:28:02.979363Z", "event": "gap_selected", "gap_id": "unpromoted:CL-2", "gap_type": "unpromoted", "priority": 2, "description": "CL-2 (Supported): Degree-power anchored CapLaw generalizes beyond superhubs and is dt-robust at coarse scale \u2014 no proof "}
+{"ts": "2026-11-30T06:28:02.980507Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-2", "memory_context": "Memory nodes: 31 | Memory edges: 163 | Avg confidence: 0.344 | Tags: basin(31), entropy(31), rhoMax(31)"}
+{"ts": "2026-11-30T06:28:02.980788Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-2", "template": "psi_sensitivity"}
+{"ts": "2026-11-30T06:28:02.980833Z", "event": "hypothesis_generated", "hypothesis_id": "H-002", "template": "psi_sensitivity", "question": "How does psi_diffusion affect entropy distribution and basin selection?"}
+{"ts": "2026-11-30T06:28:02.980983Z", "event": "hypothesis_augmented", "hypothesis_id": "H-002", "memory_falsifiers": 2}
+{"ts": "2026-11-30T06:28:02.981185Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261130-062752/protocols/h-002_protocol.json"}
+{"ts": "2026-11-30T06:28:02.981221Z", "event": "execution_start", "hypothesis_id": "H-002", "series": "h-002"}
+{"ts": "2026-11-30T06:28:20.303736Z", "event": "execution_complete", "hypothesis_id": "H-002", "elapsed_sec": 17.32, "sanity_passed": true, "anomalies": [], "total_session_steps": 6900}
+{"ts": "2026-11-30T06:28:20.303961Z", "event": "meta_recorded", "hypothesis_id": "H-002", "template": "psi_sensitivity", "gap_type": "unpromoted"}
+{"ts": "2026-11-30T06:28:20.325819Z", "event": "gap_selected", "gap_id": "unpromoted:CL-3", "gap_type": "unpromoted", "priority": 2, "description": "CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins \u2014 no p"}
+{"ts": "2026-11-30T06:28:20.327080Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-3", "memory_context": "Memory nodes: 31 | Memory edges: 163 | Avg confidence: 0.344 | Tags: basin(31), entropy(31), rhoMax(31)"}
+{"ts": "2026-11-30T06:28:20.327254Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-3", "template": "injection_comparison"}
+{"ts": "2026-11-30T06:28:20.327293Z", "event": "hypothesis_generated", "hypothesis_id": "H-003", "template": "injection_comparison", "question": "Do different injection targets produce distinct basin formations?"}
+{"ts": "2026-11-30T06:28:20.327372Z", "event": "hypothesis_augmented", "hypothesis_id": "H-003", "memory_falsifiers": 2}
+{"ts": "2026-11-30T06:28:20.327561Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261130-062752/protocols/h-003_protocol.json"}
+{"ts": "2026-11-30T06:28:20.327597Z", "event": "execution_start", "hypothesis_id": "H-003", "series": "h-003"}
+{"ts": "2026-11-30T06:28:22.850452Z", "event": "execution_complete", "hypothesis_id": "H-003", "elapsed_sec": 2.52, "sanity_passed": true, "anomalies": [], "total_session_steps": 7500}
+{"ts": "2026-11-30T06:28:22.850678Z", "event": "meta_recorded", "hypothesis_id": "H-003", "template": "injection_comparison", "gap_type": "unpromoted"}
+{"ts": "2026-11-30T06:28:22.850729Z", "event": "budget_stop", "reason": "max_protocols reached (3/3)"}
