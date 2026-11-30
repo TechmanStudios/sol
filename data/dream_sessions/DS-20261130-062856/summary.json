@@ -1,0 +1,19 @@
+{
+  "session_id": "DS-20261130-062856",
+  "completed_at": "2026-11-30T06:29:54.396472+00:00",
+  "sessions_replayed": 3,
+  "replays_run": 9,
+  "basins_discovered": 7,
+  "basins_reinforced": 0,
+  "basins_decayed": 31,
+  "memory_stats": {
+    "node_count": 30,
+    "edge_count": 169,
+    "avg_confidence": 0.3519999999999998,
+    "min_confidence": 0.05999999999999983,
+    "max_confidence": 0.66,
+    "id_counter": 1356,
+    "last_compacted": "2026-11-30T06:29:54.377203+00:00",
+    "trace_files": 391
+  }
+}
