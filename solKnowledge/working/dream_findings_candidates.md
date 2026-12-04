@@ -1,6 +1,6 @@
 # Dream Findings — Candidates
 
-Generated: 2026-12-03T04:16:21.652036+00:00
+Generated: 2026-12-04T04:11:07.533462+00:00
 
 Single-night anomalies and findings not yet stable across multiple nights or source sessions. These are follow-up candidates, not canonical claims.
 
@@ -262,6 +262,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:049b6b90` | recurring_basin | 1 | 5 | Basin mass_hash=049b6b90 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:04a8a318` | recurring_basin | 1 | 5 | Basin mass_hash=04a8a318 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:04b830f4` | recurring_basin | 1 | 5 | Basin mass_hash=04b830f4 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:04c25224` | recurring_basin | 1 | 5 | Basin mass_hash=04c25224 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:04ce1ab5` | recurring_basin | 1 | 3 | Basin mass_hash=04ce1ab5 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s). |
 | `basin:04f561ee` | recurring_basin | 1 | 5 | Basin mass_hash=04f561ee observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:04f59933` | recurring_basin | 1 | 5 | Basin mass_hash=04f59933 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -381,6 +382,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:0c4d1c20` | recurring_basin | 1 | 5 | Basin mass_hash=0c4d1c20 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:0c6108ca` | recurring_basin | 1 | 5 | Basin mass_hash=0c6108ca observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:0c7af69c` | recurring_basin | 1 | 5 | Basin mass_hash=0c7af69c observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:0c837d16` | recurring_basin | 1 | 5 | Basin mass_hash=0c837d16 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:0c95a3c0` | recurring_basin | 1 | 5 | Basin mass_hash=0c95a3c0 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:0c9b032f` | recurring_basin | 1 | 5 | Basin mass_hash=0c9b032f observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:0cb4db72` | recurring_basin | 1 | 5 | Basin mass_hash=0cb4db72 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -1846,6 +1848,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:6481997e` | recurring_basin | 1 | 5 | Basin mass_hash=6481997e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6489aebe` | recurring_basin | 1 | 5 | Basin mass_hash=6489aebe observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:64989e38` | recurring_basin | 1 | 5 | Basin mass_hash=64989e38 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:64a9ba12` | recurring_basin | 1 | 5 | Basin mass_hash=64a9ba12 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:64d6a190` | recurring_basin | 1 | 5 | Basin mass_hash=64d6a190 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:64dbdd82` | recurring_basin | 1 | 5 | Basin mass_hash=64dbdd82 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:64f4eb2f` | recurring_basin | 1 | 5 | Basin mass_hash=64f4eb2f observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -1865,6 +1868,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:65c94fd0` | recurring_basin | 1 | 5 | Basin mass_hash=65c94fd0 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:65caf4f5` | recurring_basin | 1 | 5 | Basin mass_hash=65caf4f5 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:65da41e8` | recurring_basin | 1 | 5 | Basin mass_hash=65da41e8 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:660604bf` | recurring_basin | 1 | 5 | Basin mass_hash=660604bf observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:66195482` | recurring_basin | 1 | 5 | Basin mass_hash=66195482 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:66275179` | recurring_basin | 1 | 5 | Basin mass_hash=66275179 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:66297232` | recurring_basin | 1 | 5 | Basin mass_hash=66297232 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -1995,6 +1999,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:6d9640ef` | recurring_basin | 1 | 5 | Basin mass_hash=6d9640ef observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6da0a92a` | recurring_basin | 1 | 5 | Basin mass_hash=6da0a92a observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6dedbc41` | recurring_basin | 1 | 5 | Basin mass_hash=6dedbc41 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:6dfd01fb` | recurring_basin | 1 | 5 | Basin mass_hash=6dfd01fb observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6e07d910` | recurring_basin | 1 | 5 | Basin mass_hash=6e07d910 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6e08f0a1` | recurring_basin | 1 | 5 | Basin mass_hash=6e08f0a1 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:6e19d29d` | recurring_basin | 1 | 5 | Basin mass_hash=6e19d29d observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -2284,6 +2289,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:7fa5c230` | recurring_basin | 1 | 5 | Basin mass_hash=7fa5c230 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:7fb5078e` | recurring_basin | 1 | 5 | Basin mass_hash=7fb5078e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:7fc2e851` | recurring_basin | 1 | 5 | Basin mass_hash=7fc2e851 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:7fc800fa` | recurring_basin | 1 | 5 | Basin mass_hash=7fc800fa observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:7fd5c076` | recurring_basin | 1 | 5 | Basin mass_hash=7fd5c076 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:7fee452d` | recurring_basin | 1 | 5 | Basin mass_hash=7fee452d observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:7ffb1b81` | recurring_basin | 1 | 5 | Basin mass_hash=7ffb1b81 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -2356,6 +2362,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:84f23894` | recurring_basin | 1 | 5 | Basin mass_hash=84f23894 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:8524596e` | recurring_basin | 1 | 5 | Basin mass_hash=8524596e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:85272d95` | recurring_basin | 1 | 5 | Basin mass_hash=85272d95 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:853cda12` | recurring_basin | 1 | 5 | Basin mass_hash=853cda12 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:85453c2e` | recurring_basin | 1 | 5 | Basin mass_hash=85453c2e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:8558756e` | recurring_basin | 1 | 5 | Basin mass_hash=8558756e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:855adbdd` | recurring_basin | 1 | 3 | Basin mass_hash=855adbdd observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s). |
@@ -2636,6 +2643,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:9881cefc` | recurring_basin | 1 | 5 | Basin mass_hash=9881cefc observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:9895f6db` | recurring_basin | 1 | 5 | Basin mass_hash=9895f6db observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:98a820bd` | recurring_basin | 1 | 5 | Basin mass_hash=98a820bd observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:98b861f8` | recurring_basin | 1 | 5 | Basin mass_hash=98b861f8 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:98bc2594` | recurring_basin | 1 | 5 | Basin mass_hash=98bc2594 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:98d523d1` | recurring_basin | 1 | 5 | Basin mass_hash=98d523d1 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:98de7f27` | recurring_basin | 1 | 5 | Basin mass_hash=98de7f27 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -2869,6 +2877,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:a5e0c076` | recurring_basin | 1 | 5 | Basin mass_hash=a5e0c076 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:a5ed67c1` | recurring_basin | 1 | 5 | Basin mass_hash=a5ed67c1 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:a5f7cc44` | recurring_basin | 1 | 5 | Basin mass_hash=a5f7cc44 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:a6101e2d` | recurring_basin | 1 | 5 | Basin mass_hash=a6101e2d observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:a62117a6` | recurring_basin | 1 | 5 | Basin mass_hash=a62117a6 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:a6241b4a` | recurring_basin | 1 | 3 | Basin mass_hash=a6241b4a observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s). |
 | `basin:a62d77f5` | recurring_basin | 1 | 5 | Basin mass_hash=a62d77f5 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -3263,6 +3272,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:bca8fd3b` | recurring_basin | 1 | 5 | Basin mass_hash=bca8fd3b observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:bcc598c0` | recurring_basin | 1 | 5 | Basin mass_hash=bcc598c0 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:bcd09ff8` | recurring_basin | 1 | 5 | Basin mass_hash=bcd09ff8 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:bcd810aa` | recurring_basin | 1 | 5 | Basin mass_hash=bcd810aa observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:bcdd09ab` | recurring_basin | 1 | 5 | Basin mass_hash=bcdd09ab observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:bd3f9ecf` | recurring_basin | 1 | 5 | Basin mass_hash=bd3f9ecf observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:bd44c33e` | recurring_basin | 1 | 5 | Basin mass_hash=bd44c33e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -3344,6 +3354,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:c16f2c93` | recurring_basin | 1 | 5 | Basin mass_hash=c16f2c93 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:c17068d5` | recurring_basin | 1 | 5 | Basin mass_hash=c17068d5 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:c1781886` | recurring_basin | 1 | 5 | Basin mass_hash=c1781886 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:c1781f84` | recurring_basin | 1 | 5 | Basin mass_hash=c1781f84 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:c192bf52` | recurring_basin | 1 | 5 | Basin mass_hash=c192bf52 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:c1998112` | recurring_basin | 1 | 5 | Basin mass_hash=c1998112 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:c1be2ec9` | recurring_basin | 1 | 5 | Basin mass_hash=c1be2ec9 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -3600,6 +3611,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:cfb2c0a8` | recurring_basin | 1 | 5 | Basin mass_hash=cfb2c0a8 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:cfb32ece` | recurring_basin | 1 | 5 | Basin mass_hash=cfb32ece observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:cfbbdfa1` | recurring_basin | 1 | 3 | Basin mass_hash=cfbbdfa1 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s). |
+| `basin:cfc93465` | recurring_basin | 1 | 5 | Basin mass_hash=cfc93465 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:cfd39907` | recurring_basin | 1 | 3 | Basin mass_hash=cfd39907 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s). |
 | `basin:cfdff577` | recurring_basin | 1 | 5 | Basin mass_hash=cfdff577 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d01197d6` | recurring_basin | 1 | 5 | Basin mass_hash=d01197d6 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -3694,6 +3706,7 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `basin:d6418aac` | recurring_basin | 1 | 5 | Basin mass_hash=d6418aac observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d6475e40` | recurring_basin | 1 | 5 | Basin mass_hash=d6475e40 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d64e77e1` | recurring_basin | 1 | 5 | Basin mass_hash=d64e77e1 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
+| `basin:d65478d2` | recurring_basin | 1 | 5 | Basin mass_hash=d65478d2 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d6774b7e` | recurring_basin | 1 | 5 | Basin mass_hash=d6774b7e observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d6983cbb` | recurring_basin | 1 | 5 | Basin mass_hash=d6983cbb observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
 | `basin:d6a85f4a` | recurring_basin | 1 | 5 | Basin mass_hash=d6a85f4a observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s). |
@@ -4414,8 +4427,8 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `source:CX-20260213-210052` | recurring_source | 1 | 1 | Source cortex session CX-20260213-210052 replayed on 1 night(s) with mean replay score 0.997. |
 | `source:CX-20260213-222458` | recurring_source | 1 | 1 | Source cortex session CX-20260213-222458 replayed on 1 night(s) with mean replay score 0.990. |
 | `source:CX-20260213-231014` | recurring_source | 1 | 1 | Source cortex session CX-20260213-231014 replayed on 1 night(s) with mean replay score 0.993. |
-| `replay_score_vs_stable_share` | replay_yield_correlation | 366 | 0 | Across 366 night(s), Pearson(replay_score_mean, stable_basin_share)=0.000. |
-| `reinforcement_vs_decay` | reinforcement_decay_balance | 366 | 0 | Across 366 night(s): discovered=2086, reinforced=156, decayed=10285; reinforcement≥decay on 6/366 nights. |
+| `replay_score_vs_stable_share` | replay_yield_correlation | 367 | 0 | Across 367 night(s), Pearson(replay_score_mean, stable_basin_share)=0.000. |
+| `reinforcement_vs_decay` | reinforcement_decay_balance | 367 | 0 | Across 367 night(s): discovered=2095, reinforced=156, decayed=10315; reinforcement≥decay on 6/367 nights. |
 | `top_nodes:1_118_126_132_1000` | top_node_set_persistence | 2 | 0 | Top-node set [1, 118, 126, 132, 1000] recurred on 2 night(s). |
 | `top_nodes:1_118_132_1000_1002` | top_node_set_persistence | 2 | 0 | Top-node set [1, 118, 132, 1000, 1002] recurred on 2 night(s). |
 | `top_nodes:1_132_1000_1001_1002` | top_node_set_persistence | 2 | 0 | Top-node set [1, 132, 1000, 1001, 1002] recurred on 2 night(s). |
@@ -4455,6 +4468,8 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `top_nodes:1_1328_1329_1330_1332` | top_node_set_persistence | 2 | 0 | Top-node set [1, 1328, 1329, 1330, 1332] recurred on 2 night(s). |
 | `top_nodes:1_1338_1339_1342_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1, 1338, 1339, 1342, 1349] recurred on 2 night(s). |
 | `top_nodes:1_1338_1340_1342_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1, 1338, 1340, 1342, 1349] recurred on 2 night(s). |
+| `top_nodes:1_1338_1342_1346_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1, 1338, 1342, 1346, 1349] recurred on 2 night(s). |
+| `top_nodes:1_1340_1342_1346_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1, 1340, 1342, 1346, 1349] recurred on 2 night(s). |
 | `top_nodes:91_132_1000_1001_1002` | top_node_set_persistence | 2 | 0 | Top-node set [91, 132, 1000, 1001, 1002] recurred on 2 night(s). |
 | `top_nodes:1002_1004_1006_1012_1013` | top_node_set_persistence | 2 | 0 | Top-node set [1002, 1004, 1006, 1012, 1013] recurred on 2 night(s). |
 | `top_nodes:1004_1012_1013_1014_1015` | top_node_set_persistence | 2 | 0 | Top-node set [1004, 1012, 1013, 1014, 1015] recurred on 2 night(s). |
@@ -4524,8 +4539,8 @@ Single-night anomalies and findings not yet stable across multiple nights or sou
 | `top_nodes:1311_1312_1316_1317_1319` | top_node_set_persistence | 2 | 0 | Top-node set [1311, 1312, 1316, 1317, 1319] recurred on 2 night(s). |
 | `top_nodes:1338_1339_1340_1342_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1338, 1339, 1340, 1342, 1349] recurred on 2 night(s). |
 | `top_nodes:1338_1339_1341_1342_1346` | top_node_set_persistence | 2 | 0 | Top-node set [1338, 1339, 1341, 1342, 1346] recurred on 2 night(s). |
-| `top_nodes:1338_1340_1342_1346_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1338, 1340, 1342, 1346, 1349] recurred on 2 night(s). |
 | `top_nodes:1338_1341_1342_1345_1346` | top_node_set_persistence | 2 | 0 | Top-node set [1338, 1341, 1342, 1345, 1346] recurred on 2 night(s). |
 | `top_nodes:1338_1341_1342_1347_1349` | top_node_set_persistence | 2 | 0 | Top-node set [1338, 1341, 1342, 1347, 1349] recurred on 2 night(s). |
 | `top_nodes:1339_1340_1345_1346_1347` | top_node_set_persistence | 2 | 0 | Top-node set [1339, 1340, 1345, 1346, 1347] recurred on 2 night(s). |
-| `dominant_basin_turnover` | basin_turnover | 362 | 0 | Dominant basin shifted on 362/366 nights. |
+| `top_nodes:1340_1342_1346_1349_1352` | top_node_set_persistence | 2 | 0 | Top-node set [1340, 1342, 1346, 1349, 1352] recurred on 2 night(s). |
+| `dominant_basin_turnover` | basin_turnover | 363 | 0 | Dominant basin shifted on 363/367 nights. |
