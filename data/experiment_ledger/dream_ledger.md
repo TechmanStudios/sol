@@ -1,12 +1,13 @@
 # Dream Ledger
 
-Generated: 2026-12-04T04:11:07.532633+00:00
-Nights analyzed: 367 | Cross-night findings: 4772
+Generated: 2026-12-05T04:11:35.571230+00:00
+Nights analyzed: 368 | Cross-night findings: 4785
 
 ## Latest nights
 
 | Night | Sources | Replays | New | Reinf | Decay | Unique basins | Stable | Score (mean / max) |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
+| DS-20261205-041027 | 5 | 15 | 8 | 0 | 30 | 13 | 13 | 0.215 / 0.554 |
 | DS-20261204-040935 | 5 | 15 | 9 | 0 | 30 | 13 | 13 | 0.237 / 0.612 |
 | DS-20261203-041419 | 5 | 15 | 8 | 0 | 30 | 13 | 13 | 0.262 / 0.675 |
 | DS-20261202-041454 | 5 | 15 | 6 | 0 | 30 | 13 | 13 | 0.289 / 0.745 |
@@ -16,7 +17,6 @@ Nights analyzed: 367 | Cross-night findings: 4772
 | DS-20261129-041124 | 5 | 15 | 6 | 0 | 31 | 13 | 13 | 0.194 / 0.502 |
 | DS-20261128-041050 | 5 | 15 | 10 | 0 | 31 | 13 | 13 | 0.215 / 0.554 |
 | DS-20261127-041114 | 5 | 15 | 7 | 0 | 31 | 13 | 13 | 0.237 / 0.611 |
-| DS-20261126-041124 | 5 | 15 | 7 | 0 | 31 | 13 | 13 | 0.262 / 0.675 |
 
 ## New / recurring stable basins
 
@@ -47,7 +47,7 @@ Nights analyzed: 367 | Cross-night findings: 4772
 
 | Finding | Class | Stable | Promote | Nights | Sources | Description |
 |---|---|:-:|:-:|---:|---:|---|
-| `dominant_basin_turnover` | basin_turnover | ✓ | · | 363 | 0 | Dominant basin shifted on 363/367 nights. |
+| `dominant_basin_turnover` | basin_turnover | ✓ | · | 364 | 0 | Dominant basin shifted on 364/368 nights. |
 
 ## Possible information-transfer mechanisms
 
