@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-07T06:28:45.815377+00:00",
-  "nights": 370,
+  "generated_at": "2026-12-07T06:30:07.653421+00:00",
+  "nights": 371,
   "findings": [
     {
       "finding_class": "recurring_basin",
@@ -12444,6 +12444,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:15b64217",
+      "description": "Basin mass_hash=15b64217 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:15ba2df4",
       "description": "Basin mass_hash=15ba2df4 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -21693,6 +21713,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:2fe4c737",
+      "description": "Basin mass_hash=2fe4c737 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:30341e22",
       "description": "Basin mass_hash=30341e22 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -29468,6 +29508,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:43ee382a",
+      "description": "Basin mass_hash=43ee382a observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:44083b80",
       "description": "Basin mass_hash=44083b80 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -30504,6 +30564,26 @@
       "metrics": {
         "night_count": 1.0,
         "source_count": 5.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
+      "finding_id": "basin:46edab09",
+      "description": "Basin mass_hash=46edab09 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
         "stable_night_count": 1.0
       },
       "is_stable": true,
@@ -34796,6 +34876,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:52d13a24",
+      "description": "Basin mass_hash=52d13a24 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:52de4ae0",
       "description": "Basin mass_hash=52de4ae0 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -38367,6 +38467,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:5c2e6edd",
+      "description": "Basin mass_hash=5c2e6edd observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:5c360b15",
       "description": "Basin mass_hash=5c360b15 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -40077,6 +40197,26 @@
       "metrics": {
         "night_count": 1.0,
         "source_count": 5.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
+      "finding_id": "basin:606b69d6",
+      "description": "Basin mass_hash=606b69d6 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
         "stable_night_count": 1.0
       },
       "is_stable": true,
@@ -46245,6 +46385,26 @@
       "metrics": {
         "night_count": 1.0,
         "source_count": 5.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
+      "finding_id": "basin:72109914",
+      "description": "Basin mass_hash=72109914 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
         "stable_night_count": 1.0
       },
       "is_stable": true,
@@ -62561,6 +62721,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:a272a6bc",
+      "description": "Basin mass_hash=a272a6bc observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:a27a0410",
       "description": "Basin mass_hash=a27a0410 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -67562,6 +67742,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:af9d7922",
+      "description": "Basin mass_hash=af9d7922 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:af9f4d18",
       "description": "Basin mass_hash=af9f4d18 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -70820,6 +71020,26 @@
         "CX-20260309-063136",
         "CX-20260316-064244",
         "CX-20260323-063706"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
+      "finding_id": "basin:b85cc823",
+      "description": "Basin mass_hash=b85cc823 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
       ],
       "metrics": {
         "night_count": 1.0,
@@ -88246,6 +88466,26 @@
     },
     {
       "finding_class": "recurring_basin",
+      "finding_id": "basin:e65b0783",
+      "description": "Basin mass_hash=e65b0783 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
       "finding_id": "basin:e6630cd2",
       "description": "Basin mass_hash=e6630cd2 observed on 1 night(s) across 5 source cortex session(s); stable on 1 night(s).",
       "nights": [
@@ -90946,6 +91186,26 @@
       "metrics": {
         "night_count": 1.0,
         "source_count": 5.0,
+        "stable_night_count": 1.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": false
+    },
+    {
+      "finding_class": "recurring_basin",
+      "finding_id": "basin:ec670d21",
+      "description": "Basin mass_hash=ec670d21 observed on 1 night(s) across 3 source cortex session(s); stable on 1 night(s).",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261123-062706",
+        "CX-20261130-062752",
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "source_count": 3.0,
         "stable_night_count": 1.0
       },
       "is_stable": true,
@@ -100387,7 +100647,7 @@
     {
       "finding_class": "recurring_source",
       "finding_id": "source:CX-20261123-062706",
-      "description": "Source cortex session CX-20261123-062706 replayed on 16 night(s) with mean replay score 0.494.",
+      "description": "Source cortex session CX-20261123-062706 replayed on 17 night(s) with mean replay score 0.478.",
       "nights": [
         "DS-20261123-062824",
         "DS-20261124-041130",
@@ -100404,14 +100664,15 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [
         "CX-20261123-062706"
       ],
       "metrics": {
-        "night_count": 16.0,
-        "score_mean": 0.49353327202890157,
+        "night_count": 17.0,
+        "score_mean": 0.47773995445119616,
         "score_max": 0.899972588969496,
         "yield_mean": 24.0
       },
@@ -100557,6 +100818,33 @@
     },
     {
       "finding_class": "recurring_source",
+      "finding_id": "source:CX-20261130-062752",
+      "description": "Source cortex session CX-20261130-062752 replayed on 9 night(s) with mean replay score 0.635.",
+      "nights": [
+        "DS-20261130-062856",
+        "DS-20261201-041507",
+        "DS-20261202-041454",
+        "DS-20261203-041419",
+        "DS-20261204-040935",
+        "DS-20261205-041027",
+        "DS-20261206-041042",
+        "DS-20261207-041241",
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261130-062752"
+      ],
+      "metrics": {
+        "night_count": 9.0,
+        "score_mean": 0.6348905516066827,
+        "score_max": 0.899965503222206,
+        "yield_mean": 15.0
+      },
+      "is_stable": true,
+      "promote_to_canonical": true
+    },
+    {
+      "finding_class": "recurring_source",
       "finding_id": "source:CX-20260212-082639",
       "description": "Source cortex session CX-20260212-082639 replayed on 8 night(s) with mean replay score 0.848.",
       "nights": [
@@ -100577,32 +100865,6 @@
         "score_mean": 0.8480646420960612,
         "score_max": 0.9997848467564878,
         "yield_mean": 24.0
-      },
-      "is_stable": true,
-      "promote_to_canonical": true
-    },
-    {
-      "finding_class": "recurring_source",
-      "finding_id": "source:CX-20261130-062752",
-      "description": "Source cortex session CX-20261130-062752 replayed on 8 night(s) with mean replay score 0.658.",
-      "nights": [
-        "DS-20261130-062856",
-        "DS-20261201-041507",
-        "DS-20261202-041454",
-        "DS-20261203-041419",
-        "DS-20261204-040935",
-        "DS-20261205-041027",
-        "DS-20261206-041042",
-        "DS-20261207-041241"
-      ],
-      "source_sessions": [
-        "CX-20261130-062752"
-      ],
-      "metrics": {
-        "night_count": 8.0,
-        "score_mean": 0.6579968388360364,
-        "score_max": 0.899965503222206,
-        "yield_mean": 15.0
       },
       "is_stable": true,
       "promote_to_canonical": true
@@ -101225,9 +101487,28 @@
       "promote_to_canonical": false
     },
     {
+      "finding_class": "recurring_source",
+      "finding_id": "source:CX-20261207-062748",
+      "description": "Source cortex session CX-20261207-062748 replayed on 1 night(s) with mean replay score 0.900.",
+      "nights": [
+        "DS-20261207-062913"
+      ],
+      "source_sessions": [
+        "CX-20261207-062748"
+      ],
+      "metrics": {
+        "night_count": 1.0,
+        "score_mean": 0.8999703971015804,
+        "score_max": 0.8999703971015804,
+        "yield_mean": 15.0
+      },
+      "is_stable": false,
+      "promote_to_canonical": false
+    },
+    {
       "finding_class": "replay_yield_correlation",
       "finding_id": "replay_score_vs_stable_share",
-      "description": "Across 370 night(s), Pearson(replay_score_mean, stable_basin_share)=0.000.",
+      "description": "Across 371 night(s), Pearson(replay_score_mean, stable_basin_share)=0.000.",
       "nights": [
         "DS-20260208-052205",
         "DS-20260208-055125",
@@ -101598,13 +101879,14 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [],
       "metrics": {
-        "night_count": 370.0,
+        "night_count": 371.0,
         "correlation": 0.0,
-        "score_mean": 0.3428375907590367,
+        "score_mean": 0.3433286462413406,
         "stable_share_mean": 1.0
       },
       "is_stable": false,
@@ -101613,7 +101895,7 @@
     {
       "finding_class": "reinforcement_decay_balance",
       "finding_id": "reinforcement_vs_decay",
-      "description": "Across 370 night(s): discovered=2114, reinforced=156, decayed=10403; reinforcement\u2265decay on 6/370 nights.",
+      "description": "Across 371 night(s): discovered=2119, reinforced=156, decayed=10433; reinforcement\u2265decay on 6/371 nights.",
       "nights": [
         "DS-20260208-052205",
         "DS-20260208-055125",
@@ -101984,16 +102266,17 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [],
       "metrics": {
-        "night_count": 370.0,
-        "basins_discovered": 2114.0,
+        "night_count": 371.0,
+        "basins_discovered": 2119.0,
         "basins_reinforced": 156.0,
-        "basins_decayed": 10403.0,
+        "basins_decayed": 10433.0,
         "reinforcement_balance_nights": 6.0,
-        "reinforcement_balance_share": 0.016216216216216217
+        "reinforcement_balance_share": 0.016172506738544475
       },
       "is_stable": true,
       "promote_to_canonical": false
@@ -106286,7 +106569,7 @@
     {
       "finding_class": "entropy_band_persistence",
       "finding_id": "entropy_band:0.900",
-      "description": "Entropy band 0.900 present on 363 night(s).",
+      "description": "Entropy band 0.900 present on 364 night(s).",
       "nights": [
         "DS-20260212-031446",
         "DS-20260212-032211",
@@ -106650,11 +106933,12 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [],
       "metrics": {
-        "night_count": 363.0,
+        "night_count": 364.0,
         "entropy_band": 0.9
       },
       "is_stable": true,
@@ -106663,7 +106947,7 @@
     {
       "finding_class": "entropy_band_persistence",
       "finding_id": "entropy_band:0.700",
-      "description": "Entropy band 0.700 present on 250 night(s).",
+      "description": "Entropy band 0.700 present on 251 night(s).",
       "nights": [
         "DS-20260208-052205",
         "DS-20260208-055125",
@@ -106914,11 +107198,12 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [],
       "metrics": {
-        "night_count": 250.0,
+        "night_count": 251.0,
         "entropy_band": 0.7
       },
       "is_stable": true,
@@ -107312,7 +107597,7 @@
     {
       "finding_class": "basin_turnover",
       "finding_id": "dominant_basin_turnover",
-      "description": "Dominant basin shifted on 366/370 nights.",
+      "description": "Dominant basin shifted on 367/371 nights.",
       "nights": [
         "DS-20260208-055125",
         "DS-20260210-045027",
@@ -107679,13 +107964,14 @@
         "DS-20261204-040935",
         "DS-20261205-041027",
         "DS-20261206-041042",
-        "DS-20261207-041241"
+        "DS-20261207-041241",
+        "DS-20261207-062913"
       ],
       "source_sessions": [],
       "metrics": {
-        "night_count": 370.0,
-        "turnover_nights": 366.0,
-        "turnover_share": 0.9891891891891892
+        "night_count": 371.0,
+        "turnover_nights": 367.0,
+        "turnover_share": 0.9892183288409704
       },
       "is_stable": true,
       "promote_to_canonical": false
