@@ -1,0 +1,3080 @@
+[
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.4,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.6,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.8,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 1.0,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 47.89,
+    "mass_hash": "bfb2904b",
+    "activeCount": 108,
+    "knob_value": 0.05,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 46.55,
+    "mass_hash": "cd8708b5",
+    "activeCount": 99,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1362,
+      1342,
+      1338
+    ],
+    "entropy_band": 0.8,
+    "mass": 43.98,
+    "mass_hash": "63888ce5",
+    "activeCount": 81,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1,
+    "top_nodes": [
+      1,
+      1360,
+      1342,
+      1362,
+      1338
+    ],
+    "entropy_band": 0.7,
+    "mass": 37.18,
+    "mass_hash": "4e6263b7",
+    "activeCount": 52,
+    "knob_value": 0.5,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 46.05,
+    "mass_hash": "d8cd8fac",
+    "activeCount": 143,
+    "knob_value": 0.05,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 43.6,
+    "mass_hash": "4416db89",
+    "activeCount": 136,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 41.28,
+    "mass_hash": "d84404cc",
+    "activeCount": 136,
+    "knob_value": 0.15,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1349
+    ],
+    "entropy_band": 0.9,
+    "mass": 36.95,
+    "mass_hash": "59750b11",
+    "activeCount": 127,
+    "knob_value": 0.25,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1362,
+    "top_nodes": [
+      1362,
+      1360,
+      1352,
+      1347,
+      1340
+    ],
+    "entropy_band": 0.9,
+    "mass": 34.92,
+    "mass_hash": "da268e0c",
+    "activeCount": 125,
+    "knob_value": 0.3,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 31.24,
+    "mass_hash": "b0b27dc3",
+    "activeCount": 109,
+    "knob_value": 0.4,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 0,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 1,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1345
+    ],
+    "entropy_band": 0.9,
+    "mass": 28.03,
+    "mass_hash": "f801b1b3",
+    "activeCount": 61,
+    "knob_value": 0.5,
+    "rep": 2,
+    "source_hypothesis": "H-001",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1360,
+    "top_nodes": [
+      1360,
+      1362,
+      1352,
+      1347,
+      1342
+    ],
+    "entropy_band": 0.9,
+    "mass": 39.07,
+    "mass_hash": "ca1d8cd1",
+    "activeCount": 133,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-002",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.08,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.1,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.12,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.16,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 0,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 1,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  },
+  {
+    "rhoMaxId": 1361,
+    "top_nodes": [
+      1361,
+      1360,
+      1359,
+      1352,
+      1362
+    ],
+    "entropy_band": 0.9,
+    "mass": 30.89,
+    "mass_hash": "a37dfb4d",
+    "activeCount": 135,
+    "knob_value": 0.2,
+    "rep": 2,
+    "source_hypothesis": "H-003",
+    "stability": 3,
+    "is_stable": true
+  }
+]
