@@ -18,7 +18,7 @@ except ImportError:
 class MultiKnobReflectiveProposalSpec:
     """
     Structured multi-knob reflective policy mutation synthesized by `ReflectiveGeminiTeacher`
-    (`gemini-4-argon`) over the 1M-token Holographic Manifold Context Frame.
+    (`gemini-4-carbon`) over the 1M-token Holographic Manifold Context Frame.
     """
 
     proposal_id: str
@@ -30,7 +30,7 @@ class MultiKnobReflectiveProposalSpec:
     predicted_explore_delta: float = 0.0380
     rationale: str = ""
     compiled_test_assertion: str = ""
-    model_used: str = "gemini-4-argon"
+    model_used: str = "gemini-4-carbon"
     interaction_id: str = ""
     previous_interaction_id: str = ""
     thinking_level: str = "high"
@@ -95,7 +95,7 @@ DEFAULT_KNOB_BOUNDS: dict[str, tuple[float, float]] = {
 
 class ReflectiveGeminiTeacher(Teacher):
     """
-    Upgraded Reflective Self-Train Teacher powered by `gemini-4-argon`.
+    Upgraded Reflective Self-Train Teacher powered by `gemini-4-carbon`.
 
     Replaces blind single-knob random perturbation with coordinated multi-knob
     coupled synthesis (`c_press`, `damping`, `psi_diffusion`, `cap_threshold`) conditioned
@@ -127,7 +127,7 @@ class ReflectiveGeminiTeacher(Teacher):
         self,
         knob_bounds: dict[str, tuple[float, float]] | None = None,
         step_scale: float = 0.15,
-        model: str = "gemini-4-argon",
+        model: str = "gemini-4-carbon",
         live: bool = False,
         gemini_client: Any = None,
         seed: int = 42,
@@ -220,7 +220,7 @@ class ReflectiveGeminiTeacher(Teacher):
     ) -> tuple[Proposal, MultiKnobReflectiveProposalSpec]:
         """
         Synthesize a coordinated multi-knob `Proposal` and `MultiKnobReflectiveProposalSpec`
-        using either live `gemini-4-argon` (`client.interactions.create`) or deterministic
+        using either live `gemini-4-carbon` (`client.interactions.create`) or deterministic
         harmonic multi-knob synthesis.
         """
         import math

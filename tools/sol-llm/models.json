@@ -1,6 +1,6 @@
 {
   "_comment": "SOL LLM Model Configuration — edit this file to swap models/keys/providers",
-  "_updated": "2026-02-12T2",
+  "_updated": "2026-12-09",
   "providers": {
     "github": {
       "name": "GitHub Models",
@@ -30,8 +30,8 @@
   },
   "slots": {
     "primary": {
-      "id": "gemini-4-argon",
-      "name": "Gemini 4 Argon",
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
       "provider": "google",
       "sdk": "google-genai",
       "context_window": 1048576,
@@ -54,8 +54,8 @@
       "is_reasoning": true
     },
     "reasoning": {
-      "id": "gemini-4-argon",
-      "name": "Gemini 4 Argon (Reflective Reasoning)",
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon (Frontier Mathematical & Reflective Reasoning)",
       "provider": "google",
       "sdk": "google-genai",
       "context_window": 1048576,
@@ -190,6 +190,20 @@
       "from": "gpt-4.1-nano",
       "to": "Mistral-large-2411",
       "reason": "max throughput: 150 req/day low-tier, separate rate pool"
+    },
+    {
+      "date": "2026-12-09",
+      "slot": "primary",
+      "from": "gemini-4-argon",
+      "to": "gemini-4-carbon",
+      "reason": "Upgrade Gemini 4 primary wire to Gemini 4 Carbon for novel math and Continuous Semantic Manifold (CSM) agentic processing"
+    },
+    {
+      "date": "2026-12-09",
+      "slot": "reasoning",
+      "from": "gemini-4-argon",
+      "to": "gemini-4-carbon",
+      "reason": "Upgrade Gemini 4 reasoning wire to Gemini 4 Carbon for frontier mathematical discovery and Omega_CSM governance"
     }
   ]
 }

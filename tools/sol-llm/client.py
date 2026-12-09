@@ -332,7 +332,7 @@ def _poll_interaction_until_complete(
 def run_gemini_interaction_with_tools(
     client: Any,
     *,
-    model: str = "gemini-4-argon",
+    model: str = "gemini-4-carbon",
     input_payload: Any = None,
     prompt: Any = None,
     system_instruction: str = "",
@@ -689,7 +689,7 @@ class SolLLM:
     """
     LLM client for the SOL RSI & Reflective Agentic Domain pipeline.
 
-    Supports Google Gemini Interactions API (`google-genai`, `gemini-4-argon`)
+    Supports Google Gemini Interactions API (`google-genai`, `gemini-4-carbon`)
     and OpenAI-compatible endpoints with automatic fallback, thought signature
     telemetry, stateful `previous_interaction_id` chaining, and budget enforcement.
     """
@@ -939,11 +939,11 @@ class SolLLM:
         tool_dispatcher: Any | None = None,
         max_tool_rounds: int = 2,
     ) -> LLMResponse:
-        """Call Google Gemini Interactions API (`client.interactions.create`) for gemini-4-argon."""
+        """Call Google Gemini Interactions API (`client.interactions.create`) for gemini-4-carbon."""
         model_cfg = MODELS[model_key]
         model_id = model_cfg["id"]
         effective_thinking = thinking_level or model_cfg.get("thinking_level", "high")
-        # gemini-4-argon requires max_output_tokens >= 32768 so reasoning tokens never starve JSON output
+        # gemini-4-* requires max_output_tokens >= 32768 so reasoning tokens never starve JSON output
         effective_max_tokens = max(
             int(max_tokens or 32768),
             int(model_cfg.get("max_output_tokens", 32768)),

@@ -144,8 +144,8 @@ else:
     # Hardcoded fallback if models.json is missing
     MODELS = {
         "primary": {
-            "id": "gemini-4-argon",
-            "name": "Gemini 4 Argon",
+            "id": "gemini-4-carbon",
+            "name": "Gemini 4 Carbon",
             "role": "primary",
             "provider": "google",
             "sdk": "google-genai",
@@ -170,8 +170,8 @@ else:
             "is_reasoning": True,
         },
         "reasoning": {
-            "id": "gemini-4-argon",
-            "name": "Gemini 4 Argon (Reflective Reasoning)",
+            "id": "gemini-4-carbon",
+            "name": "Gemini 4 Carbon (Frontier Mathematical & Reflective Reasoning)",
             "role": "reasoning",
             "provider": "google",
             "sdk": "google-genai",

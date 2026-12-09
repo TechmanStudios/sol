@@ -185,7 +185,7 @@ def run_generation_loop(
         teacher: Teacher = ReflectiveGeminiTeacher(
             knob_bounds=knob_bounds,
             step_scale=config.get("teacher_step_scale", 0.15),
-            model=config.get("teacher_model", "gemini-4-argon"),
+            model=config.get("teacher_model", "gemini-4-carbon"),
             live=is_live,
         )
     else:

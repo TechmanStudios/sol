@@ -557,16 +557,16 @@ class CortexSession:
         canonical_prefix: str = "",
         live: bool = False,
         gemini_client: object | None = None,
-        model: str = "gemini-4-argon",
+        model: str = "gemini-4-carbon",
         previous_interaction_id: str | None = None,
         background: bool = False,
         poll_interval_s: float = 0.02,
         max_wait_s: float = 120.0,
     ) -> dict:
         """
-        Whole-Manifold Epistemic Reflection (`Cortical_Epistemic_Architect`, `gemini-4-argon`):
+        Whole-Manifold Epistemic Reflection (`Cortical_Epistemic_Architect`, `gemini-4-carbon`):
         Feeds the full ranked gap table, claim ledger, and `SOLHoloOrganism` coboundary
-        tension map simultaneously into `gemini-4-argon` to synthesize a coordinated
+        tension map simultaneously into `gemini-4-carbon` to synthesize a coordinated
         Multi-Protocol Epistemic Campaign across coupled parameters.
         """
         import hashlib
@@ -879,7 +879,7 @@ def run_holistic_manifold_reflection(
     canonical_prefix: str = "",
     live: bool = False,
     gemini_client: object | None = None,
-    model: str = "gemini-4-argon",
+    model: str = "gemini-4-carbon",
     previous_interaction_id: str | None = None,
     holo_snapshot: dict | None = None,
     background: bool = False,
