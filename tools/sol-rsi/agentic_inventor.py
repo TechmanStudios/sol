@@ -21,10 +21,11 @@ from typing import Any
 sol_root = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(sol_root))
 sys.path.insert(0, str(sol_root / "scratch"))
+sys.path.insert(0, str(sol_root / "pure_wave"))
 sys.path.insert(0, str(sol_root / "tools" / "sol-llm"))
 
 from client import SolLLM
-from hybrid_subsystem_framework import (
+from pure_wave.hybrid_subsystem_framework import (
     Instruction,
     ManifoldGroup,
     MicroInstructionSequencer,
@@ -32,7 +33,7 @@ from hybrid_subsystem_framework import (
     SemanticManifold,
     UniversalManifold,
 )
-from lumina_compiler import LuminaAgent, LuminaCompiler
+from pure_wave.lumina_compiler import LuminaAgent, LuminaCompiler
 from test_logos_vm import LogosVM
 
 # MicroInstructionSequencer natively supports NUDGE, SETTLE, ASSERT_MASS, and pure_wave execution.
