@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-08T04:11:50.841012+00:00",
-  "records": 1925,
-  "runs": 505,
+  "generated_at": "2026-12-09T04:14:02.481766+00:00",
+  "records": 1926,
+  "runs": 506,
   "experiments": {
     "cortex": {
       "runs": 114,
@@ -210,9 +210,9 @@
       }
     },
     "dream": {
-      "runs": 372,
-      "generations": 372,
-      "accepted_generations": 372,
+      "runs": 373,
+      "generations": 373,
+      "accepted_generations": 373,
       "acceptance_rate": 1.0,
       "top_runs_by_anchor": [
         {
@@ -366,9 +366,9 @@
           "best_full_delta": 0.9999998269539733
         },
         "mixed_consolidation": {
-          "generations": 108,
-          "runs": 108,
-          "accepted_generations": 108,
+          "generations": 109,
+          "runs": 109,
+          "accepted_generations": 109,
           "acceptance_rate": 1.0,
           "best_anchor_delta": 10.0,
           "best_full_delta": 0.9995166382191507
@@ -746,8 +746,8 @@
   },
   "knowledge_domains": {
     "sol_manifold": {
-      "records": 1624,
-      "accepted_generations": 477,
+      "records": 1625,
+      "accepted_generations": 478,
       "experiments": [
         "cortex",
         "dream",
@@ -762,15 +762,15 @@
       ]
     },
     "dream_replay": {
-      "records": 372,
-      "accepted_generations": 372,
+      "records": 373,
+      "accepted_generations": 373,
       "experiments": [
         "dream"
       ]
     },
     "entropy_band:0p90": {
-      "records": 365,
-      "accepted_generations": 365,
+      "records": 366,
+      "accepted_generations": 366,
       "experiments": [
         "dream"
       ]
@@ -783,15 +783,15 @@
       ]
     },
     "entropy_band:0p70": {
-      "records": 252,
-      "accepted_generations": 252,
+      "records": 253,
+      "accepted_generations": 253,
       "experiments": [
         "dream"
       ]
     },
     "entropy_band:0p80": {
-      "records": 180,
-      "accepted_generations": 180,
+      "records": 181,
+      "accepted_generations": 181,
       "experiments": [
         "dream"
       ]
@@ -1105,8 +1105,8 @@
       ]
     },
     "source:cx_20261109_062619": {
-      "records": 32,
-      "accepted_generations": 32,
+      "records": 33,
+      "accepted_generations": 33,
       "experiments": [
         "dream"
       ]
@@ -1119,8 +1119,8 @@
       ]
     },
     "source:cx_20261116_063003": {
-      "records": 25,
-      "accepted_generations": 25,
+      "records": 26,
+      "accepted_generations": 26,
       "experiments": [
         "dream"
       ]
@@ -1153,14 +1153,14 @@
         "dream"
       ]
     },
-    "source:cx_20260214_074804": {
-      "records": 18,
-      "accepted_generations": 18,
+    "source:cx_20261123_062706": {
+      "records": 19,
+      "accepted_generations": 19,
       "experiments": [
         "dream"
       ]
     },
-    "source:cx_20261123_062706": {
+    "source:cx_20260214_074804": {
       "records": 18,
       "accepted_generations": 18,
       "experiments": [
@@ -1202,14 +1202,14 @@
         "dream"
       ]
     },
-    "rho:1003": {
-      "records": 10,
-      "accepted_generations": 10,
+    "source:cx_20261130_062752": {
+      "records": 11,
+      "accepted_generations": 11,
       "experiments": [
         "dream"
       ]
     },
-    "source:cx_20261130_062752": {
+    "rho:1003": {
       "records": 10,
       "accepted_generations": 10,
       "experiments": [
@@ -1643,6 +1643,13 @@
         "dream"
       ]
     },
+    "rho:1360": {
+      "records": 4,
+      "accepted_generations": 4,
+      "experiments": [
+        "dream"
+      ]
+    },
     "source:cx_20260208_052330": {
       "records": 4,
       "accepted_generations": 4,
@@ -1860,13 +1867,6 @@
         "dream"
       ]
     },
-    "rho:1360": {
-      "records": 3,
-      "accepted_generations": 3,
-      "experiments": [
-        "dream"
-      ]
-    },
     "source:cx_20260211_171412": {
       "records": 3,
       "accepted_generations": 3,
@@ -1896,6 +1896,13 @@
       ]
     },
     "source:cx_20260214_022242": {
+      "records": 3,
+      "accepted_generations": 3,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "source:cx_20261207_062748": {
       "records": 3,
       "accepted_generations": 3,
       "experiments": [
@@ -2889,6 +2896,13 @@
         "dream"
       ]
     },
+    "basin:cd8708b5": {
+      "records": 2,
+      "accepted_generations": 2,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:ceac74b5": {
       "records": 2,
       "accepted_generations": 2,
@@ -3275,13 +3289,6 @@
       ]
     },
     "source:cx_20260214_001519": {
-      "records": 2,
-      "accepted_generations": 2,
-      "experiments": [
-        "dream"
-      ]
-    },
-    "source:cx_20261207_062748": {
       "records": 2,
       "accepted_generations": 2,
       "experiments": [
@@ -9630,6 +9637,13 @@
         "dream"
       ]
     },
+    "basin:37829936": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:3794674b": {
       "records": 1,
       "accepted_generations": 1,
@@ -10058,6 +10072,13 @@
       ]
     },
     "basin:3adaefb0": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "basin:3ae18b76": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -11709,6 +11730,13 @@
         "dream"
       ]
     },
+    "basin:48210549": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:483a5e6d": {
       "records": 1,
       "accepted_generations": 1,
@@ -12018,6 +12046,13 @@
       ]
     },
     "basin:4addcbb1": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "basin:4ae75459": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -12662,6 +12697,13 @@
       ]
     },
     "basin:4feb216e": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "basin:4fff6506": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -15958,6 +16000,13 @@
         "dream"
       ]
     },
+    "basin:6bd1ce52": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:6bed8d30": {
       "records": 1,
       "accepted_generations": 1,
@@ -16840,6 +16889,13 @@
         "dream"
       ]
     },
+    "basin:73e99659": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:73e9b35f": {
       "records": 1,
       "accepted_generations": 1,
@@ -16883,6 +16939,13 @@
       ]
     },
     "basin:7426cd4d": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "basin:746da0c9": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -23798,6 +23861,13 @@
         "dream"
       ]
     },
+    "basin:b1b0bc6c": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:b1b57261": {
       "records": 1,
       "accepted_generations": 1,
@@ -26122,6 +26192,13 @@
         "dream"
       ]
     },
+    "basin:c3a9d1c7": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:c3aab415": {
       "records": 1,
       "accepted_generations": 1,
@@ -27095,6 +27172,13 @@
         "dream"
       ]
     },
+    "basin:cb4ab721": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
     "basin:cb50ebb4": {
       "records": 1,
       "accepted_generations": 1,
@@ -27390,13 +27474,6 @@
       ]
     },
     "basin:cd806cdb": {
-      "records": 1,
-      "accepted_generations": 1,
-      "experiments": [
-        "dream"
-      ]
-    },
-    "basin:cd8708b5": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -28076,6 +28153,13 @@
       ]
     },
     "basin:d32ad37b": {
+      "records": 1,
+      "accepted_generations": 1,
+      "experiments": [
+        "dream"
+      ]
+    },
+    "basin:d35b66c2": {
       "records": 1,
       "accepted_generations": 1,
       "experiments": [
@@ -33727,15 +33811,15 @@
   },
   "potential_emergence": {
     "stable_basin_present": {
-      "records": 372,
-      "accepted_generations": 372,
+      "records": 373,
+      "accepted_generations": 373,
       "experiments": [
         "dream"
       ]
     },
     "new_basin_discovered": {
-      "records": 371,
-      "accepted_generations": 371,
+      "records": 372,
+      "accepted_generations": 372,
       "experiments": [
         "dream"
       ]
@@ -33748,8 +33832,8 @@
       ]
     },
     "basin_reinforced": {
-      "records": 109,
-      "accepted_generations": 109,
+      "records": 110,
+      "accepted_generations": 110,
       "experiments": [
         "dream"
       ]
@@ -33834,8 +33918,8 @@
       ]
     },
     "decay_dominant": {
-      "records": 366,
-      "accepted_generations": 366,
+      "records": 367,
+      "accepted_generations": 367,
       "experiments": [
         "dream"
       ]
@@ -33848,8 +33932,8 @@
       ]
     },
     "entropy_band_drift": {
-      "records": 114,
-      "accepted_generations": 114,
+      "records": 115,
+      "accepted_generations": 115,
       "experiments": [
         "dream"
       ]
