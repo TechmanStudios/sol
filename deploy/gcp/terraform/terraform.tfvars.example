@@ -1,0 +1,31 @@
+# Copy to `terraform.tfvars` and customize for your Google Cloud Project:
+
+project_id         = "your-gcp-project-id"
+region             = "us-central1"
+vertex_location    = "global"
+image_tag          = "latest"
+
+# Private Team Access:
+# - Set `enable_direct_iap = true` if your GCP project belongs to a Google Workspace / Cloud Identity Organization.
+# - Set `enable_direct_iap = false` on standalone personal GCP projects to use IAM `roles/run.invoker` + `gcloud run services proxy`.
+enable_direct_iap   = true
+iap_allowed_members = [
+  "domain:techmanstudios.com",
+  # "user:founder@techmanstudios.com",
+]
+
+# Curated GitHub Writeback & Optional Mobile Dispatch via Workload Identity Federation:
+enable_curated_git_push = true
+enable_github_wif       = true
+github_org              = "TechmanStudios"
+github_repo             = "TechmanStudios/sol"
+exciton_github_repo     = "TechmanStudios/Frontier_OS"
+github_branch           = "main"
+
+# Autonomous Schedules & Spot Batch Sizing:
+enable_schedules  = true
+spot_machine_type = "n2d-highcpu-4"
+
+# Optional Billing Budget Guardrail (leave empty to skip):
+billing_account_id = ""
+monthly_budget_usd = 25

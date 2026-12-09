@@ -1,10 +1,26 @@
 """Metric optimization must preserve geometry and observe subsequent damage."""
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 import scipy.linalg as la
 
-from sol.kernel.synthesis.circuit_topology import CircuitNode, CircuitNodeType, SelfAssembledCircuit
+try:
+    from sol.kernel.synthesis.circuit_topology import CircuitNode, CircuitNodeType, SelfAssembledCircuit
+except ModuleNotFoundError:
+    import importlib
+
+    _repo_root = Path(__file__).resolve().parents[1]
+    _parent = _repo_root.parent
+    if str(_parent) not in sys.path:
+        sys.path.insert(0, str(_parent))
+    sys.modules.pop("sol", None)
+    _sol_pkg = importlib.import_module("sol")
+    if hasattr(_sol_pkg, "__path__") and str(_repo_root) not in _sol_pkg.__path__:
+        _sol_pkg.__path__.insert(0, str(_repo_root))
+    from sol.kernel.synthesis.circuit_topology import CircuitNode, CircuitNodeType, SelfAssembledCircuit
 
 
 @pytest.mark.parametrize("bias", [

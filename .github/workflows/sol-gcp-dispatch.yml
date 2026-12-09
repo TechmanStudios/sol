@@ -1,0 +1,193 @@
+name: SOL Google Cloud Dispatch Bridge
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "SOL or Exciton-MoA workload suite to execute on Google Cloud"
+        required: true
+        default: "pipeline"
+        type: choice
+        options:
+          - pipeline
+          - hippocampus
+          - cortex
+          - self-train
+          - sovereign-burnin
+          - sweep-shard
+          - rsi
+          - exciton-pulse
+          - exciton-daily
+          - exciton-drift
+          - exciton-consumers
+          - exciton-governance
+          - exciton-promotion
+          - exciton-lessons
+          - exciton-advisory
+          - exciton-decision-report
+          - exciton-decision-monitor
+          - exciton-repro
+      tier:
+        description: "Compute tier ('auto' uses Cloud Run Jobs <4h and GCE Spot Batch >=4h)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - cloud_run_job
+          - spot_batch
+      budget_hours:
+        description: "Execution budget in hours (e.g. 1.0, 6.0, 8.0)"
+        required: true
+        default: "1.0"
+        type: string
+      tasks:
+        description: "Parallel shard task count (used by sweep-shard)"
+        required: false
+        default: "1"
+        type: string
+      extra_args:
+        description: "Space-separated extra CLI args (e.g. '--cycles 5' or '--self-train-mode overnight --generations 12')"
+        required: false
+        default: ""
+        type: string
+
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  dispatch-to-gcp:
+    name: Enqueue Workload on Google Cloud
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.label.name, 'gcp:run-')
+    steps:
+      - name: Check GCP Workload Identity Configuration
+        id: cfg
+        run: |
+          if [ -z "${{ vars.GCP_PROJECT_ID }}" ] || [ -z "${{ vars.GCP_WIF_PROVIDER }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Google Cloud Dispatch Not Configured Yet"
+              echo "Set the following repository variables after applying \`deploy/gcp/terraform\`:"
+              echo "- \`GCP_PROJECT_ID\`"
+              echo "- \`GCP_REGION\` (defaults to \`us-central1\`)"
+              echo "- \`GCP_WIF_PROVIDER\` (\`terraform output -raw github_wif_provider\`)"
+              echo "- \`GCP_SCHEDULER_SA_EMAIL\` (\`terraform output -raw scheduler_service_account_email\`)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve Suite & Queue Payload
+        if: steps.cfg.outputs.configured == 'true'
+        id: payload
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LABEL_NAME: ${{ github.event.label.name }}
+          INPUT_SUITE: ${{ inputs.suite }}
+          INPUT_TIER: ${{ inputs.tier }}
+          INPUT_BUDGET: ${{ inputs.budget_hours }}
+          INPUT_TASKS: ${{ inputs.tasks }}
+          INPUT_EXTRA_ARGS: ${{ inputs.extra_args }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+          GCP_SCHEDULER_SA: ${{ vars.GCP_SCHEDULER_SA_EMAIL }}
+          GITHUB_RUN_ID_STR: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import shlex
+
+          event = os.environ["EVENT_NAME"]
+          if event == "issues":
+              label = os.environ.get("LABEL_NAME", "")
+              suite = label.removeprefix("gcp:run-").strip() or "pipeline"
+              tier = "spot_batch" if suite in {"self-train", "sovereign-burnin"} else "auto"
+              budget_hours = 6.0 if tier == "spot_batch" else 1.0
+              tasks = 1
+              extra_args = []
+          else:
+              suite = os.environ.get("INPUT_SUITE") or "pipeline"
+              tier = os.environ.get("INPUT_TIER") or "auto"
+              budget_hours = float(os.environ.get("INPUT_BUDGET") or "1.0")
+              tasks = int(os.environ.get("INPUT_TASKS") or "1")
+              raw_extra = (os.environ.get("INPUT_EXTRA_ARGS") or "").strip()
+              extra_args = shlex.split(raw_extra) if raw_extra else []
+
+          if suite.startswith("exciton"):
+              queue = "sol-exciton-snowball-q"
+          elif suite == "rsi":
+              queue = "sol-rsi-q"
+          else:
+              queue = "sol-core-q"
+
+          project_id = os.environ["GCP_PROJECT_ID"]
+          region = os.environ["GCP_REGION"]
+          scheduler_sa = os.environ.get("GCP_SCHEDULER_SA") or f"sol-scheduler-sa@{project_id}.iam.gserviceaccount.com"
+          run_id = f"{suite}-gha-{os.environ['GITHUB_RUN_ID_STR']}"
+
+          wf_input = {
+              "suite": suite,
+              "run_id": run_id,
+              "tier": tier,
+              "budget_hours": budget_hours,
+              "tasks": tasks,
+              "parallelism": tasks,
+              "extra_args": extra_args,
+          }
+          wf_exec_body = json.dumps({"argument": json.dumps(wf_input)}).encode("utf-8")
+          task_req = {
+              "task": {
+                  "httpRequest": {
+                      "httpMethod": "POST",
+                      "url": f"https://workflowexecutions.googleapis.com/v1/projects/{project_id}/locations/{region}/workflows/sol-dispatcher/executions",
+                      "headers": {"Content-Type": "application/json"},
+                      "body": base64.b64encode(wf_exec_body).decode("ascii"),
+                      "oauthToken": {
+                          "serviceAccountEmail": scheduler_sa,
+                          "scope": "https://www.googleapis.com/auth/cloud-platform",
+                      },
+                  }
+              }
+          }
+
+          with open("/tmp/cloud_task_payload.json", "w", encoding="utf-8") as f:
+              json.dump(task_req, f)
+
+          tasks_api_url = f"https://cloudtasks.googleapis.com/v2/projects/{project_id}/locations/{region}/queues/{queue}/tasks"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"queue={queue}\n")
+              out.write(f"run_id={run_id}\n")
+              out.write(f"tasks_api_url={tasks_api_url}\n")
+          PY
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        if: steps.cfg.outputs.configured == 'true'
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SCHEDULER_SA_EMAIL || format('sol-scheduler-sa@{0}.iam.gserviceaccount.com', vars.GCP_PROJECT_ID) }}
+          token_format: access_token
+
+      - name: Enqueue Cloud Task
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ steps.auth.outputs.access_token }}" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/cloud_task_payload.json \
+            "${{ steps.payload.outputs.tasks_api_url }}"
+          {
+            echo "### Enqueued SOL Cloud Execution"
+            echo "- **Run ID**: \`${{ steps.payload.outputs.run_id }}\`"
+            echo "- **FIFO Queue**: \`${{ steps.payload.outputs.queue }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
