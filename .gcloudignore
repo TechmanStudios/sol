@@ -1,0 +1,52 @@
+# Prevent uploading 15.6 GB of local data/working_data/venv to Cloud Build
+.git/
+Frontier_OS/.git/
+.venv/
+Frontier_OS/.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Never upload local secrets or state
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+
+# Exclude local runtime data & archives (prevents uploading 24+ GB of local dumps)
+data/
+sol_diagnostics/
+solData/
+sol3d_frames/
+scratch/
+tests/
+_tools/
+sandBox/
+backUps/
+solArchive/
+Frontier_OS/references/
+Frontier_OS/Exciton-MoA/working_data/
+Frontier_OS/**/working_data/
+KB/ThothStream_Original_Files/
+
+# Heavy media
+*.mp4
+*.mov
+*.avi
+*.gif
+*.pdf
+*.zip
+*.tar
+*.tar.gz
+*.tar.zst
+
+# Terraform state & binaries
+deploy/gcp/terraform/.terraform/
+deploy/gcp/terraform/*.tfstate
+deploy/gcp/terraform/*.tfstate.*
+deploy/gcp/terraform/*.tfvars
+!deploy/gcp/terraform/*.tfvars.example

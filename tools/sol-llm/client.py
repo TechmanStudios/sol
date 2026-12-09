@@ -650,6 +650,37 @@ def load_daily_calls_count() -> int:
     return count
 
 
+def _resolve_effective_provider(slot_provider: str) -> str:
+    """Resolve provider override for cloud Vertex / Agent Platform execution."""
+    forced = os.environ.get("SOL_LLM_PROVIDER", "").strip().lower()
+    if forced:
+        return forced
+    if slot_provider == "google" and os.environ.get(
+        "GOOGLE_GENAI_USE_ENTERPRISE", ""
+    ).strip().lower() in {"1", "true", "yes"}:
+        return "vertex"
+    return slot_provider
+
+
+def _resolve_slot_model_id(model_cfg: dict, model_key: str) -> str:
+    """Allow runtime model override via SOL_LLM_MODEL / SOL_LLM_FALLBACK_MODEL."""
+    if model_key == "fallback":
+        override = (
+            os.environ.get("SOL_LLM_FALLBACK_MODEL", "").strip()
+            or os.environ.get("SOL_LLM_MODEL", "").strip()
+        )
+    else:
+        override = os.environ.get("SOL_LLM_MODEL", "").strip()
+    return override or model_cfg["id"]
+
+
+def _normalize_model_id_for_provider(model_id: str, provider_key: str) -> str:
+    """Ensure publisher prefix compatibility on Vertex AI OpenAI endpoints."""
+    if provider_key == "vertex" and "/" not in model_id and model_id.startswith("gemini"):
+        return f"google/{model_id}"
+    return model_id
+
+
 # ---------------------------------------------------------------------------
 # Client
 # ---------------------------------------------------------------------------
@@ -689,15 +720,56 @@ class SolLLM:
         )
 
         self._clients: dict[str, Any] = {}
+        self._vertex_creds: Any = None
+        self._vertex_auth_request: Any = None
         if gemini_client is not None:
             self._clients["google:google-genai"] = gemini_client
             self._clients["google"] = gemini_client
+
+    def _ensure_vertex_token(self) -> tuple[str, str]:
+        """Acquire or refresh Google ADC OAuth token + project ID for Vertex AI."""
+        import google.auth
+        import google.auth.transport.requests
+
+        if self._vertex_creds is None:
+            creds, detected_project = google.auth.default(
+                scopes=["https://www.googleapis.com/auth/cloud-platform"]
+            )
+            self._vertex_creds = creds
+            self._vertex_auth_request = google.auth.transport.requests.Request()
+            self._detected_gcp_project = detected_project
+        else:
+            creds = self._vertex_creds
+
+        if (
+            not getattr(creds, "valid", False)
+            or getattr(creds, "expired", False)
+            or not getattr(creds, "token", None)
+        ):
+            creds.refresh(self._vertex_auth_request)
+
+        project_id = (
+            os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip()
+            or os.environ.get("GCP_PROJECT", "").strip()
+            or (getattr(self, "_detected_gcp_project", None) or "")
+        )
+        if not project_id:
+            raise EnvironmentError(
+                "Vertex AI provider requires GOOGLE_CLOUD_PROJECT (or project-bound ADC credentials)."
+            )
+        if not creds.token:
+            raise EnvironmentError(
+                "Failed to obtain OAuth access token from Google Application Default Credentials."
+            )
+        return creds.token, project_id
 
     def _is_google_genai_model(self, model_key: str) -> bool:
         model_cfg = MODELS.get(model_key, {})
         sdk = model_cfg.get("sdk", "")
         model_id = str(model_cfg.get("id", ""))
-        provider_key = model_cfg.get("provider", "google")
+        provider_key = _resolve_effective_provider(model_cfg.get("provider", "google"))
+        if provider_key == "vertex":
+            return False
         if sdk == "google-genai" or model_id.startswith("gemini-4") or model_id.startswith("gemini-3.8"):
             return True
         try:
@@ -718,12 +790,31 @@ class SolLLM:
     def _get_client_for_model(self, model_key: str):
         """Lazily resolve the SDK client for a specific model slot/provider."""
         model_cfg = MODELS[model_key]
-        provider_key = model_cfg.get("provider", "google")
+        provider_key = _resolve_effective_provider(model_cfg.get("provider", "google"))
 
         try:
-            from .config import PROVIDERS
+            from .config import PROVIDERS, resolve_vertex_endpoint
         except ImportError:
-            from config import PROVIDERS
+            from config import PROVIDERS, resolve_vertex_endpoint
+
+        if provider_key == "vertex":
+            token, project_id = self._ensure_vertex_token()
+            if provider_key in self._clients:
+                client = self._clients[provider_key]
+                client.api_key = token
+                return client
+
+            try:
+                from openai import OpenAI
+            except ImportError as exc:
+                raise ImportError(
+                    "openai package required: pip install openai"
+                ) from exc
+
+            endpoint = resolve_vertex_endpoint(project_id=project_id)
+            client = OpenAI(base_url=endpoint, api_key=token)
+            self._clients[provider_key] = client
+            return client
 
         prov_cfg = PROVIDERS.get(provider_key)
         if not prov_cfg:
@@ -943,7 +1034,9 @@ class SolLLM:
     ) -> LLMResponse:
         """Call a specific model and return a response."""
         model_cfg = MODELS[model_key]
-        model_id = model_cfg["id"]
+        provider_key = _resolve_effective_provider(model_cfg.get("provider", "google"))
+        raw_model_id = _resolve_slot_model_id(model_cfg, model_key)
+        model_id = _normalize_model_id_for_provider(raw_model_id, provider_key)
         is_reasoning = model_cfg.get("is_reasoning", False)
 
         response = LLMResponse(
@@ -1260,13 +1353,25 @@ class SolLLM:
 
     @staticmethod
     def is_available() -> bool:
-        """Check if an LLM client can be created (API key present)."""
-        return bool(
-            os.environ.get("GEMINI_API_KEY")
-            or os.environ.get("GOOGLE_API_KEY")
-            or os.environ.get("GITHUB_TOKEN")
-            or os.environ.get("GITHUB_MODELS_TOKEN")
-            or os.environ.get("GH_TOKEN")
-            or os.environ.get("OPENAI_API_KEY")
+        """Check if an LLM client can be created (API key or GCP Vertex project present)."""
+        if any(
+            os.environ.get(k)
+            for k in (
+                "GEMINI_API_KEY",
+                "GOOGLE_API_KEY",
+                "GITHUB_TOKEN",
+                "GITHUB_MODELS_TOKEN",
+                "GH_TOKEN",
+                "OPENAI_API_KEY",
+            )
+        ):
+            return True
+        primary_prov = _resolve_effective_provider(
+            MODELS.get("primary", {}).get("provider", "google")
         )
+        if primary_prov == "vertex" and (
+            os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("GCP_PROJECT")
+        ):
+            return True
+        return False
 

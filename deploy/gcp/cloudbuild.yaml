@@ -1,0 +1,176 @@
+# =============================================================================
+# SOL Engine — Google Cloud Build Multi-Target Pipeline
+# =============================================================================
+# Builds and pushes all three lean container targets (<25 MB context via .dockerignore):
+#   1. sol-dashboard      (Cloud Run Service, scale-to-zero live manifold UI)
+#   2. sol-core-runner    (Cloud Run Job & Cloud Batch Spot runner)
+#   3. sol-exciton-runner (Frontier_OS / Exciton-MoA Snowball runner)
+#
+# Submit manually:
+#   gcloud builds submit . --config=deploy/gcp/cloudbuild.yaml \
+#     --ignore-file=.gcloudignore --project=PROJECT_ID --quiet
+
+substitutions:
+  _REGION: us-central1
+  _AR_REPO: sol-engine
+  _TAG: latest
+  _DEPLOY_CLOUD_RUN: "false"
+  _ENABLE_DIRECT_IAP: "true"
+  _DASHBOARD_SA: ""
+  _RUNNER_SA: ""
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+
+steps:
+  # Pull cached layers if present (non-fatal on initial bootstrap)
+  - id: pull-cache
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        docker pull "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:latest" || true
+        docker pull "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:latest" || true
+        docker pull "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:latest" || true
+
+  # 1. Build sol-dashboard
+  - id: build-dashboard
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["pull-cache"]
+    args:
+      - build
+      - --target=sol-dashboard
+      - --cache-from=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:${_TAG}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:latest
+      - .
+
+  # 2. Build sol-core-runner
+  - id: build-core-runner
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["pull-cache"]
+    args:
+      - build
+      - --target=sol-core-runner
+      - --cache-from=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:${_TAG}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:latest
+      - .
+
+  # 3. Build sol-exciton-runner
+  - id: build-exciton-runner
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["pull-cache"]
+    args:
+      - build
+      - --target=sol-exciton-runner
+      - --cache-from=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:latest
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:${_TAG}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:latest
+      - .
+
+  # Push images before optional Cloud Run rollout
+  - id: push-images
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["build-dashboard", "build-core-runner", "build-exciton-runner"]
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        docker push --all-tags "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard"
+        docker push --all-tags "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner"
+        docker push --all-tags "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner"
+
+  # Optional in-pipeline rollout of Cloud Run Service & Jobs
+  - id: rollout-cloud-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: ["push-images"]
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [[ "${_DEPLOY_CLOUD_RUN}" != "true" ]]; then
+          echo "Skipping Cloud Run rollout (_DEPLOY_CLOUD_RUN=${_DEPLOY_CLOUD_RUN}); Terraform manages initial provisioning."
+          exit 0
+        fi
+
+        DASH_SA_FLAG=()
+        if [[ -n "${_DASHBOARD_SA}" ]]; then
+          DASH_SA_FLAG=(--service-account="${_DASHBOARD_SA}")
+        fi
+
+        if [[ "${_ENABLE_DIRECT_IAP}" == "true" ]]; then
+          gcloud beta run deploy sol-dashboard \
+            --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:${_TAG}" \
+            --region="${_REGION}" \
+            --project="${PROJECT_ID}" \
+            --port=8080 \
+            --min-instances=0 \
+            --max-instances=1 \
+            --cpu=1 \
+            --memory=1Gi \
+            --cpu-boost \
+            --session-affinity \
+            --no-allow-unauthenticated \
+            --iap \
+            $${DASH_SA_FLAG[@]+"$${DASH_SA_FLAG[@]}"} \
+            --quiet
+        else
+          gcloud run deploy sol-dashboard \
+            --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:${_TAG}" \
+            --region="${_REGION}" \
+            --project="${PROJECT_ID}" \
+            --port=8080 \
+            --min-instances=0 \
+            --max-instances=1 \
+            --cpu=1 \
+            --memory=1Gi \
+            --cpu-boost \
+            --session-affinity \
+            --no-allow-unauthenticated \
+            $${DASH_SA_FLAG[@]+"$${DASH_SA_FLAG[@]}"} \
+            --quiet
+        fi
+
+        RUNNER_SA_FLAG=()
+        if [[ -n "${_RUNNER_SA}" ]]; then
+          RUNNER_SA_FLAG=(--service-account="${_RUNNER_SA}")
+        fi
+
+        gcloud run jobs deploy sol-core-job \
+          --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:${_TAG}" \
+          --region="${_REGION}" \
+          --project="${PROJECT_ID}" \
+          --cpu=2 \
+          --memory=4Gi \
+          --max-retries=1 \
+          --task-timeout=14400s \
+          $${RUNNER_SA_FLAG[@]+"$${RUNNER_SA_FLAG[@]}"} \
+          --quiet
+
+        gcloud run jobs deploy sol-exciton-job \
+          --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:${_TAG}" \
+          --region="${_REGION}" \
+          --project="${PROJECT_ID}" \
+          --cpu=2 \
+          --memory=4Gi \
+          --max-retries=1 \
+          --task-timeout=7200s \
+          $${RUNNER_SA_FLAG[@]+"$${RUNNER_SA_FLAG[@]}"} \
+          --quiet
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:${_TAG}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-dashboard:latest
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:${_TAG}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-core-runner:latest
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:${_TAG}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/sol-exciton-runner:latest

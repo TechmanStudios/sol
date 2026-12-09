@@ -1,0 +1,395 @@
+# =============================================================================
+# SOL Engine — Cloud Workflows Dispatcher (`sol-dispatcher`)
+# =============================================================================
+# Invoked by Cloud Tasks FIFO queues (`sol-core-q`, `sol-rsi-q`, `sol-exciton-snowball-q`)
+# or on-demand via `gcloud workflows execute sol-dispatcher`.
+#
+# Why Workflow-level GCS Lock + Cloud Tasks FIFO?
+#   Cloud Tasks HTTP targets enforce a 30-minute `attemptDeadline` and `workflowexecutions.create`
+#   returns asynchronously once the execution starts. Therefore, Cloud Tasks serializes burst
+#   submissions while this workflow holds a long-lived GCS generation lock (`ifGenerationMatch=0`)
+#   across 5-minute Cloud Run Jobs AND 8-to-24-hour Cloud Batch Spot VM runs ($0 sleep cost).
+
+main:
+  params: [input]
+  steps:
+    - init_defaults:
+        assign:
+          - project_id: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - region: ${default(map.get(input, "region"), sys.get_env("SOL_REGION"))}
+          - state_bucket: ${default(map.get(input, "state_bucket"), sys.get_env("SOL_GCS_STATE_BUCKET"))}
+          - artifact_bucket: ${default(map.get(input, "artifact_bucket"), sys.get_env("SOL_GCS_ARTIFACT_BUCKET"))}
+          - bq_dataset: ${default(map.get(input, "bq_dataset"), sys.get_env("SOL_BQ_DATASET"))}
+          - runner_sa_email: ${default(map.get(input, "runner_sa_email"), sys.get_env("SOL_RUNNER_SA_EMAIL"))}
+          - core_image: ${default(map.get(input, "core_image"), sys.get_env("SOL_CORE_IMAGE"))}
+          - exciton_image: ${default(map.get(input, "exciton_image"), sys.get_env("SOL_EXCITON_IMAGE"))}
+          - vertex_location: ${default(map.get(input, "vertex_location"), default(sys.get_env("SOL_VERTEX_LOCATION"), "global"))}
+          - vertex_model: ${default(map.get(input, "vertex_model"), default(sys.get_env("SOL_LLM_MODEL"), ""))}
+          - enable_curated_git_push: ${default(map.get(input, "enable_curated_git_push"), default(sys.get_env("SOL_ENABLE_CURATED_GIT_PUSH"), "true"))}
+          - github_repo: ${default(map.get(input, "github_repo"), default(sys.get_env("SOL_GITHUB_REPO"), "TechmanStudios/sol"))}
+          - exciton_github_repo: ${default(map.get(input, "exciton_github_repo"), default(sys.get_env("SOL_EXCITON_GITHUB_REPO"), "TechmanStudios/Frontier_OS"))}
+          - github_branch: ${default(map.get(input, "github_branch"), default(sys.get_env("SOL_GITHUB_BRANCH"), "main"))}
+          - github_token_secret: ${default(map.get(input, "github_token_secret"), default(sys.get_env("SOL_GITHUB_TOKEN_SECRET"), "sol-github-pat"))}
+          - suite: ${default(map.get(input, "suite"), "pipeline")}
+          - run_id: ${default(map.get(input, "run_id"), suite + "-" + string(int(sys.now())))}
+          - tier: ${default(map.get(input, "tier"), "auto")}
+          - raw_budget_hours: ${default(map.get(input, "budget_hours"), 1.0)}
+          - budget_hours: ${if(get_type(raw_budget_hours) == "double", raw_budget_hours, double(raw_budget_hours))}
+          - tasks: ${int(default(map.get(input, "tasks"), 1))}
+          - parallelism: ${int(default(map.get(input, "parallelism"), tasks))}
+          - spot_machine_type: ${default(map.get(input, "spot_machine_type"), "n2d-highcpu-4")}
+          - enable_local_ssd: ${default(map.get(input, "enable_local_ssd"), false)}
+          - allow_cloud_run_fallback: ${default(map.get(input, "allow_cloud_run_fallback"), true)}
+          - extra_args: ${default(map.get(input, "extra_args"), [])}
+          - execution_id: ${sys.get_env("GOOGLE_CLOUD_WORKFLOW_EXECUTION_ID")}
+          - is_exciton: ${text.match_regex(suite, "^exciton")}
+          - is_rsi: ${suite == "rsi"}
+          - concurrency_group: >-
+              ${if(suite == "sweep-shard" and tasks > 1,
+                "sol-core-sweep-" + run_id,
+                if(is_exciton, "sol-exciton-snowball",
+                  if(is_rsi, "sol-rsi", "sol-core")))}
+          - wf_lock_object: ${"workflow_locks/" + concurrency_group + ".json"}
+          - wf_lock_ttl_sec: ${int(budget_hours * 3600) + 3600}
+          - use_spot_batch: ${(tier == "spot_batch") or (tier == "auto" and budget_hours >= 4.0)}
+          - base_args:
+              - "--suite"
+              - ${suite}
+              - "--run-id"
+              - ${run_id}
+          - full_args: ${list.concat(base_args, extra_args)}
+          - lock_acquired: false
+          - lock_generation: null
+          - dispatch_result: null
+
+    - acquire_workflow_mutex_check:
+        switch:
+          - condition: ${state_bucket == "" or lock_acquired}
+            next: execute_protected
+        next: try_insert_lock
+
+    - try_insert_lock:
+        try:
+          call: http.post
+          args:
+            url: ${"https://storage.googleapis.com/upload/storage/v1/b/" + state_bucket + "/o"}
+            query:
+              uploadType: media
+              name: ${wf_lock_object}
+              ifGenerationMatch: 0
+            headers:
+              Content-Type: application/json
+            body:
+              execution_id: ${execution_id}
+              suite: ${suite}
+              run_id: ${run_id}
+              expires_at: ${sys.now() + wf_lock_ttl_sec}
+            auth:
+              type: OAuth2
+          result: lock_resp
+        except:
+          as: lock_err
+          steps:
+            - check_precondition_412:
+                switch:
+                  - condition: ${map.get(lock_err, "code") == 412}
+                    next: inspect_existing_lock
+                next: raise_unexpected_lock_err
+            - raise_unexpected_lock_err:
+                raise: ${lock_err}
+
+    - mark_lock_acquired:
+        assign:
+          - lock_acquired: true
+          - lock_generation: ${map.get(lock_resp.body, "generation")}
+        next: execute_protected
+
+    - inspect_existing_lock:
+        try:
+          call: http.get
+          args:
+            url: ${"https://storage.googleapis.com/storage/v1/b/" + state_bucket + "/o/" + text.url_encode(wf_lock_object)}
+            query:
+              alt: media
+            auth:
+              type: OAuth2
+          result: holder_resp
+        except:
+          as: _read_err
+          steps:
+            - skip_lock_inspect_on_err:
+                assign:
+                  - _lock_read_failed: true
+                next: wait_for_prior_run
+
+    - parse_holder_expiry:
+        assign:
+          - raw_holder_expires: ${default(map.get(holder_resp.body, "expires_at"), 0.0)}
+          - holder_expires: ${if(get_type(raw_holder_expires) == "double", raw_holder_expires, double(raw_holder_expires))}
+
+    - check_stale_holder:
+        switch:
+          - condition: ${holder_expires > 0 and holder_expires < sys.now()}
+            next: evict_stale_lock
+        next: wait_for_prior_run
+
+    - evict_stale_lock:
+        try:
+          call: http.delete
+          args:
+            url: ${"https://storage.googleapis.com/storage/v1/b/" + state_bucket + "/o/" + text.url_encode(wf_lock_object)}
+            auth:
+              type: OAuth2
+        except:
+          as: _del_err
+          steps:
+            - ignore_stale_evict_race:
+                assign:
+                  - _evict_ignored: true
+        next: acquire_workflow_mutex_check
+
+    - wait_for_prior_run:
+        call: sys.sleep
+        args:
+          seconds: 30
+        next: acquire_workflow_mutex_check
+
+    - execute_protected:
+        try:
+          steps:
+            - route_compute_tier:
+                switch:
+                  - condition: ${use_spot_batch}
+                    next: prepare_spot_batch
+                next: prepare_cloud_run_job
+
+            # -----------------------------------------------------------------
+            # Tier 3: Cloud Batch on GCE Spot VMs (4h - 24h+ runs)
+            # -----------------------------------------------------------------
+            - prepare_spot_batch:
+                assign:
+                  - image_uri: ${if(is_exciton, exciton_image, core_image)}
+                  - sanitized_run_slug: ${text.replace_all_regex(text.replace_all_regex(text.to_lower(run_id), "[^a-z0-9-]+", "-"), "^-+|-+$", "")}
+                  - safe_run_slug: ${if(sanitized_run_slug == "", "run", sanitized_run_slug)}
+                  - batch_job_id: >-
+                      ${if(len(safe_run_slug) > 58,
+                        "sol-" + text.replace_all_regex(text.substring(safe_run_slug, 0, 51), "-+$", "") + "-" + string(int(sys.now()) % 1000000),
+                        "sol-" + safe_run_slug)}
+                  - suite_label: ${text.substring(text.replace_all_regex(text.to_lower(suite), "[^a-z0-9_-]+", "-"), 0, 63)}
+                  - max_run_sec: ${string(int(budget_hours * 3600) + 1800) + "s"}
+                  - instance_policy:
+                      machineType: ${spot_machine_type}
+                      provisioningModel: SPOT
+                      bootDisk:
+                        type: pd-ssd
+                        sizeGb: 50
+                  - task_spec:
+                      maxRetryCount: 3
+                      maxRunDuration: ${max_run_sec}
+                      runnables:
+                        - container:
+                            imageUri: ${image_uri}
+                            commands: ${full_args}
+                      environment:
+                        variables:
+                          GOOGLE_CLOUD_PROJECT: ${project_id}
+                          GOOGLE_CLOUD_REGION: ${region}
+                          GOOGLE_CLOUD_LOCATION: ${vertex_location}
+                          SOL_LLM_PROVIDER: vertex
+                          SOL_LLM_MODEL: ${vertex_model}
+                          SOL_GCS_STATE_BUCKET: ${state_bucket}
+                          SOL_GCS_ARTIFACT_BUCKET: ${artifact_bucket}
+                          SOL_BQ_DATASET: ${bq_dataset}
+                          SOL_GCP_TELEMETRY: "true"
+                          SOL_ENABLE_CURATED_GIT_PUSH: ${string(enable_curated_git_push)}
+                          SOL_GITHUB_REPO: ${github_repo}
+                          SOL_EXCITON_GITHUB_REPO: ${exciton_github_repo}
+                          SOL_GITHUB_BRANCH: ${github_branch}
+                          SOL_GITHUB_TOKEN_SECRET: ${github_token_secret}
+                          SOL_WORKSPACE_DIR: /tmp/sol_workspace
+
+            - attach_optional_local_ssd:
+                switch:
+                  - condition: ${enable_local_ssd}
+                    steps:
+                      - configure_nvme_disk:
+                          assign:
+                            - instance_policy.disks:
+                                - deviceName: sol-nvme
+                                  newDisk:
+                                    type: local-ssd
+                                    sizeGb: 375
+                            - task_spec.volumes:
+                                - deviceName: sol-nvme
+                                  mountPath: /mnt/disks/nvme
+                            - task_spec.environment.variables.SOL_WORKSPACE_DIR: /mnt/disks/nvme/sol_workspace
+
+            - create_batch_job:
+                try:
+                  call: http.post
+                  args:
+                    url: ${"https://batch.googleapis.com/v1/projects/" + project_id + "/locations/" + region + "/jobs"}
+                    query:
+                      jobId: ${batch_job_id}
+                    auth:
+                      type: OAuth2
+                    body:
+                      labels:
+                        app: sol-engine
+                        suite: ${suite_label}
+                      taskGroups:
+                        - taskCount: ${string(tasks)}
+                          parallelism: ${string(parallelism)}
+                          taskSpec: ${task_spec}
+                      allocationPolicy:
+                        serviceAccount:
+                          email: ${runner_sa_email}
+                          scopes:
+                            - https://www.googleapis.com/auth/cloud-platform
+                        instances:
+                          - policy: ${instance_policy}
+                      logsPolicy:
+                        destination: CLOUD_LOGGING
+                  result: batch_create_resp
+                except:
+                  as: batch_err
+                  steps:
+                    - maybe_fallback_on_create_err:
+                        switch:
+                          - condition: ${allow_cloud_run_fallback}
+                            next: prepare_cloud_run_job
+                        next: rethrow_batch_err
+                    - rethrow_batch_err:
+                        raise: ${batch_err}
+
+            - init_batch_poll:
+                assign:
+                  - batch_job_name: ${batch_create_resp.body.name}
+
+            - poll_batch_job:
+                call: http.get
+                args:
+                  url: ${"https://batch.googleapis.com/v1/" + batch_job_name}
+                  auth:
+                    type: OAuth2
+                result: batch_status_resp
+
+            - read_batch_state:
+                assign:
+                  - batch_state: ${default(map.get(map.get(batch_status_resp.body, "status"), "state"), "STATE_UNSPECIFIED")}
+
+            - evaluate_batch_state:
+                switch:
+                  - condition: ${batch_state == "SUCCEEDED"}
+                    steps:
+                      - set_batch_result:
+                          assign:
+                            - dispatch_result:
+                                status: SUCCEEDED
+                                compute_tier: spot_batch
+                                job_name: ${batch_job_name}
+                                run_id: ${run_id}
+                          next: done_protected
+                  - condition: ${batch_state == "FAILED" or batch_state == "CANCELLED" or batch_state == "DELETION_IN_PROGRESS"}
+                    steps:
+                      - fallback_or_fail_batch:
+                          switch:
+                            - condition: ${allow_cloud_run_fallback and batch_state == "FAILED"}
+                              next: prepare_cloud_run_job
+                          next: fail_batch_terminal
+                      - fail_batch_terminal:
+                          raise:
+                            message: ${"Cloud Batch job " + batch_job_name + " ended in state " + batch_state}
+                            state: ${batch_state}
+
+            - sleep_batch_poll:
+                call: sys.sleep
+                args:
+                  seconds: 30
+                next: poll_batch_job
+
+            # -----------------------------------------------------------------
+            # Tier 2: Cloud Run Jobs (<4h scheduled runs & 168h Spot fallback)
+            # -----------------------------------------------------------------
+            - prepare_cloud_run_job:
+                assign:
+                  - job_name: ${if(is_exciton, "sol-exciton-job", "sol-core-job")}
+                  - timeout_sec: ${int(if(budget_hours > 0, budget_hours * 3600 + 900, 14400))}
+                  - capped_timeout_sec: ${if(timeout_sec > 604800, 604800, timeout_sec)}
+
+            - execute_cloud_run_job:
+                call: googleapis.run.v2.projects.locations.jobs.run
+                connector_params:
+                  timeout: ${capped_timeout_sec + 600}
+                args:
+                  name: ${"projects/" + project_id + "/locations/" + region + "/jobs/" + job_name}
+                  body:
+                    overrides:
+                      taskCount: ${tasks}
+                      timeout: ${string(capped_timeout_sec) + "s"}
+                      containerOverrides:
+                        - args: ${full_args}
+                          env:
+                            - name: SOL_RUN_ID
+                              value: ${run_id}
+                result: run_job_op
+
+            - set_cloud_run_result:
+                assign:
+                  - dispatch_result:
+                      status: SUCCEEDED
+                      compute_tier: cloud_run_job
+                      job_name: ${job_name}
+                      operation: ${map.get(run_job_op, "name")}
+                      run_id: ${run_id}
+
+            - done_protected:
+                assign:
+                  - _protected_complete: true
+        except:
+          as: exec_err
+          steps:
+            - release_mutex_on_error:
+                switch:
+                  - condition: ${lock_acquired and state_bucket != ""}
+                    steps:
+                      - delete_lock_err:
+                          try:
+                            call: http.delete
+                            args:
+                              url: ${"https://storage.googleapis.com/storage/v1/b/" + state_bucket + "/o/" + text.url_encode(wf_lock_object)}
+                              query:
+                                ifGenerationMatch: ${lock_generation}
+                              auth:
+                                type: OAuth2
+                          except:
+                            as: _ignore_err
+                            steps:
+                              - ignore_unlock_err:
+                                  assign:
+                                    - _unlock_err_ignored: true
+            - rethrow_exec_err:
+                raise: ${exec_err}
+
+    - release_workflow_mutex:
+        switch:
+          - condition: ${lock_acquired and state_bucket != ""}
+            steps:
+              - delete_lock_ok:
+                  try:
+                    call: http.delete
+                    args:
+                      url: ${"https://storage.googleapis.com/storage/v1/b/" + state_bucket + "/o/" + text.url_encode(wf_lock_object)}
+                      query:
+                        ifGenerationMatch: ${lock_generation}
+                      auth:
+                        type: OAuth2
+                  except:
+                    as: _ignore_del
+                    steps:
+                      - ignore_unlock_ok_err:
+                          assign:
+                            - _unlock_ok_ignored: true
+
+    - finish:
+        return: ${dispatch_result}

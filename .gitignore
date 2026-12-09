@@ -36,6 +36,7 @@ Desktop.ini
 *.mp4
 *.gif
 *.zip
+!docs/SOL_WAVEGUIDE_PACKAGE_ASSEMBLY.zip
 
 # Temporary / scratch files
 _*.txt
@@ -93,3 +94,8 @@ backUps/
 *.rej
 .idea/
 *.iml
+
+# GCP Cloud runtime local state
+!tools/cloud/__init__.py
+data/sovereign_burnin/
+data/_bq_sync_cursor.json

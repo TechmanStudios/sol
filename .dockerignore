@@ -1,0 +1,61 @@
+# Git & Submodule VCS Metadata
+.git/
+Frontier_OS/.git/
+**/.git
+
+# Local Python Virtual Environments & Caches
+.venv/
+Frontier_OS/.venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & Local Overrides
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+
+# Massive Local Experiment & Archive Trees (hydrated dynamically on NVMe via GCS)
+data/
+sol_diagnostics/
+solData/
+sol3d_frames/
+scratch/*
+!scratch/hybrid_subsystem_framework.py
+!scratch/logos_compiler.py
+!scratch/lumina_compiler.py
+tests/
+_tools/
+sandBox/
+backUps/
+solArchive/
+Frontier_OS/references/
+Frontier_OS/Exciton-MoA/working_data/
+Frontier_OS/**/working_data/
+KB/ThothStream_Original_Files/
+
+# Heavy Media & Binary Assets
+*.mp4
+*.mov
+*.avi
+*.gif
+*.pdf
+*.zip
+*.tar
+*.tar.gz
+*.tar.zst
+
+# Terraform Local State & Provider Binaries
+deploy/gcp/terraform/.terraform/
+deploy/gcp/terraform/*.tfstate
+deploy/gcp/terraform/*.tfstate.*
+deploy/gcp/terraform/*.tfvars
+!deploy/gcp/terraform/*.tfvars.example

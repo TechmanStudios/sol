@@ -9,6 +9,7 @@ To change models, edit models.json or run:
 """
 
 import json
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -37,26 +38,86 @@ def _save_json_config(cfg: dict) -> None:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
+def resolve_vertex_endpoint(
+    project_id: str | None = None,
+    location: str | None = None,
+) -> str:
+    """Build the OpenAI-compatible Gemini Enterprise Agent Platform / Vertex AI URL."""
+    proj = (
+        (project_id or "").strip()
+        or os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip()
+        or os.environ.get("GCP_PROJECT", "").strip()
+    )
+    loc = (
+        (location or "").strip()
+        or os.environ.get("GOOGLE_CLOUD_LOCATION", "global").strip()
+        or "global"
+    )
+    host = (
+        "aiplatform.googleapis.com"
+        if loc == "global"
+        else f"{loc}-aiplatform.googleapis.com"
+    )
+    if not proj:
+        return f"https://{host}/v1"
+    return (
+        f"https://{host}/v1/projects/{proj}"
+        f"/locations/{loc}/endpoints/openapi"
+    )
+
 _CFG = _load_json_config()
 
 # ---------------------------------------------------------------------------
-# GitHub Models API endpoint
+# Provider registry (merges models.json with built-in cloud providers)
 # ---------------------------------------------------------------------------
-_providers = _CFG.get("providers", {})
-_github_provider = _providers.get("github", {})
-GITHUB_MODELS_ENDPOINT = _github_provider.get(
-    "endpoint", "https://models.inference.ai.azure.com"
-)
-
-# All providers (for multi-provider support in client.py)
-PROVIDERS = _providers or {
+_DEFAULT_PROVIDERS = {
     "github": {
         "name": "GitHub Models",
         "endpoint": "https://models.inference.ai.azure.com",
         "env_var": "GITHUB_TOKEN",
         "sdk": "openai",
-    }
+    },
+    "google": {
+        "name": "Google (Gemini Interactions API)",
+        "endpoint": "https://generativelanguage.googleapis.com",
+        "env_var": "GEMINI_API_KEY",
+        "fallback_env_var": "GOOGLE_API_KEY",
+        "sdk": "google-genai",
+    },
+    "vertex": {
+        "name": "Google Cloud Vertex AI / Agent Platform",
+        "endpoint": resolve_vertex_endpoint(),
+        "env_var": "GOOGLE_CLOUD_PROJECT",
+        "location_env_var": "GOOGLE_CLOUD_LOCATION",
+        "default_location": "global",
+        "auth": "adc",
+        "sdk": "openai",
+    },
+    "openai": {
+        "name": "OpenAI (Direct)",
+        "endpoint": "https://api.openai.com/v1",
+        "env_var": "OPENAI_API_KEY",
+        "sdk": "openai",
+    },
+    "anthropic": {
+        "name": "Anthropic (Claude)",
+        "endpoint": "https://api.anthropic.com",
+        "env_var": "ANTHROPIC_API_KEY",
+        "sdk": "anthropic",
+    },
 }
+
+_providers = dict(_DEFAULT_PROVIDERS)
+_providers.update(_CFG.get("providers", {}))
+# Ensure "vertex" always exists even when models.json predates GCP migration
+_providers.setdefault("vertex", _DEFAULT_PROVIDERS["vertex"])
+
+_github_provider = _providers.get("github", {})
+GITHUB_MODELS_ENDPOINT = _github_provider.get(
+    "endpoint", "https://models.inference.ai.azure.com"
+)
+
+PROVIDERS = _providers
 
 # ---------------------------------------------------------------------------
 # Model registry — loaded from models.json slots
