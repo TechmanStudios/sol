@@ -1,6 +1,6 @@
 # Dream Findings — Candidates
 
-Generated: 2026-12-14T04:15:20.162255+00:00
+Generated: 2026-12-14T06:33:15.126462+00:00
 
 Single-night anomalies and findings not yet stable across multiple nights or source sessions. These are follow-up candidates, not canonical claims.
 

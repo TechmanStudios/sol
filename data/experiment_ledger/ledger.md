@@ -1,11 +1,11 @@
 # Experiment Ledger
 
-Generated: 2026-12-14T04:15:19.759683+00:00
-Records: 1931 | Runs: 511
+Generated: 2026-12-14T06:33:14.589521+00:00
+Records: 1932 | Runs: 512
 
 ## cortex
 
-- Runs: 114 | Generations: 114 | Accepted: 80 | Acceptance: 70.18%
+- Runs: 115 | Generations: 115 | Accepted: 81 | Acceptance: 70.43%
 
 ### Modes
 
@@ -16,7 +16,7 @@ Records: 1931 | Runs: 511
 | open_question | 33 | 33 | 33 | 100.00% | 1.0000 | 8.0000 |
 | unexplored_param | 2 | 2 | 2 | 100.00% | 1.0000 | 4.0000 |
 | unfalsified | 1 | 1 | 1 | 100.00% | 1.0000 | 1.0000 |
-| unpromoted | 42 | 42 | 42 | 100.00% | 1.0000 | 5.0000 |
+| unpromoted | 43 | 43 | 43 | 100.00% | 1.0000 | 5.0000 |
 | weak_evidence | 1 | 1 | 1 | 100.00% | 1.0000 | 10.0000 |
 
 ### Top Runs
@@ -134,7 +134,7 @@ Records: 1931 | Runs: 511
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| sol_manifold | 1630 | 483 | cortex, dream, self_train |
+| sol_manifold | 1631 | 484 | cortex, dream, self_train |
 | policy_adaptation | 1138 | 25 | self_train |
 | dream_replay | 378 | 378 | dream |
 | entropy_band:0p90 | 371 | 371 | dream |
@@ -142,11 +142,11 @@ Records: 1931 | Runs: 511
 | entropy_band:0p70 | 257 | 257 | dream |
 | entropy_band:0p80 | 184 | 184 | dream |
 | open_questions | 133 | 8 | rsi |
-| injection:grail | 113 | 80 | cortex |
-| damping | 99 | 72 | cortex |
+| injection:grail | 114 | 81 | cortex |
+| damping | 100 | 73 | cortex |
 | rho:1 | 89 | 89 | dream |
 | entropy_band:0p60 | 42 | 42 | dream |
-| dt | 38 | 31 | cortex |
+| dt | 39 | 32 | cortex |
 | source:cx_20260316_064244 | 38 | 38 | dream |
 | source:cx_20260323_063706 | 38 | 38 | dream |
 | source:cx_20260330_064835 | 38 | 38 | dream |
@@ -4932,8 +4932,8 @@ Records: 1931 | Runs: 511
 | dominant_rho_persistent | 155 | 155 | dream |
 | basin_reinforced | 112 | 112 | dream |
 | high_replay_yield | 80 | 80 | dream |
-| threshold_transition | 78 | 57 | cortex |
-| stable_replay | 76 | 76 | cortex |
+| threshold_transition | 79 | 58 | cortex |
+| stable_replay | 77 | 77 | cortex |
 | basin_migration | 30 | 30 | cortex |
 | topological_reorganization | 30 | 30 | cortex |
 | accepted_candidate | 25 | 25 | self_train |

@@ -1,6 +1,6 @@
 # Dream Ledger
 
-Generated: 2026-12-14T04:15:20.161311+00:00
+Generated: 2026-12-14T06:33:15.125650+00:00
 Nights analyzed: 378 | Cross-night findings: 4929
 
 ## Latest nights
