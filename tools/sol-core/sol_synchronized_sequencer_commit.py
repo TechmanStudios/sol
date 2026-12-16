@@ -119,16 +119,29 @@ def evaluate_synchronized_commit_barrier(
         if metadata.get("outside_cadence_window") or metadata.get("outside_window") or intent.metadata.get("cadence_window_failure"):
             errors.append("Cadence window validation failed; sequencer commit blocked outside window.")
             
-    # 2. Check all participants are registered
+    # 2. Check all participants are registered and detect duplicate conflicting votes
+    seen_decisions: Dict[str, str] = {}
+    duplicate_conflicts: List[str] = []
+    for v in votes:
+        if v.sequencer_id in seen_decisions and seen_decisions[v.sequencer_id] != v.decision:
+            duplicate_conflicts.append(v.sequencer_id)
+        seen_decisions[v.sequencer_id] = v.decision
+    if duplicate_conflicts:
+        errors.append(f"Conflicting duplicate sequencer vote(s): {', '.join(sorted(set(duplicate_conflicts)))}")
+
     voted_ids = {v.sequencer_id for v in votes}
     missing = [seq for seq in intent.sequencers if seq not in voted_ids]
     if missing:
         errors.append(f"Synchronized commit barrier blocks missing participant(s): {', '.join(missing)}")
         
-    # 3. Quorum check
-    rejects = [v.sequencer_id for v in votes if v.decision == "reject"]
-    if rejects:
-        errors.append(f"Failed local quorum: rejects from {', '.join(rejects)}")
+    # 3. Quorum check (Seam 34 fix: ONLY explicit "approve" satisfies local sequencer quorum)
+    non_approvals = [
+        v.sequencer_id
+        for v in votes
+        if v.decision != "approve" and v.decision != "reject_global"
+    ]
+    if non_approvals:
+        errors.append(f"Failed local quorum: non-approve decision(s) from {', '.join(non_approvals)}")
         
     # Check global quorum (e.g. if we have a simulated global quorum failure)
     if intent.metadata.get("simulate_global_quorum_failure") or any(v.decision == "reject_global" for v in votes):

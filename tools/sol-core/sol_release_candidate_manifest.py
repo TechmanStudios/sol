@@ -99,12 +99,19 @@ def attach_gate_snapshot(manifest: ReleaseCandidateManifest, gate_snapshot: Rele
 
 def validate_release_candidate_manifest(manifest: ReleaseCandidateManifest) -> bool:
     """
-    Validates manifest parameters. Rejects missing test summaries,
-    missing burn-in evidence, or missing rollback proofs.
+    Validates manifest parameters. Rejects missing/empty/failing test summaries,
+    quarantined candidates, missing or failed burn-in evidence, or missing/failed
+    rollback proofs (Seam 49 fix).
     """
-    if not manifest.test_summary:
+    if manifest is None or not manifest.test_summary:
+        return False
+    if manifest.test_summary.total_tests <= 0:
         return False
     if manifest.test_summary.failed_tests > 0:
+        return False
+    if manifest.test_summary.passed_tests != manifest.test_summary.total_tests:
+        return False
+    if getattr(manifest, "quarantine_status", "none") == "quarantined":
         return False
         
     evidence_types = {item.evidence_type for item in manifest.evidence}
@@ -112,6 +119,19 @@ def validate_release_candidate_manifest(manifest: ReleaseCandidateManifest) -> b
         return False
     if "rollback_proof" not in evidence_types:
         return False
+
+    for item in manifest.evidence:
+        payload = item.payload or {}
+        if item.evidence_type == "burnin_report":
+            if payload.get("passed_audit") is False or payload.get("success") is False:
+                return False
+            if not (payload.get("passed_audit") or payload.get("success")):
+                return False
+        elif item.evidence_type == "rollback_proof":
+            if payload.get("success") is False or payload.get("valid") is False:
+                return False
+            if not (payload.get("success") or payload.get("valid")):
+                return False
         
     return True
 

@@ -142,31 +142,51 @@ class LogosCompiler:
             return var in self.live_out[current_idx] or var in self.stmt_inputs[current_idx]
         return False
 
-    def _find_free_register(self, current_idx: int, statements: list, exclude_reg: Optional[str] = None) -> Optional[str]:
-        """Finds an empty register, or one holding a non-live variable, excluding exclude_reg."""
+    def _find_free_register(
+        self,
+        current_idx: int,
+        statements: list,
+        exclude_reg: Optional[str] = None,
+        exclude_regs: Optional[set[str]] = None,
+    ) -> Optional[str]:
+        """Finds an empty register, or one holding a non-live variable, excluding excluded registers."""
+        excluded: set[str] = set(exclude_regs or ())
+        if exclude_reg:
+            excluded.add(exclude_reg)
         # Prefer empty registers
         for reg in ['C', 'D', 'A', 'B']:
-            if reg != exclude_reg and self.register_map[reg] is None:
+            if reg not in excluded and self.register_map[reg] is None:
                 return reg
         # Fallback to non-live variables
         for reg in ['C', 'D', 'A', 'B']:
-            if reg != exclude_reg:
+            if reg not in excluded:
                 v = self.register_map[reg]
                 if v and not self._is_live(v, current_idx):
                     return reg
         return None
 
-    def _allocate_to_register(self, var: str, target_reg: str, idx: int, statements: list, program: list) -> str:
-        """Ensures that var is loaded in target_reg, evacuating target_reg first if necessary."""
+    def _allocate_to_register(
+        self,
+        var: str,
+        target_reg: str,
+        idx: int,
+        statements: list,
+        program: list,
+        pinned_regs: Optional[set[str]] = None,
+    ) -> str:
+        """Ensures that var is loaded in target_reg, evacuating target_reg without clobbering pinned_regs."""
+        pinned = set(pinned_regs or ())
+        if self.register_map.get(target_reg) == var:
+            return target_reg
         current_reg = next((r for r, v in self.register_map.items() if v == var), None)
         if current_reg == target_reg:
             return target_reg
-            
+
         # target_reg needs to be freed if it holds a live variable
         val_in_target = self.register_map[target_reg]
         if val_in_target and self._is_live(val_in_target, idx):
-            # Evacuate it
-            free_reg = self._find_free_register(idx, statements, exclude_reg=current_reg)
+            evac_excluded = pinned | {target_reg} | ({current_reg} if current_reg else set())
+            free_reg = self._find_free_register(idx, statements, exclude_regs=evac_excluded)
             if free_reg:
                 program.append(Instruction("COPY", [target_reg, free_reg]))
                 self.register_map[free_reg] = val_in_target
@@ -177,18 +197,26 @@ class LogosCompiler:
                     program.append(Instruction("STORE", [target_reg, spill_basin]))
                     self.register_map[target_reg] = None
                 else:
-                    raise RuntimeError(f"Register spill failed at stmt {idx}: {statements[idx]} | No free register to save {val_in_target} | Register Map: {self.register_map} | Live Out: {self.live_out[idx]}")
-                    
+                    raise RuntimeError(
+                        f"Register spill failed at stmt {idx}: {statements[idx]} | "
+                        f"No free register to save {val_in_target} | Register Map: {self.register_map} | "
+                        f"Live Out: {self.live_out[idx]}"
+                    )
+
         # Now target_reg is free. Load or copy var into it.
         if current_reg:
             program.append(Instruction("COPY", [current_reg, target_reg]))
+            if current_reg in pinned:
+                # Preserve pinned source register mapping for active multi-operand staging
+                self.register_map[target_reg] = var
+                return target_reg
             self.register_map[current_reg] = None
         else:
             basin = self.var_sources.get(var)
             if not basin:
                 raise ValueError(f"Unknown variable source for {var}")
             program.append(Instruction("LOAD", [target_reg, basin]))
-            
+
         self._set_register_var(target_reg, var)
         return target_reg
 
@@ -263,31 +291,38 @@ class LogosCompiler:
             
             if op_type == "OP":
                 dest_var, op_name, src1, src2 = stmt[1], stmt[2], stmt[3], stmt[4]
-                
-                # 1. Allocate src1 into Register A
-                self._allocate_to_register(src1, 'A', idx, statements, program)
-                
-                # 2. Allocate src2 into Register B
-                self._allocate_to_register(src2, 'B', idx, statements, program)
-                
+                aliased_b_dup = False
+                not_src_reg = 'A'
+
+                if op_name == "NOT":
+                    if self.register_map.get('A') == src1:
+                        not_src_reg = 'A'
+                    elif self.register_map.get('B') == src1:
+                        not_src_reg = 'B'
+                    else:
+                        self._allocate_to_register(src1, 'A', idx, statements, program)
+                        not_src_reg = 'A'
+                    pinned_op_regs = {not_src_reg}
+                else:
+                    self._allocate_to_register(src1, 'A', idx, statements, program)
+                    aliased_b_dup = (src1 == src2)
+                    self._allocate_to_register(src2, 'B', idx, statements, program, pinned_regs={'A'})
+                    pinned_op_regs = {'A', 'B'}
+
                 # 3. Find a destination register for the output (C or D preferred, but dynamic if busy)
                 dest_reg = 'C' if op_name not in ("AND", "AND_MS") else 'D'
                 if self.register_map[dest_reg] and self._is_live(self.register_map[dest_reg], idx):
-                    # Preferred is busy with a live variable. Let's look for a better one!
                     dying_vars = set()
                     if src1 and not self._is_live(src1, idx):
                         dying_vars.add(src1)
-                    if src2 and not self._is_live(src2, idx):
+                    if op_name != "NOT" and src2 and not self._is_live(src2, idx):
                         dying_vars.add(src2)
-                        
+
                     candidate_regs = ['C', 'D'] if dest_reg == 'C' else ['D', 'C']
-                    
+
                     def get_reg_cost(r):
                         v = self.register_map[r]
-                        # Don't overwrite active operands if they are live AFTER the statement
-                        if r == 'A' and v == src1 and src1 in self.live_out[idx]:
-                            return 100
-                        if r == 'B' and v == src2 and src2 in self.live_out[idx]:
+                        if r in pinned_op_regs and v and v in self.live_out[idx]:
                             return 100
                         if v is None:
                             return 0
@@ -298,15 +333,20 @@ class LogosCompiler:
                         if self.var_destinations.get(v) or self.var_sources.get(v):
                             return 3
                         return 4
-                        
+
                     dest_reg = min(candidate_regs, key=get_reg_cost)
-                
-                # Check if dest_reg contains a live variable, evacuate if necessary
+
+                # Evacuate dest_reg if live AFTER statement, strictly excluding pinned operand registers!
                 val_in_dest = self.register_map[dest_reg]
                 if val_in_dest and val_in_dest in self.live_out[idx]:
-                    other_reg = next((r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest), None)
+                    other_reg = next(
+                        (r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest),
+                        None,
+                    )
                     if other_reg is None:
-                        free_reg = self._find_free_register(idx, statements)
+                        free_reg = self._find_free_register(
+                            idx, statements, exclude_regs=pinned_op_regs | {dest_reg}
+                        )
                         if free_reg:
                             program.append(Instruction("COPY", [dest_reg, free_reg]))
                             self.register_map[free_reg] = val_in_dest
@@ -318,13 +358,19 @@ class LogosCompiler:
                                 self.register_map[dest_reg] = None
                             else:
                                 raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
-                
-                # Emit CLEAR on destination register if it had a value
+
                 if val_in_dest:
                     program.append(Instruction("CLEAR", [dest_reg]))
-                
-                # Emit the gate operation
-                program.append(Instruction(op_name, [dest_reg]))
+
+                if op_name == "NOT" and not_src_reg == 'B':
+                    program.append(Instruction("NOT", [dest_reg, 'B']))
+                else:
+                    program.append(Instruction(op_name, [dest_reg]))
+
+                if aliased_b_dup and dest_reg != 'B' and self.register_map.get('B') == src1:
+                    program.append(Instruction("CLEAR", ['B']))
+                    self.register_map['B'] = None
+
                 self._set_register_var(dest_reg, dest_var)
                 
             elif op_type == "STORE":

@@ -1,6 +1,6 @@
 {
-  "_comment": "SOL LLM Model Configuration — edit this file to swap models/keys/providers",
-  "_updated": "2026-02-12T2",
+  "_comment": "SOL LLM Model Configuration — Gemini 4 family (Carbon & Neon) exclusive configuration",
+  "_updated": "2026-12-11",
   "providers": {
     "github": {
       "name": "GitHub Models",
@@ -29,40 +29,40 @@
   },
   "slots": {
     "primary": {
-      "id": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash",
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
       "provider": "google",
       "context_window": 1048576,
-      "cost_per_1k_input": 0.000075,
-      "cost_per_1k_output": 0.0003,
-      "is_reasoning": false
+      "cost_per_1k_input": 0.00125,
+      "cost_per_1k_output": 0.005,
+      "is_reasoning": true
     },
     "fallback": {
-      "id": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash",
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
       "provider": "google",
       "context_window": 1048576,
-      "cost_per_1k_input": 0.000075,
-      "cost_per_1k_output": 0.0003,
-      "is_reasoning": false
+      "cost_per_1k_input": 0.0003,
+      "cost_per_1k_output": 0.0012,
+      "is_reasoning": true
     },
     "reasoning": {
-      "id": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash",
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
       "provider": "google",
       "context_window": 1048576,
-      "cost_per_1k_input": 0.000075,
-      "cost_per_1k_output": 0.0003,
-      "is_reasoning": false
+      "cost_per_1k_input": 0.00125,
+      "cost_per_1k_output": 0.005,
+      "is_reasoning": true
     }
   },
   "budget": {
-    "max_tokens_per_call": 4096,
+    "max_tokens_per_call": 16384,
     "max_calls_per_cycle": 20,
     "max_cost_per_cycle_usd": 2.0,
     "max_cost_per_day_usd": 10.0,
-    "max_calls_per_minute": 10,
-    "max_calls_per_day": 100,
+    "max_calls_per_minute": 15,
+    "max_calls_per_day": 200,
     "max_retries": 2,
     "retry_delay_sec": 5.0,
     "timeout_sec": 120
@@ -72,10 +72,16 @@
     "interpretation": 0.3,
     "claim_draft": 0.2,
     "consolidation": 0.4,
-    "question_gen": 0.6
+    "question_gen": 0.6,
+    "theorem_synthesis": 0.2,
+    "proof_repair": 0.1
   },
   "model_catalog": {
-    "_comment": "Known models per provider. 'update_models.py --scan' refreshes this.",
+    "_comment": "Known models per provider. 'update_models.py scan' refreshes this.",
+    "google": [
+      "gemini-4-carbon",
+      "gemini-4-neon"
+    ],
     "github": [
       "gpt-5",
       "gpt-5-chat",
@@ -133,53 +139,25 @@
       "reason": "o3 available, stronger reasoning"
     },
     {
-      "date": "2026-02-12",
+      "date": "2026-12-11",
       "slot": "primary",
-      "from": "gpt-5-chat",
-      "to": "gpt-4.1",
-      "reason": "testing rollback"
+      "from": "gemini-3.5-flash",
+      "to": "gemini-4-carbon",
+      "reason": "System-wide upgrade to Gemini 4 family (Carbon primary, zero 3.5-flash degradation)"
     },
     {
-      "date": "2026-02-12",
-      "slot": "primary",
-      "from": "gpt-4.1",
-      "to": "gpt-5-chat",
-      "reason": "rollback"
-    },
-    {
-      "date": "2026-02-12",
-      "slot": "primary",
-      "from": "gpt-5-chat",
-      "to": "gpt-5-nano",
-      "reason": "higher rate limits for continued testing"
-    },
-    {
-      "date": "2026-02-12",
+      "date": "2026-12-11",
       "slot": "fallback",
-      "from": "gpt-5-nano",
-      "to": "gpt-4.1-nano",
-      "reason": "lightweight fallback for rate-limited testing"
+      "from": "gemini-3.5-flash",
+      "to": "gemini-4-neon",
+      "reason": "System-wide upgrade to Gemini 4 family (Neon fallback with 65k output limit)"
     },
     {
-      "date": "2026-02-12",
+      "date": "2026-12-11",
       "slot": "reasoning",
-      "from": "o3",
-      "to": "DeepSeek-R1-0528",
-      "reason": "higher rate limits, strong reasoning, free on GitHub Models"
-    },
-    {
-      "date": "2026-02-12",
-      "slot": "primary",
-      "from": "gpt-5-nano",
-      "to": "Meta-Llama-3.1-405B-Instruct",
-      "reason": "max throughput: 150 req/day low-tier vs 12/day"
-    },
-    {
-      "date": "2026-02-12",
-      "slot": "fallback",
-      "from": "gpt-4.1-nano",
-      "to": "Mistral-large-2411",
-      "reason": "max throughput: 150 req/day low-tier, separate rate pool"
+      "from": "gemini-3.5-flash",
+      "to": "gemini-4-carbon",
+      "reason": "System-wide upgrade to Gemini 4 Carbon for formal theorem and proof synthesis"
     }
   ]
 }

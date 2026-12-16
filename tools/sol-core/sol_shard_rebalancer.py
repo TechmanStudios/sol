@@ -274,6 +274,49 @@ def execute_shadow_rebalance(plan: RebalancePlan) -> RebalanceReport:
     before_cost = 1.0
     after_cost = 0.8
     passed_gates = validate_rebalance_plan(plan)
+
+    plan_meta = getattr(plan, "metadata", {}) or {}
+    valid_cores = plan_meta.get("valid_cores")
+    if valid_cores is not None:
+        from sol_manifold_placement import verify_placement_domain_totality
+        if not verify_placement_domain_totality(pm, list(valid_cores)):
+            passed_gates = False
+
+    base_core_loads = plan_meta.get("base_core_loads")
+    if isinstance(base_core_loads, dict) and base_core_loads:
+        from sol_manifold_placement import compute_load_aware_placement_cost
+        init_pm = plan_meta.get("initial_placement_map")
+        if init_pm is None:
+            before_m2c = {
+                cand.item_id: cand.source_location
+                for cand in plan.candidates
+                if cand.item_type == "manifold"
+            }
+            before_s2c = {
+                cand.item_id: cand.source_location
+                for cand in plan.candidates
+                if cand.item_type == "shard"
+            }
+            init_pm = PlacementMap("PM_REB_BEFORE", before_m2c, before_s2c)
+            after_pm = pm
+        else:
+            import copy as _copy
+            after_pm = _copy.deepcopy(init_pm)
+            after_pm.manifold_to_core.update(manifold_to_core)
+            after_pm.shard_to_core.update(shard_to_core)
+        # Recompute residual base loads excluding items explicitly tracked in init_pm
+        residual_loads = {str(k): float(v) for k, v in base_core_loads.items()}
+        for c_id in (init_pm.manifold_to_core or {}).values():
+            if c_id in residual_loads:
+                residual_loads[c_id] = max(0.0, residual_loads[c_id] - 1.0)
+        for c_id in (init_pm.shard_to_core or {}).values():
+            if c_id in residual_loads:
+                residual_loads[c_id] = max(0.0, residual_loads[c_id] - 0.5)
+        b_pairs = plan_meta.get("boundary_pairs")
+        before_cost = compute_load_aware_placement_cost(init_pm, residual_loads, b_pairs).estimated_cost
+        after_cost = compute_load_aware_placement_cost(after_pm, residual_loads, b_pairs).estimated_cost
+        if (before_cost - after_cost) < plan.policy.min_improvement_threshold:
+            passed_gates = False
     
     res = RebalanceResult(
         success=passed_gates,

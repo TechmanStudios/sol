@@ -45,28 +45,90 @@ class ResonantCadenceRanger(LuminaRoamingAgent):
         fb_id = extract(feedback_report, "loop_id", "unknown")
         sync_id = extract(sync_report, "report_id") or extract(extract(sync_report, "intent", {}), "intent_id", "unknown")
 
-        # Extract metrics from reports
-        res = extract(feedback_report, "result", {}) or {}
-        obs = extract(res, "final_observation", {}) or {}
+        def first_not_none(*vals, default=None):
+            for v in vals:
+                if v is not None:
+                    return v
+            return default
+
+        # Extract metrics from reports (Seam 44 fix: None-safe extraction so False and 0.0 are NEVER overwritten!)
+        res = extract(feedback_report, "result", None)
+        obs = extract(res, "final_observation", None) if res is not None else None
         
-        drift = extract(obs, "cadence_drift", 0.0) or extract(feedback_report, "drift", 0.0) or 0.0
-        skew = extract(obs, "global_cadence_skew", 0.0) or extract(sync_report, "global_skew", 0.0) or 0.0
-        coh = extract(obs, "resonant_phase_coherence", 1.0) or 1.0
-        ent_coh = extract(obs, "entanglement_phase_coherence", 1.0) or 1.0
-        wf_coh = extract(obs, "wavefront_coherence", 1.0) or 1.0
-        crosstalk = extract(obs, "crosstalk", 0.0) or 0.0
-        reflection = extract(obs, "boundary_reflection", 0.0) or 0.0
-        pml_eff = extract(obs, "pml_absorption_effectiveness", 1.0) or 1.0
+        drift = float(first_not_none(
+            extract(obs, "cadence_drift", None) if obs is not None else None,
+            extract(feedback_report, "drift", None),
+            default=0.0,
+        ))
+        skew = float(first_not_none(
+            extract(obs, "global_cadence_skew", None) if obs is not None else None,
+            extract(sync_report, "global_skew", None),
+            extract(extract(sync_report, "result", None), "final_skew", None),
+            default=0.0,
+        ))
+        coh = float(first_not_none(
+            extract(obs, "resonant_phase_coherence", None) if obs is not None else None,
+            default=1.0,
+        ))
+        ent_coh = float(first_not_none(
+            extract(obs, "entanglement_phase_coherence", None) if obs is not None else None,
+            default=1.0,
+        ))
+        wf_coh = float(first_not_none(
+            extract(obs, "wavefront_coherence", None) if obs is not None else None,
+            default=1.0,
+        ))
+        crosstalk = float(first_not_none(
+            extract(obs, "crosstalk", None) if obs is not None else None,
+            default=0.0,
+        ))
+        reflection = float(first_not_none(
+            extract(obs, "boundary_reflection", None) if obs is not None else None,
+            default=0.0,
+        ))
+        pml_eff = float(first_not_none(
+            extract(obs, "pml_absorption_effectiveness", None) if obs is not None else None,
+            default=1.0,
+        ))
         
         # Guard details
-        guard_dec = extract(guard_report, "decision", {})
-        guard_passed = extract(guard_dec, "passed", True) if guard_dec else True
+        guard_dec = extract(guard_report, "decision", None)
+        guard_passed = bool(first_not_none(
+            extract(guard_dec, "passed", None) if guard_dec is not None else None,
+            extract(guard_report, "passed", None),
+            default=True,
+        ))
 
-        # Validation success
-        fb_success = extract(res, "success", True)
-        sync_success = extract(extract(sync_report, "result", {}), "success", True) or extract(sync_report, "success", True)
+        # Controller check (when supplied)
+        ctrl_ok = True
+        if control_report:
+            ctrl_dec = extract(control_report, "decision", None)
+            ctrl_state = extract(control_report, "state_classification", None)
+            if ctrl_dec is not None and extract(ctrl_dec, "approved", True) is False:
+                ctrl_ok = False
+            if ctrl_state in ("unstable", "abort", "quarantine"):
+                ctrl_ok = False
+
+        # Validation success (Seam 44 fix: fixes `False or True == True` on failed AutonomousCadenceSyncReport!)
+        fb_success = bool(first_not_none(
+            extract(res, "success", None) if res is not None else None,
+            extract(feedback_report, "success", None),
+            default=True,
+        ))
+        sync_res_obj = extract(sync_report, "result", None)
+        sync_success = bool(first_not_none(
+            extract(sync_res_obj, "success", None) if sync_res_obj is not None else None,
+            extract(sync_report, "success", None),
+            default=True,
+        ))
         
-        errors = (extract(res, "errors", []) or []) + (extract(extract(sync_report, "result", {}), "errors", []) or extract(sync_report, "errors", []) or [])
+        fb_errs = (extract(res, "errors", None) if res is not None else None) or []
+        sync_errs = first_not_none(
+            extract(sync_res_obj, "errors", None) if sync_res_obj is not None else None,
+            extract(sync_report, "errors", None),
+            default=[],
+        ) or []
+        errors = list(fb_errs) + list(sync_errs)
 
         # Active table checks
         active_table_protected = "protected"
@@ -76,10 +138,20 @@ class ResonantCadenceRanger(LuminaRoamingAgent):
 
         # Check for quarantine recommendations
         quarantined = False
-        if coh < 0.8 or ent_coh < 0.8 or wf_coh < 0.8 or crosstalk > 0.05 or reflection > 0.05 or not guard_passed or active_table_protected == "violated":
+        if (
+            coh < 0.8
+            or ent_coh < 0.8
+            or wf_coh < 0.8
+            or pml_eff < 0.9
+            or crosstalk > 0.05
+            or reflection > 0.05
+            or not guard_passed
+            or not ctrl_ok
+            or active_table_protected == "violated"
+        ):
             quarantined = True
 
-        ready = fb_success and sync_success and guard_passed and active_table_protected == "protected" and not quarantined
+        ready = fb_success and sync_success and ctrl_ok and guard_passed and active_table_protected == "protected" and not quarantined
         recommendation = "promote" if ready else "quarantine"
 
         # Rollback check

@@ -91,6 +91,7 @@ _CHECKPOINT_FILE = _RSI_DIR / "_rsi_state.json"
 _HEARTBEAT_FILE = _RSI_DIR / "heartbeat.json"
 _COST_LEDGER = _RSI_DIR / "llm_cost_ledger.jsonl"
 _OUTCOME_LEDGER = _RSI_DIR / "outcome_ledger.jsonl"
+_AMB_THEOREM_LEDGER = _RSI_DIR / "amb_promoted_theorems.json"
 _PROOF_PACKETS_DIR = _SOL_ROOT / "solKnowledge" / "proof_packets"
 _DOMAINS_DIR = _PROOF_PACKETS_DIR / "domains"
 _RAW_PACKETS_DIR = _PROOF_PACKETS_DIR / "raw"
@@ -108,9 +109,7 @@ _ORCHESTRATOR_DIR = _SOL_ROOT / "tools" / "sol-orchestrator"
 # ---------------------------------------------------------------------------
 
 def _load_dotenv():
-    """Load .env from SOL root if GITHUB_TOKEN is not already set."""
-    if os.environ.get("GITHUB_TOKEN") or os.environ.get("GITHUB_MODELS_TOKEN"):
-        return
+    """Load .env from SOL root for any missing environment keys (e.g. GOOGLE_API_KEY)."""
     env_path = _SOL_ROOT / ".env"
     if not env_path.exists():
         return
@@ -1364,6 +1363,31 @@ def generate_plan(
 # In "cron" and "persistent" modes, this calls the orchestrator API.
 # ===================================================================
 
+def execute_amb_parameter_sweep(
+    protocol: dict,
+    out_dir: Path | None = None,
+    *,
+    enable_amb: bool = True,
+    amb_ledger_path: Path | None = None,
+    amb_runner: Any = None,
+) -> dict:
+    """
+    Execute a live `SOLEngine` parameter sweep protocol via `auto_run.execute_protocol`,
+    automatically applying any Lean-4.36.0-certified continuous passes persisted in
+    `data/rsi/amb_promoted_theorems.json` (`AMBContinuousPhysicsRunner`).
+    """
+    _inject_path_lazy(_SOL_ROOT / "tools" / "sol-core")
+    from auto_run import execute_protocol
+
+    return execute_protocol(
+        protocol,
+        out_dir=out_dir,
+        enable_amb=enable_amb,
+        amb_runner=amb_runner,
+        amb_ledger_path=amb_ledger_path or _AMB_THEOREM_LEDGER,
+    )
+
+
 def execute_plan(plan: RSIPlan, dry_run: bool = False) -> dict:
     """
     Execute the RSI plan via the inner loop.
@@ -1574,11 +1598,49 @@ def _try_cross_experiment_synthesis(cycle_id: int) -> dict | None:
         return None
 
 
+def _try_amb_theorem_consolidation(
+    cycle_id: int,
+    ledger_path: Path | None = None,
+    backend: Any = None,
+) -> dict | None:
+    """
+    Hydrate persisted Lean 4.36.0 AMB passes and run open-ended Gemini 4 theorem
+    synthesis + `AMBPromotionCourt` governance when unsolved bloat or `Ξ_t > Ξ_crit` fires.
+    """
+    try:
+        sol_amb_pkg = _SOL_ROOT / "tools" / "sol-amb"
+        if str(sol_amb_pkg) not in sys.path:
+            sys.path.insert(0, str(sol_amb_pkg))
+        from sol_amb.lean_kernel_ranger import LeanKernelRanger
+        from sol_amb.rsi_bridge import run_amb_consolidation_cycle
+
+        if not LeanKernelRanger.is_available():
+            print("    [AMB] Lean 4 (`lake`) toolchain not detected — skipping AMB consolidation.")
+            return None
+
+        _, summary = run_amb_consolidation_cycle(
+            session_id=f"RSI-cycle-{cycle_id}",
+            ledger_path=ledger_path or _AMB_THEOREM_LEDGER,
+            backend=backend,
+        )
+        return summary
+    except Exception as exc:
+        print(f"    [AMB WARNING] Theorem consolidation skipped: {exc}")
+        return None
+
+
 # ===================================================================
 # 8. RSI MAIN LOOP
 # ===================================================================
 
-def rsi_cycle(cycle_id: int, mode: str = "interactive", dry_run: bool = False) -> FitnessScore:
+def rsi_cycle(
+    cycle_id: int,
+    mode: str = "interactive",
+    dry_run: bool = False,
+    enable_amb: bool = True,
+    amb_ledger_path: Path | None = None,
+    amb_backend: Any = None,
+) -> FitnessScore:
     """
     Execute one complete RSI cycle:
         EVALUATE -> REFLECT -> MUTATE -> PLAN -> EXECUTE -> COMPILE -> SYNTHESIZE -> COMMIT
@@ -1698,6 +1760,49 @@ def rsi_cycle(cycle_id: int, mode: str = "interactive", dry_run: bool = False) -
         else:
             print(f"    (runs every 5 cycles — next at cycle {cycle_id + (5 - cycle_id % 5)})")
 
+        # --- AMB FORMAL THEOREM CONSOLIDATION (Enabled by default; opt out via `--no-amb` / `SOL_ENABLE_AMB=0`) ---
+        raw_env_amb = os.environ.get("SOL_ENABLE_AMB", "").strip().lower()
+        if raw_env_amb in {"0", "false", "no", "off"}:
+            amb_active = False
+        elif raw_env_amb in {"1", "true", "yes", "on"}:
+            amb_active = True
+        else:
+            amb_active = bool(enable_amb)
+        if amb_active:
+            print("\n  [7b/8] AMB CONSOLIDATION: Lean 4.36.0 theorem hydration & discovery...")
+            if not dry_run:
+                amb_summary = _try_amb_theorem_consolidation(
+                    cycle_id=cycle_id,
+                    ledger_path=amb_ledger_path,
+                    backend=amb_backend,
+                )
+                if amb_summary:
+                    cont_info = amb_summary.get("continuous_physics")
+                    cont_str = (
+                        f" | Continuous steps: {cont_info['raw_engine_steps']} -> {cont_info['post_amb_engine_steps']}"
+                        if cont_info
+                        else ""
+                    )
+                    print(
+                        f"    Hydrated passes: {amb_summary['hydrated_from_disk']} | "
+                        f"Newly promoted: {amb_summary['newly_promoted_count']} | "
+                        f"RK4 steps: {amb_summary['raw_rk4_steps']} -> {amb_summary['post_amb_rk4_steps']}"
+                        f"{cont_str}"
+                    )
+                    genome = _load_genome()
+                    genome["amb_state"] = {
+                        "last_cycle": cycle_id,
+                        "hydrated_from_disk": amb_summary["hydrated_from_disk"],
+                        "newly_promoted_count": amb_summary["newly_promoted_count"],
+                        "post_amb_rk4_steps": amb_summary["post_amb_rk4_steps"],
+                        "xi_after_genesis": amb_summary["xi_after_genesis"],
+                        "continuous_physics": cont_info,
+                        "ledger_path": amb_summary["ledger_path"],
+                    }
+                    _save_genome(genome)
+            else:
+                print("    [DRY RUN] Skipping AMB theorem consolidation.")
+
         # --- COMMIT ---
         print("\n  [8/8] COMMIT: persisting results...")
         log_fitness(fitness)
@@ -1717,7 +1822,8 @@ def run_rsi(
     cycles: int = 1,
     budget_hours: float = 0.0,
     budget_dollars: float = 0.0,
-    dry_run: bool = False
+    dry_run: bool = False,
+    enable_amb: bool = True,
 ):
     """
     Run the RSI engine for N cycles or until budget exhausted.
@@ -1779,7 +1885,7 @@ def run_rsi(
 
         # --- Execute cycle ---
         try:
-            fitness = rsi_cycle(cycle_id, mode=mode, dry_run=dry_run)
+            fitness = rsi_cycle(cycle_id, mode=mode, dry_run=dry_run, enable_amb=enable_amb)
             results.append(fitness)
         except Exception as e:
             print(f"\n  [ERROR] Cycle {cycle_id} failed: {e}")
@@ -1878,6 +1984,14 @@ def print_status():
     else:
         print("\n  Genome: not yet initialized")
 
+    if _AMB_THEOREM_LEDGER.exists():
+        try:
+            amb_data = json.loads(_AMB_THEOREM_LEDGER.read_text(encoding="utf-8"))
+            entries = amb_data.get("entries", [])
+            print(f"\n  AMB Certified Lean 4 Ledger ({_AMB_THEOREM_LEDGER.name}): {len(entries)} active passes")
+        except (OSError, json.JSONDecodeError):
+            pass
+
     print()
 
 
@@ -1914,6 +2028,10 @@ Examples:
                         help="Maximum LLM spend in USD (0 = unlimited)")
     parser.add_argument("--dry-run", action="store_true",
                         help="Evaluate and plan only, don't execute")
+    parser.add_argument("--enable-amb", action="store_true", default=True,
+                        help="Enable AMB Lean 4.36.0 + Gemini 4 theorem discovery (enabled by default)")
+    parser.add_argument("--no-amb", action="store_true",
+                        help="Disable AMB Lean 4.36.0 theorem consolidation for this session")
     parser.add_argument("--status", action="store_true",
                         help="Print current RSI status and exit")
 
@@ -1929,6 +2047,7 @@ Examples:
         budget_hours=args.budget_hours,
         budget_dollars=args.budget_dollars,
         dry_run=args.dry_run,
+        enable_amb=not args.no_amb,
     )
 
 

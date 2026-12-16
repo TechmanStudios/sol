@@ -85,9 +85,32 @@ def validate_runtime_token(token: Optional[RuntimeToken], required_scope: Runtim
         
     if token.scope.allowed_operation != required_scope.allowed_operation:
         errors.append(f"Operation mismatch: token authorized for {token.scope.allowed_operation}, requested {required_scope.allowed_operation}")
+
+    if required_scope.sandbox_scope and token.scope.sandbox_scope != required_scope.sandbox_scope:
+        errors.append(f"Sandbox scope mismatch: token scoped to {token.scope.sandbox_scope}, requested {required_scope.sandbox_scope}")
         
     validated = len(errors) == 0
     return RuntimeTokenValidationReport(validated=validated, errors=errors)
+
+
+def validate_sandbox_court_token(
+    token: Optional[RuntimeToken],
+    required_scope: RuntimeTokenScope,
+) -> RuntimeTokenValidationReport:
+    """
+    Strict validator for sandbox-mode step leases (Seam 36 fix): enforces base token scope/expiry
+    plus non-empty court authorization ID, Ranger observer binding, and rollback reference.
+    """
+    base_rep = validate_runtime_token(token, required_scope)
+    errors = list(base_rep.errors)
+    if token is not None:
+        if not token.court_authorization_id:
+            errors.append("Missing court_authorization_id for sandbox execution token.")
+        if not token.ranger_observer_id:
+            errors.append("Missing ranger_observer_id for sandbox execution token.")
+        if token.rollback_required and not token.rollback_reference:
+            errors.append("Missing rollback_reference on rollback-required sandbox token.")
+    return RuntimeTokenValidationReport(validated=(len(errors) == 0), errors=errors)
 
 
 def expire_runtime_token(token: RuntimeToken) -> None:

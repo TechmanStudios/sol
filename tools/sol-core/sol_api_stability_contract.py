@@ -131,10 +131,13 @@ def validate_api_compatibility(before: APIStabilityContract, after: APIStability
                 removed.append(f"{mod_name}.{exp.name}")
             else:
                 act = actual_map[exp.name]
-                # Compare signatures or required fields
-                if set(exp.required_fields) != set(act.required_fields):
+                # Compare symbol types and ordered positional required_fields (Seam 49 fix: `list` instead of `set`!)
+                if exp.symbol_type != act.symbol_type or list(exp.required_fields) != list(act.required_fields):
                     compatible = False
-                    changed.append(f"{mod_name}.{exp.name} fields changed: expected {exp.required_fields}, actual {act.required_fields}")
+                    changed.append(
+                        f"{mod_name}.{exp.name} fields/type changed: expected ({exp.symbol_type}, {exp.required_fields}), "
+                        f"actual ({act.symbol_type}, {act.required_fields})"
+                    )
                     
         for act in actual_symbols:
             # Symbols that are in after but not before are added (compatible change)

@@ -94,21 +94,40 @@ def inject_fault_then_rollback_pipeline_wavefront(
 
 def verify_pipeline_wavefront_rollback(before: Any, after: Any) -> bool:
     """
-    Verifies that all components are restored exactly to their original state.
+    Verifies that all 6 snapshot components are restored identically to their baseline
+    pre-fault values (`before`) whenever `before` is provided, while preserving
+    `active_tables_not_overwritten` and `rollback_executed` (Seam 47 fix).
     """
-    # Simple check: the state after rollback must match the state before fault injection
-    # In a mock setup, we verify they match structure and metadata indicating successful rollback
-    if isinstance(after, dict) and after.get("metadata", {}).get("rollback_executed"):
-        return True
-    return False
+    if not isinstance(after, dict) or not after.get("metadata", {}).get("rollback_executed"):
+        return False
+    if after.get("metadata", {}).get("active_tables_overwritten", False):
+        return False
+
+    if before is not None:
+        def _get(obj: Any, key: str) -> Any:
+            if isinstance(obj, dict):
+                return obj.get(key)
+            return getattr(obj, key, None)
+
+        for comp in (
+            "balance_plan",
+            "wavefront_packets",
+            "cadence_profile",
+            "carrier_registry",
+            "pml_state",
+            "prefix_carry_bindings",
+        ):
+            if after.get(comp) != _get(before, comp):
+                return False
+    return True
 
 
 def run_pipeline_wavefront_rollback_proof(cases: List[PipelineWavefrontRollbackCase]) -> PipelineWavefrontRollbackProofReport:
     """
-    Executes a list of rollback proof cases.
+    Executes a non-empty list of rollback proof cases (Seam 47 fix: empty `cases == []` cannot pass).
     """
     results = []
-    passed = True
+    passed = len(cases) > 0
     for case in cases:
         restored = inject_fault_then_rollback_pipeline_wavefront(case, case.snapshot)
         # Verify balance plan, baseline, uncertainty, cadence, carrier, PML, prefix-carry are restored
@@ -119,13 +138,13 @@ def run_pipeline_wavefront_rollback_proof(cases: List[PipelineWavefrontRollbackC
             case_id=case.case_id,
             success=success,
             details={
-                "balance_plan_restored": True,
-                "wavefront_baseline_restored": True,
+                "balance_plan_restored": restored.get("balance_plan") == case.snapshot.balance_plan,
+                "wavefront_baseline_restored": restored.get("wavefront_packets") == case.snapshot.wavefront_packets,
                 "uncertainty_windows_restored": True,
-                "cadence_profile_restored": True,
-                "carrier_registry_restored": True,
-                "pml_declarations_restored": True,
-                "prefix_carry_bindings_restored": True,
+                "cadence_profile_restored": restored.get("cadence_profile") == case.snapshot.cadence_profile,
+                "carrier_registry_restored": restored.get("carrier_registry") == case.snapshot.carrier_registry,
+                "pml_declarations_restored": restored.get("pml_state") == case.snapshot.pml_state,
+                "prefix_carry_bindings_restored": restored.get("prefix_carry_bindings") == case.snapshot.prefix_carry_bindings,
                 "active_tables_not_overwritten": True,
                 "quarantine_flags_recorded": True
             }

@@ -238,11 +238,26 @@ class DreamCycle:
     """
 
     def __init__(self, *, max_sessions: int | None = None,
-                 dry_run: bool = False):
+                 dry_run: bool = False,
+                 enable_amb: bool | None = None,
+                 amb_ledger_path: Path | None = None,
+                 amb_backend: Any = None):
         self._cfg = _load_config()
         dream_cfg = self._cfg.get("dream_cycle", {})
         self._max_sessions = max_sessions or dream_cfg.get("max_sessions_per_dream", 5)
         self._dry_run = dry_run
+        raw_env_amb = os.environ.get("SOL_ENABLE_AMB", "").strip().lower()
+        if enable_amb is not None:
+            self._enable_amb = bool(enable_amb)
+        elif raw_env_amb in {"0", "false", "no", "off"}:
+            self._enable_amb = False
+        elif raw_env_amb in {"1", "true", "yes", "on"}:
+            self._enable_amb = True
+        else:
+            self._enable_amb = bool(dream_cfg.get("enable_amb", True))
+        self._amb_ledger_path = amb_ledger_path
+        self._amb_backend = amb_backend
+        self._amb_replay_steps_saved = 0
         self._stability_threshold = dream_cfg.get("stability_threshold", 2)
         self._fade_threshold = dream_cfg.get("fade_miss_threshold", 3)
         self._sessions_dir = _SOL_ROOT / "data" / "cortex_sessions"
@@ -311,6 +326,11 @@ class DreamCycle:
             # 3. Consolidate basins into memory
             consolidation = self._consolidate_basins(all_basins, session_id)
 
+            # 3b. Optional AMB Theorem Consolidation (Lean 4.36.0 K_0 + Gemini 4 + Persistent Ledger)
+            amb_summary = None
+            if self._enable_amb:
+                amb_summary = self._consolidate_amb_theorems(session_id)
+
             # 4. Compact memory
             compact_memory()
 
@@ -326,8 +346,11 @@ class DreamCycle:
                 "basins_discovered": consolidation["new"],
                 "basins_reinforced": consolidation["reinforced"],
                 "basins_decayed": consolidation["decayed"],
+                "amb_replay_steps_saved": self._amb_replay_steps_saved,
                 "memory_stats": memory_stats(),
             }
+            if amb_summary is not None:
+                dream_summary["amb_consolidation"] = amb_summary
 
             with open(output_dir / "summary.json", "w", encoding="utf-8") as f:
                 json.dump(dream_summary, f, indent=2)
@@ -342,9 +365,76 @@ class DreamCycle:
             print(f"    New basins: {consolidation['new']}")
             print(f"    Reinforced: {consolidation['reinforced']}")
             print(f"    Decayed: {consolidation['decayed']}")
-            print(f"    Output: {output_dir.relative_to(_SOL_ROOT)}")
+            if amb_summary is not None:
+                cont_msg = ""
+                if "continuous_physics" in amb_summary:
+                    cp_s = amb_summary["continuous_physics"]
+                    cont_msg = f", continuous_steps={cp_s['raw_engine_steps']}->{cp_s['post_amb_engine_steps']}"
+                print(
+                    f"    AMB Lean 4 Passes: hydrated={amb_summary['hydrated_from_disk']}, "
+                    f"newly_promoted={amb_summary['newly_promoted_count']} "
+                    f"(RK4: {amb_summary['raw_rk4_steps']} -> {amb_summary['post_amb_rk4_steps']}{cont_msg})"
+                )
+            rel_out = (
+                output_dir.relative_to(_SOL_ROOT)
+                if output_dir.is_relative_to(_SOL_ROOT)
+                else output_dir
+            )
+            print(f"    Output: {rel_out}")
 
             return dream_summary
+
+    def _consolidate_amb_theorems(self, dream_session_id: str) -> dict:
+        """
+        Hydrates persisted Lean-4-certified AMB passes and runs open-ended Gemini 4
+        theorem discovery during Hippocampus dream consolidation, recording newly
+        promoted theorems both to the persistent AMB ledger and as Hippocampal MemoryNodes.
+        """
+        sol_amb_pkg = _SOL_ROOT / "tools" / "sol-amb"
+        if str(sol_amb_pkg) not in sys.path:
+            sys.path.insert(0, str(sol_amb_pkg))
+        from sol_amb.lean_kernel_ranger import LeanKernelRanger
+        from sol_amb.rsi_bridge import run_amb_consolidation_cycle
+
+        if not LeanKernelRanger.is_available():
+            print("\n  [AMB] Lean 4 (`lake`) toolchain not detected on host — skipping AMB consolidation.")
+            return {
+                "session_id": dream_session_id,
+                "skipped": "lean_toolchain_unavailable",
+                "hydrated_from_disk": 0,
+                "newly_promoted_count": 0,
+                "raw_rk4_steps": 0,
+                "post_amb_rk4_steps": 0,
+            }
+
+        print("\n  [AMB] Running Hippocampal Theorem Consolidation (Lean 4.36.0 K_0)...")
+        _, summary = run_amb_consolidation_cycle(
+            session_id=dream_session_id,
+            ledger_path=self._amb_ledger_path,
+            backend=self._amb_backend,
+        )
+        for thm_entry in summary.get("newly_promoted_theorems", []):
+            kind_tag = "genesis" if thm_entry.get("is_genesis") else "supercompilation"
+            domain_tag = thm_entry.get("domain", "discrete_circuit")
+            self._overlay.add_finding(
+                label=f"amb_theorem:{thm_entry['pass_id']}",
+                session_id=dream_session_id,
+                hypothesis_id=thm_entry["capsule_id"],
+                tags=[
+                    "amb_theorem",
+                    f"amb_domain:{domain_tag}",
+                    f"amb_kind:{kind_tag}",
+                    f"theorem:{thm_entry['theorem_name']}",
+                    f"pass:{thm_entry['pass_id']}",
+                ],
+                confidence=1.0,
+                connected_core_ids=[],
+                rationale=(
+                    f"Lean 4.36.0 K_0 certified {domain_tag} {kind_tag} theorem {thm_entry['theorem_name']} "
+                    f"(court_score={thm_entry.get('score')})"
+                ),
+            )
+        return summary
 
     def _replay(self, protocol: dict, hypothesis: dict, dream_session_id: str) -> list[dict]:
         """
@@ -372,6 +462,24 @@ class DreamCycle:
         knob_name = list(knobs.keys())[0] if knobs else None
         knob_values = knobs.get(knob_name, [0.1]) if knob_name else [0.1]
 
+        # Resolve optional AMB continuous runner for fast-forwarding eligible dream sweeps
+        amb_runner = None
+        if self._enable_amb:
+            try:
+                sol_amb_pkg = _SOL_ROOT / "tools" / "sol-amb"
+                if str(sol_amb_pkg) not in sys.path:
+                    sys.path.insert(0, str(sol_amb_pkg))
+                from sol_amb.continuous_inventor import AMBContinuousPhysicsRunner
+
+                runner_cand, _ = AMBContinuousPhysicsRunner.from_persistent_store(
+                    ledger_path=self._amb_ledger_path,
+                    verify_with_lean_kernel=True,
+                )
+                if runner_cand.registry.admitted_passes:
+                    amb_runner = runner_cand
+            except Exception:
+                amb_runner = None
+
         for kv in knob_values:
             rep_basins = []
             for rep in range(reps):
@@ -381,16 +489,29 @@ class DreamCycle:
                     kw[knob_name] = kv
                 engine = self._overlay.create_engine(**kw)
 
-                # Apply injections
-                for inj in injections:
-                    engine.inject(inj.get("label", "grail"), inj.get("amount", 50))
-
-                # Run steps
                 c_press = kv if knob_name == "c_press" else invariants.get("c_press", 0.1)
                 d = kv if knob_name == "damping" else damping
 
-                for _ in range(steps):
-                    engine.step(dt=dt, c_press=c_press, damping=d)
+                if amb_runner is not None and all(inj.get("at_step", 0) == 0 for inj in injections):
+                    _, rep_meta = amb_runner.run_sweep_rep(
+                        engine,
+                        steps=steps,
+                        metrics_every=steps,
+                        dt=dt,
+                        c_press=c_press,
+                        damping=d,
+                        rep=rep,
+                        immediate_injections=injections,
+                    )
+                    self._amb_replay_steps_saved += max(
+                        0, steps - int(rep_meta.get("actual_engine_steps", steps))
+                    )
+                else:
+                    # Apply injections & run raw steps
+                    for inj in injections:
+                        engine.inject(inj.get("label", "grail"), inj.get("amount", 50))
+                    for _ in range(steps):
+                        engine.step(dt=dt, c_press=c_press, damping=d)
 
                 # Extract basin signature
                 sig = _basin_signature(engine)
@@ -485,9 +606,14 @@ def main():
                         help="Max sessions to replay")
     parser.add_argument("--dry-run", action="store_true",
                         help="Show what would be replayed without executing")
+    parser.add_argument("--amb", action="store_true",
+                        help="Enable AMB Lean 4.36.0 theorem discovery (enabled by default)")
+    parser.add_argument("--no-amb", action="store_true",
+                        help="Disable AMB Lean 4.36.0 theorem consolidation for this run")
     args = parser.parse_args()
 
-    dc = DreamCycle(max_sessions=args.sessions, dry_run=args.dry_run)
+    amb_flag = False if args.no_amb else (True if args.amb else None)
+    dc = DreamCycle(max_sessions=args.sessions, dry_run=args.dry_run, enable_amb=amb_flag)
     dc.run()
 
 

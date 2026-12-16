@@ -120,6 +120,41 @@ def validate_core_waveguide_bindings(
     return True
 
 
+def verify_disjoint_core_waveguide_bindings(
+    binding_map: CoreWaveguideBindingMap,
+) -> Dict[str, Any]:
+    """
+    Seam 45 disjoint core-to-waveguide lane binding verifier:
+    detects modulo `idx % num_lanes` co-lane collisions whenever multiple active cores
+    alias onto the same `lane_id` or `waveguide_segment_id`.
+    """
+    seen_lanes: Dict[int, str] = {}
+    seen_segments: Dict[str, str] = {}
+    collisions: List[str] = []
+    for b in binding_map.bindings:
+        if not b.active:
+            continue
+        if b.lane_id in seen_lanes and seen_lanes[b.lane_id] != b.core_id:
+            collisions.append(
+                f"Co-lane collision on lane_{b.lane_id}: {seen_lanes[b.lane_id]} vs {b.core_id}"
+            )
+        else:
+            seen_lanes[b.lane_id] = b.core_id
+        if b.waveguide_segment_id in seen_segments and seen_segments[b.waveguide_segment_id] != b.core_id:
+            collisions.append(
+                f"Waveguide segment collision on {b.waveguide_segment_id}: "
+                f"{seen_segments[b.waveguide_segment_id]} vs {b.core_id}"
+            )
+        else:
+            seen_segments[b.waveguide_segment_id] = b.core_id
+    return {
+        "disjoint": len(collisions) == 0 and len(binding_map.bindings) > 0,
+        "core_count": len(binding_map.bindings),
+        "unique_lanes": len(seen_lanes),
+        "collisions": collisions,
+    }
+
+
 def compare_core_waveguide_bindings(
     before: CoreWaveguideBindingMap,
     after: CoreWaveguideBindingMap

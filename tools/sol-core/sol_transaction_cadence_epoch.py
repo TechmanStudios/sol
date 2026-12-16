@@ -88,7 +88,8 @@ def register_cadence_checkpoint(epoch: TransactionCadenceEpoch, checkpoint: Cade
 
 def evaluate_cadence_commit_barrier(epoch: TransactionCadenceEpoch) -> bool:
     """
-    Checks if all participating manifolds have registered verified checkpoints for the current tick index.
+    Checks if all participating manifolds have registered verified checkpoints
+    at a common synchronized tick index (and within an active CadenceWindow if declared).
     """
     if epoch.metadata.get("split_brain_detected") or epoch.metadata.get("split_brain"):
         return False
@@ -99,18 +100,41 @@ def evaluate_cadence_commit_barrier(epoch: TransactionCadenceEpoch) -> bool:
         participants = [p.manifold_id for p in epoch.cadence_group.participants]
     elif hasattr(epoch.cadence_group, "profiles"):
         participants = list(epoch.cadence_group.profiles.keys())
+    elif hasattr(epoch.transaction_intent, "target_manifolds"):
+        participants = list(getattr(epoch.transaction_intent, "target_manifolds") or [])
         
     if not participants:
         return False
         
-    # Check if there is at least one verified checkpoint for each participant
-    verified_manifolds = set()
+    # Collect verified tick indices per participating manifold (Seam 33 fix: require tick alignment)
+    ticks_by_manifold: Dict[str, set] = {m: set() for m in participants}
     for cp in epoch.checkpoints:
-        if cp.verified:
-            verified_manifolds.add(cp.manifold_id)
+        if cp.verified and cp.manifold_id in ticks_by_manifold:
+            ticks_by_manifold[cp.manifold_id].add(int(cp.tick_index))
             
-    # Commit barrier satisfied if all participants are verified
-    return all(m in verified_manifolds for m in participants)
+    if any(not tset for tset in ticks_by_manifold.values()):
+        return False
+        
+    common_ticks = set.intersection(*ticks_by_manifold.values())
+    if not common_ticks:
+        return False
+        
+    cadence_window = epoch.metadata.get("cadence_window")
+    if cadence_window is not None:
+        win_active = cadence_window.get("active", True) if isinstance(cadence_window, dict) else getattr(cadence_window, "active", True)
+        start_tick = cadence_window.get("start_tick", 0) if isinstance(cadence_window, dict) else getattr(cadence_window, "start_tick", 0)
+        end_tick = cadence_window.get("end_tick", 0) if isinstance(cadence_window, dict) else getattr(cadence_window, "end_tick", 0)
+        if not win_active:
+            return False
+        if not any(start_tick <= tk <= end_tick for tk in common_ticks):
+            return False
+            
+    return True
+
+
+def verify_tick_aligned_cadence_epoch(epoch: TransactionCadenceEpoch) -> bool:
+    """Explicit verifier certifying tick-synchronized checkpoint agreement across all participants."""
+    return evaluate_cadence_commit_barrier(epoch)
 
 
 def commit_shadow_cadence_epoch(epoch: TransactionCadenceEpoch) -> TransactionCadenceReport:

@@ -480,6 +480,190 @@ def compare_waveguide_governed_compiler_session_verification_reports(left: Any, 
     return diffs
 
 
+def verify_pcc_waveguide_compiler_session(
+    invocation_record: Any,
+    trace_ledger: Any,
+    replay_report: Any,
+    ordered_execution_records: List[Any],
+    invocation_request_digest: str = "",
+) -> Tuple[WaveguideGovernedCompilerSessionVerificationCase, bool, List[str]]:
+    """
+    In-memory session verifier for Proof-Carrying Code (`SOL-WAVEGUIDE-RC2`) compiler invocations.
+    Validates invocation signature, trace ledger integrity, replay report parity, pass-plan order,
+    recomputed `final_output_payload_digest`, and shadow-only safety flags without writing to `docs/`.
+    """
+    from sol_waveguide_execution_trace_ledger import validate_waveguide_execution_trace_ledger
+    from sol_waveguide_governed_pass_replay import validate_waveguide_governed_pass_replay_report
+
+    rec_data = asdict(invocation_record) if hasattr(invocation_record, "__dict__") else dict(invocation_record)
+    led_data = asdict(trace_ledger) if hasattr(trace_ledger, "__dict__") else dict(trace_ledger)
+    rep_data = asdict(replay_report) if hasattr(replay_report, "__dict__") else dict(replay_report)
+
+    rc_id = rec_data.get("rc_id", "UNKNOWN")
+    level = "RC1" if "RC1" in rc_id else "RC2"
+    candidate_level = rec_data.get("candidate_level", "UNKNOWN")
+    compiler_profile = rec_data.get("compiler_profile")
+    requested_pass_sequence = list(rec_data.get("requested_pass_sequence", []))
+    invocation_status = rec_data.get("invocation_status", "UNKNOWN")
+
+    reasons: List[str] = []
+    is_valid = True
+
+    inv_ok, _ = validate_waveguide_governed_compiler_invocation_record(rec_data)
+    if inv_ok:
+        reasons.append("SESSION_VERIFIER_INVOCATION_RECORD_VALID")
+        reasons.append("SESSION_VERIFIER_INVOCATION_DIGEST_VALID")
+    else:
+        is_valid = False
+        reasons.append("SESSION_VERIFIER_INVOCATION_RECORD_INVALID")
+        reasons.append("SESSION_VERIFIER_INVOCATION_DIGEST_INVALID")
+
+    pass_plan = rec_data.get("pass_plan", [])
+    plan_seq = [item.get("requested_pass") for item in pass_plan]
+    pass_plan_order_preserved = plan_seq == requested_pass_sequence
+    pass_plan_valid = len(pass_plan) == len(requested_pass_sequence)
+    if pass_plan_order_preserved and pass_plan_valid:
+        reasons.append("SESSION_VERIFIER_PASS_PLAN_VALID")
+        reasons.append("SESSION_VERIFIER_PASS_PLAN_ORDER_PRESERVED")
+    else:
+        is_valid = False
+
+    capability_resolution_digest = rec_data.get("capability_resolution_digest", "")
+    if capability_resolution_digest:
+        reasons.append("SESSION_VERIFIER_CAPABILITY_DIGEST_REFERENCED")
+    else:
+        is_valid = False
+
+    admission_decision_digests = list(rec_data.get("admission_decision_digests", []))
+    if admission_decision_digests:
+        reasons.append("SESSION_VERIFIER_ADMISSION_DIGESTS_REFERENCED")
+    else:
+        is_valid = False
+
+    execution_record_digests = list(rec_data.get("execution_record_digests", []))
+    if execution_record_digests:
+        reasons.append("SESSION_VERIFIER_EXECUTION_DIGESTS_REFERENCED")
+    else:
+        is_valid = False
+
+    led_ok, _ = validate_waveguide_execution_trace_ledger(led_data)
+    trace_ledger_digest = rec_data.get("trace_ledger_digest", "")
+    if led_ok and trace_ledger_digest and trace_ledger_digest == led_data.get("ledger_digest"):
+        reasons.append("SESSION_VERIFIER_TRACE_LEDGER_DIGEST_VALID")
+    else:
+        is_valid = False
+
+    rep_ok, _ = validate_waveguide_governed_pass_replay_report(rep_data)
+    replay_report_digest = rec_data.get("replay_report_digest", "")
+    if rep_ok and replay_report_digest and replay_report_digest == rep_data.get("replay_report_digest"):
+        reasons.append("SESSION_VERIFIER_REPLAY_REPORT_DIGEST_VALID")
+    else:
+        is_valid = False
+
+    executed_pass_output_payload_digests: List[str] = []
+    rejection_execution_record_digests: List[str] = []
+    for raw_er in ordered_execution_records:
+        er = asdict(raw_er) if hasattr(raw_er, "__dict__") else dict(raw_er)
+        if er.get("pass_rejected"):
+            rejection_execution_record_digests.append(er.get("execution_record_digest", ""))
+        elif er.get("pass_executed"):
+            executed_pass_output_payload_digests.append(er.get("output_payload_digest", ""))
+
+    recomputed_final_output_payload_digest = recompute_waveguide_invocation_final_output_digest(
+        rc_id=rc_id,
+        compiler_profile=compiler_profile,
+        requested_pass_sequence=requested_pass_sequence,
+        executed_pass_output_payload_digests=executed_pass_output_payload_digests,
+        rejection_execution_record_digests=rejection_execution_record_digests,
+    )
+    recorded_final_output_payload_digest = rec_data.get("final_output_payload_digest", "")
+    if (
+        recorded_final_output_payload_digest
+        and recorded_final_output_payload_digest == recomputed_final_output_payload_digest
+    ):
+        reasons.append("SESSION_VERIFIER_FINAL_OUTPUT_DIGEST_MATCH")
+    else:
+        is_valid = False
+        reasons.append("SESSION_VERIFIER_FINAL_OUTPUT_DIGEST_MISMATCH")
+
+    executed_pass_count = int(rec_data.get("executed_pass_count", 0))
+    rejected_pass_count = int(rec_data.get("rejected_pass_count", 0))
+    verified_execution_count = int(rec_data.get("verified_execution_count", 0))
+    verified_rejection_count = int(rec_data.get("verified_rejection_count", 0))
+    failed_replay_count = int(rec_data.get("failed_replay_count", 0))
+
+    if (
+        executed_pass_count == len(executed_pass_output_payload_digests)
+        and rejected_pass_count == len(rejection_execution_record_digests)
+        and executed_pass_count == verified_execution_count
+        and rejected_pass_count == verified_rejection_count
+        and failed_replay_count == 0
+    ):
+        reasons.append("SESSION_VERIFIER_COUNTS_VALID")
+    else:
+        is_valid = False
+
+    reasons.extend(
+        [
+            "SESSION_VERIFIER_STRICT_WAVEGUIDE_REQUIRED",
+            "SESSION_VERIFIER_LANEFABRIC_FALLBACK_FORBIDDEN",
+            "SESSION_VERIFIER_HYBRID_EXECUTION_FORBIDDEN",
+            "SESSION_VERIFIER_PRODUCTION_MUTATION_FORBIDDEN",
+        ]
+    )
+    caveat = rec_data.get("software_validation_caveat", "")
+    if caveat and ("sandbox" in caveat.lower() or "validation" in caveat.lower()):
+        reasons.append("SESSION_VERIFIER_SOFTWARE_CAVEAT_INCLUDED")
+    else:
+        is_valid = False
+
+    if is_valid and invocation_status == "invocation_verified":
+        session_verification_status = "session_verified"
+        reasons.append("SESSION_VERIFIER_EXECUTION_SESSION_VERIFIED")
+    elif is_valid and invocation_status == "invocation_rejected_verified":
+        session_verification_status = "session_rejection_verified"
+        reasons.append("SESSION_VERIFIER_REJECTION_SESSION_VERIFIED")
+    elif invocation_status == "invocation_blocked":
+        session_verification_status = "session_blocked"
+    else:
+        session_verification_status = "session_failed"
+
+    case = WaveguideGovernedCompilerSessionVerificationCase(
+        session_case_id=f"SOL-WAVEGUIDE-PCC-SESSION-CASE-{level}",
+        invocation_record_path="in_memory://pcc_invocation_record",
+        invocation_record_digest=rec_data.get("invocation_record_digest", ""),
+        invocation_record_valid=inv_ok,
+        invocation_request_digest=invocation_request_digest or rec_data.get("invocation_request_digest", ""),
+        rc_id=rc_id,
+        candidate_level=candidate_level,
+        compiler_profile=compiler_profile,
+        requested_pass_sequence=requested_pass_sequence,
+        pass_plan_valid=pass_plan_valid,
+        pass_plan_order_preserved=pass_plan_order_preserved,
+        capability_resolution_digest=capability_resolution_digest,
+        admission_decision_digests=admission_decision_digests,
+        execution_record_digests=execution_record_digests,
+        trace_entry_digests=list(rec_data.get("trace_entry_digests", [])),
+        trace_ledger_digest=trace_ledger_digest,
+        replay_report_digest=replay_report_digest,
+        recorded_final_output_payload_digest=recorded_final_output_payload_digest,
+        recomputed_final_output_payload_digest=recomputed_final_output_payload_digest,
+        executed_pass_count=executed_pass_count,
+        rejected_pass_count=rejected_pass_count,
+        verified_execution_count=verified_execution_count,
+        verified_rejection_count=verified_rejection_count,
+        failed_replay_count=failed_replay_count,
+        invocation_status=invocation_status,
+        session_verification_status=session_verification_status,
+        reason_codes=sorted(set(reasons)),
+        notes=f"PCC session verification completed with status {session_verification_status}.",
+        software_validation_caveat=caveat,
+    )
+    case.session_case_digest = hash_waveguide_governed_compiler_session_verification_case(case)
+    ok_check, check_reasons = verify_waveguide_governed_compiler_session(case)
+    return case, ok_check, check_reasons
+
+
 if __name__ == "__main__":
     # Self-run generates report over RC1, RC2 and Rejection Example
     rc1_rec_path = "docs/SOL_WAVEGUIDE_GOVERNED_COMPILER_INVOCATION_RC1.json"

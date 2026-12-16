@@ -179,7 +179,7 @@ def execute_shadow_resonant_feedback(
     policy = loop["policy"]
     history = []
     
-    current_obs = observations[0] if observations else ResonantFeedbackObservation(
+    default_obs = ResonantFeedbackObservation(
         observation_id="OBS_EMPTY", timestamp=time.time(),
         resonant_phase_coherence=1.0, entanglement_phase_coherence=1.0,
         cadence_drift=0.0, global_cadence_skew=0.0, carrier_phase_error=0.0,
@@ -187,25 +187,36 @@ def execute_shadow_resonant_feedback(
         pml_absorption_effectiveness=1.0, active_mass_preservation=1.0,
         lane_timing_consistency=1.0
     )
+    current_obs = observations[-1] if observations else default_obs
 
     errors = []
-    
-    # Check for abort/failure conditions based on policy thresholds
     abort_thresh = policy.abort_thresholds
-    
-    if current_obs.resonant_phase_coherence < abort_thresh.get("min_resonance_coherence", 0.8):
-        errors.append("Resonant phase decoherence blocks promotion.")
-    if current_obs.entanglement_phase_coherence < abort_thresh.get("min_entanglement_coherence", 0.8):
-        errors.append("Entanglement coherence failure blocks promotion.")
-    if current_obs.crosstalk > abort_thresh.get("max_crosstalk", 0.1):
-        errors.append("Crosstalk spike blocks promotion.")
-    if current_obs.boundary_reflection > abort_thresh.get("max_reflection", 0.05):
-        errors.append("Boundary reflection breach blocks promotion.")
-    if current_obs.pml_absorption_effectiveness < abort_thresh.get("min_pml_absorption", 0.9):
-        errors.append("PML weakening blocks promotion.")
+
+    def _check_obs_thresholds(obs_item: ResonantFeedbackObservation) -> None:
+        if obs_item.resonant_phase_coherence < abort_thresh.get("min_resonance_coherence", 0.8):
+            if "Resonant phase decoherence blocks promotion." not in errors:
+                errors.append("Resonant phase decoherence blocks promotion.")
+        if obs_item.entanglement_phase_coherence < abort_thresh.get("min_entanglement_coherence", 0.8):
+            if "Entanglement coherence failure blocks promotion." not in errors:
+                errors.append("Entanglement coherence failure blocks promotion.")
+        if obs_item.crosstalk > abort_thresh.get("max_crosstalk", 0.1):
+            if "Crosstalk spike blocks promotion." not in errors:
+                errors.append("Crosstalk spike blocks promotion.")
+        if obs_item.boundary_reflection > abort_thresh.get("max_reflection", 0.05):
+            if "Boundary reflection breach blocks promotion." not in errors:
+                errors.append("Boundary reflection breach blocks promotion.")
+        if obs_item.pml_absorption_effectiveness < abort_thresh.get("min_pml_absorption", 0.9):
+            if "PML weakening blocks promotion." not in errors:
+                errors.append("PML weakening blocks promotion.")
+
+    # Seam 44 fix: check abort/failure conditions across EVERY observation in the trajectory
+    if not observations:
+        _check_obs_thresholds(default_obs)
         
     step_idx = 0
     for obs in observations:
+        _check_obs_thresholds(obs)
+        current_obs = obs
         sig = ResonantFeedbackSignal(
             signal_id=f"SIG_{uuid.uuid4().hex[:8]}",
             error_vector={"cadence_drift": obs.cadence_drift}
@@ -239,6 +250,57 @@ def execute_shadow_resonant_feedback(
         result=result,
         history=history
     )
+
+
+def simulate_closed_loop_resonant_feedback(
+    loop: Dict[str, Any],
+    initial_observation: ResonantFeedbackObservation,
+    steps: int = 4,
+) -> ResonantFeedbackReport:
+    """
+    Closed-loop multi-step resonant feedback contraction (Level 44 Theorem A):
+    contracts cadence_drift, global_cadence_skew, and carrier_phase_error at each step
+    by factor `(1 - gain)` (`0 < gain <= 0.5`) on isolated shadow observations.
+    """
+    validate_resonant_feedback_loop(loop)
+    policy: ResonantFeedbackPolicy = loop["policy"]
+    gain = min(max(float(policy.max_feedback_gain), 0.01), 0.5)
+    n_steps = max(1, min(int(steps), int(policy.max_steps)))
+    obs_trace: List[ResonantFeedbackObservation] = []
+
+    drift = float(initial_observation.cadence_drift)
+    skew = float(initial_observation.global_cadence_skew)
+    c_err = float(initial_observation.carrier_phase_error)
+    coh = float(initial_observation.resonant_phase_coherence)
+    ent_coh = float(initial_observation.entanglement_phase_coherence)
+    wf_coh = float(initial_observation.wavefront_coherence)
+
+    for k in range(n_steps):
+        obs_trace.append(
+            ResonantFeedbackObservation(
+                observation_id=f"{initial_observation.observation_id}_STEP_{k}",
+                timestamp=initial_observation.timestamp + 0.001 * k,
+                resonant_phase_coherence=round(min(1.0, coh), 6),
+                entanglement_phase_coherence=round(min(1.0, ent_coh), 6),
+                cadence_drift=round(drift, 6),
+                global_cadence_skew=round(skew, 6),
+                carrier_phase_error=round(c_err, 6),
+                wavefront_coherence=round(min(1.0, wf_coh), 6),
+                crosstalk=initial_observation.crosstalk,
+                boundary_reflection=initial_observation.boundary_reflection,
+                pml_absorption_effectiveness=initial_observation.pml_absorption_effectiveness,
+                active_mass_preservation=initial_observation.active_mass_preservation,
+                lane_timing_consistency=initial_observation.lane_timing_consistency,
+            )
+        )
+        drift *= (1.0 - gain)
+        skew *= (1.0 - gain)
+        c_err *= (1.0 - gain)
+        coh = min(0.999, coh + 0.5 * gain * (1.0 - coh))
+        ent_coh = min(0.999, ent_coh + 0.5 * gain * (1.0 - ent_coh))
+        wf_coh = min(0.999, wf_coh + 0.5 * gain * (1.0 - wf_coh))
+
+    return execute_shadow_resonant_feedback(loop, obs_trace)
 
 
 def summarize_resonant_feedback(result: ResonantFeedbackResult) -> Dict[str, Any]:

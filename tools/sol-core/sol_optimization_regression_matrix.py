@@ -224,7 +224,7 @@ def run_shadow_optimization_regression_matrix(matrix: OptimizationRegressionMatr
 
     passed = sum(1 for r in results if r.success)
     failed = len(results) - passed
-    success = failed == 0
+    success = (len(results) > 0) and (failed == 0)
 
     return OptimizationRegressionReport(
         report_id=f"REP_REG_MATRIX_{uuid.uuid4().hex[:8]}",

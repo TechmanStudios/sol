@@ -207,20 +207,51 @@ def commit_shadow_multimanifold_atomic(
 ) -> MultiManifoldAtomicCommitReport:
     """
     Executes commit or abort in shadow mode.
+    Enforces strict 2PC state-machine safety (Seam 38 fix): a `commit` decision is
+    permitted ONLY if every participating manifold is in `prepared` status with
+    `rollback_snapshot_present == True`; otherwise all participants abort cleanly.
     """
     import uuid
     report_id = f"MM_COMMIT_REP_{uuid.uuid4().hex[:8]}"
     
-    success = decision.status == "commit"
     errors = []
-    if not success:
+    unprepared = [
+        m for m, state in intent.participant_states.items() if state.status != "prepared"
+    ]
+    missing_snaps = [
+        m
+        for m, state in intent.participant_states.items()
+        if not state.rollback_snapshot_present
+    ]
+    if decision.status == "commit":
+        if not intent.participant_states:
+            errors.append("Cannot commit empty participant group.")
+        if unprepared:
+            errors.append(
+                f"2PC invariant violation: unprepared participants cannot commit: {', '.join(sorted(unprepared))}"
+            )
+        if missing_snaps:
+            errors.append(
+                f"2PC invariant violation: missing rollback snapshot for: {', '.join(sorted(missing_snaps))}"
+            )
+    else:
         errors.append(decision.justification)
-        
+
+    success = (decision.status == "commit") and (len(errors) == 0)
+    effective_decision = (
+        decision
+        if success or decision.status != "commit"
+        else MultiManifoldAtomicCommitDecision(
+            decision_id=f"{decision.decision_id}_ABORTED",
+            status="abort",
+            justification="; ".join(errors),
+        )
+    )
+
     val = None
     if success:
         for m, state in intent.participant_states.items():
             state.status = "committed"
-        # Extract intent value if present
         tx_intent = intent.transaction_intent
         val = getattr(tx_intent, "value", None) or (tx_intent.get("value") if isinstance(tx_intent, dict) else None)
     else:
@@ -237,7 +268,7 @@ def commit_shadow_multimanifold_atomic(
     return MultiManifoldAtomicCommitReport(
         report_id=report_id,
         intent=intent,
-        decision=decision,
+        decision=effective_decision,
         result=res,
         passed_gates=success,
         errors=errors

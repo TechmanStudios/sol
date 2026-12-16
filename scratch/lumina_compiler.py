@@ -332,15 +332,27 @@ class LuminaLogosCompiler(LogosCompiler):
     Extended Logos Compiler supporting Lumina analog/verification instructions
     which pass through register-allocation safely.
     """
-    def _allocate_to_register(self, var: str, target_reg: str, idx: int, statements: list, program: list) -> str:
-        """Ensures that var is loaded in target_reg, evacuating target_reg first if necessary."""
+    def _allocate_to_register(
+        self,
+        var: str,
+        target_reg: str,
+        idx: int,
+        statements: list,
+        program: list,
+        pinned_regs: Optional[set[str]] = None,
+    ) -> str:
+        """Ensures that var is loaded in target_reg, evacuating target_reg without clobbering pinned_regs."""
+        pinned = set(pinned_regs or ())
+        if self.register_map.get(target_reg) == var:
+            return target_reg
         current_reg = next((r for r, v in self.register_map.items() if v == var), None)
         if current_reg == target_reg:
             return target_reg
-            
+
         val_in_target = self.register_map[target_reg]
         if val_in_target and self._is_live(val_in_target, idx):
-            free_reg = self._find_free_register(idx, statements, exclude_reg=current_reg)
+            evac_excluded = pinned | {target_reg} | ({current_reg} if current_reg else set())
+            free_reg = self._find_free_register(idx, statements, exclude_regs=evac_excluded)
             if free_reg:
                 program.append(Instruction("COPY", [target_reg, free_reg]))
                 self.register_map[free_reg] = val_in_target
@@ -351,17 +363,22 @@ class LuminaLogosCompiler(LogosCompiler):
                     program.append(Instruction("STORE", [target_reg, spill_basin]))
                     self.register_map[target_reg] = None
                 else:
-                    raise RuntimeError(f"Register spill failed at stmt {idx}: {statements[idx]} | No free register to save {val_in_target}")
-                    
+                    raise RuntimeError(
+                        f"Register spill failed at stmt {idx}: {statements[idx]} | No free register to save {val_in_target}"
+                    )
+
         if current_reg:
             program.append(Instruction("COPY", [current_reg, target_reg]))
+            if current_reg in pinned:
+                self.register_map[target_reg] = var
+                return target_reg
             self.register_map[current_reg] = None
         else:
             basin = self.var_sources.get(var) or self.var_destinations.get(var)
             if not basin:
                 raise ValueError(f"Unknown variable source for {var}")
             program.append(Instruction("LOAD", [target_reg, basin]))
-            
+
         self._set_register_var(target_reg, var)
         return target_reg
 
@@ -417,24 +434,40 @@ class LuminaLogosCompiler(LogosCompiler):
                 program.append(Instruction("ASSERT_MASS", [stmt[1], stmt[2]]))
             elif op_type == "OP":
                 dest_var, op_name, src1, src2 = stmt[1], stmt[2], stmt[3], stmt[4]
-                self._allocate_to_register(src1, 'A', idx, statements, program)
-                self._allocate_to_register(src2, 'B', idx, statements, program)
-                
+                aliased_b_dup = False
+                not_src_reg = 'A'
+
+                # Unary NOT reads `not_src_reg` ('A', or 'B' in-place) without clobbering 'B'
+                # (Verified by `AMB.SOL.sol_thm_pinned_unary_not_sound`)
+                if op_name == "NOT":
+                    if self.register_map.get('A') == src1:
+                        not_src_reg = 'A'
+                    elif self.register_map.get('B') == src1:
+                        not_src_reg = 'B'
+                    else:
+                        self._allocate_to_register(src1, 'A', idx, statements, program)
+                        not_src_reg = 'A'
+                    pinned_op_regs = {not_src_reg}
+                else:
+                    # Binary ALU gate: pin 'A' while staging 'B' (Verified by `AMB.SOL.sol_thm_pinned_binary_aliased_op_sound`)
+                    self._allocate_to_register(src1, 'A', idx, statements, program)
+                    aliased_b_dup = (src1 == src2)
+                    self._allocate_to_register(src2, 'B', idx, statements, program, pinned_regs={'A'})
+                    pinned_op_regs = {'A', 'B'}
+
                 dest_reg = 'C' if op_name not in ("AND", "AND_MS") else 'D'
                 if self.register_map[dest_reg] and self._is_live(self.register_map[dest_reg], idx):
                     dying_vars = set()
                     if src1 and not self._is_live(src1, idx):
                         dying_vars.add(src1)
-                    if src2 and not self._is_live(src2, idx):
+                    if op_name != "NOT" and src2 and not self._is_live(src2, idx):
                         dying_vars.add(src2)
-                        
+
                     candidate_regs = ['C', 'D'] if dest_reg == 'C' else ['D', 'C']
-                    
+
                     def get_reg_cost(r):
                         v = self.register_map[r]
-                        if r == 'A' and v == src1 and src1 in self.live_out[idx]:
-                            return 100
-                        if r == 'B' and v == src2 and src2 in self.live_out[idx]:
+                        if r in pinned_op_regs and v and v in self.live_out[idx]:
                             return 100
                         if v is None:
                             return 0
@@ -445,14 +478,19 @@ class LuminaLogosCompiler(LogosCompiler):
                         if self.var_destinations.get(v) or self.var_sources.get(v):
                             return 3
                         return 4
-                        
+
                     dest_reg = min(candidate_regs, key=get_reg_cost)
-                
+
                 val_in_dest = self.register_map[dest_reg]
                 if val_in_dest and val_in_dest in self.live_out[idx]:
-                    other_reg = next((r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest), None)
+                    other_reg = next(
+                        (r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest),
+                        None,
+                    )
                     if other_reg is None:
-                        free_reg = self._find_free_register(idx, statements)
+                        free_reg = self._find_free_register(
+                            idx, statements, exclude_regs=pinned_op_regs | {dest_reg}
+                        )
                         if free_reg:
                             program.append(Instruction("COPY", [dest_reg, free_reg]))
                             self.register_map[free_reg] = val_in_dest
@@ -464,11 +502,19 @@ class LuminaLogosCompiler(LogosCompiler):
                                 self.register_map[dest_reg] = None
                             else:
                                 raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
-                
+
                 if val_in_dest:
                     program.append(Instruction("CLEAR", [dest_reg]))
-                
-                program.append(Instruction(op_name, [dest_reg]))
+
+                if op_name == "NOT" and not_src_reg == 'B':
+                    program.append(Instruction("NOT", [dest_reg, 'B']))
+                else:
+                    program.append(Instruction(op_name, [dest_reg]))
+
+                if aliased_b_dup and dest_reg != 'B' and self.register_map.get('B') == src1:
+                    program.append(Instruction("CLEAR", ['B']))
+                    self.register_map['B'] = None
+
                 self._set_register_var(dest_reg, dest_var)
                 
             elif op_type == "STORE":
@@ -544,15 +590,20 @@ class LuminaLogosCompiler(LogosCompiler):
             elif op_type == "COND_ASSIGN":
                 dest_var, cond_var, true_var, false_var = stmt[1], stmt[2], stmt[3], stmt[4]
                 self._allocate_to_register(cond_var, 'A', idx, statements, program)
-                self._allocate_to_register(true_var, 'B', idx, statements, program)
-                self._allocate_to_register(false_var, 'C', idx, statements, program)
-                
+                self._allocate_to_register(true_var, 'B', idx, statements, program, pinned_regs={'A'})
+                self._allocate_to_register(false_var, 'C', idx, statements, program, pinned_regs={'A', 'B'})
+
                 dest_reg = 'D'
                 val_in_dest = self.register_map[dest_reg]
                 if val_in_dest and val_in_dest in self.live_out[idx]:
-                    other_reg = next((r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest), None)
+                    other_reg = next(
+                        (r for r, v in self.register_map.items() if r != dest_reg and v == val_in_dest),
+                        None,
+                    )
                     if other_reg is None:
-                        free_reg = self._find_free_register(idx, statements)
+                        free_reg = self._find_free_register(
+                            idx, statements, exclude_regs={'A', 'B', 'C', 'D'}
+                        )
                         if free_reg:
                             program.append(Instruction("COPY", [dest_reg, free_reg]))
                             self.register_map[free_reg] = val_in_dest
@@ -564,9 +615,16 @@ class LuminaLogosCompiler(LogosCompiler):
                                 self.register_map[dest_reg] = None
                             else:
                                 raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
-                
+
                 program.append(Instruction("COPY", ['C', dest_reg]))
                 program.append(Instruction("CMOVE", [dest_reg, 'B', 'A']))
+                # Clean up any temporary aliased duplicate mapping across A/B/C
+                if self.register_map.get('B') == cond_var:
+                    program.append(Instruction("CLEAR", ['B']))
+                    self.register_map['B'] = None
+                if self.register_map.get('C') in (cond_var, true_var):
+                    program.append(Instruction("CLEAR", ['C']))
+                    self.register_map['C'] = None
                 self._set_register_var(dest_reg, dest_var)
                 
             elif op_type == "LOAD_INDIRECT":

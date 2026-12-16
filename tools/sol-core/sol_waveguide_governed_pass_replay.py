@@ -700,6 +700,227 @@ def compare_waveguide_governed_pass_replay_reports(left: Any, right: Any) -> Dic
     return diffs
 
 
+def verify_pcc_waveguide_governed_pass_replay(
+    trace_ledger: Any,
+    execution_records_by_digest: Dict[str, Any],
+    certificates_by_pass: Dict[str, Any],
+    handlers_by_pass: Dict[str, Any],
+    handler_sha256_by_pass: Dict[str, str],
+    input_payloads_by_digest: Dict[str, Dict[str, Any]],
+) -> WaveguideGovernedPassReplayReport:
+    """
+    In-memory Proof-Carrying Code (PCC) replay verifier for `SOL-WAVEGUIDE-RC2`.
+    Re-validates Lean 4 `ProofCarryingPassCertificate` bindings, re-executes live PCC
+    handlers on recorded input payloads without writing files into `docs/`, verifies
+    100% SHA-256 output payload parity, and emits a canonical `WaveguideGovernedPassReplayReport`.
+    """
+    from sol_waveguide_compiler_pass_admission import validate_proof_carrying_pass_certificate
+
+    ledger = asdict(trace_ledger) if hasattr(trace_ledger, "__dict__") else dict(trace_ledger)
+    ledger_id = ledger.get("ledger_id", "")
+    ledger_digest = ledger.get("ledger_digest", "")
+    ledger_status = ledger.get("ledger_status", "")
+
+    reasons = ["PASS_REPLAY_REPORT_INITIALIZED"]
+    led_ok, _ = validate_waveguide_execution_trace_ledger(ledger)
+    ledger_valid = bool(led_ok)
+    reasons.append("PASS_REPLAY_LEDGER_VALID" if ledger_valid else "PASS_REPLAY_LEDGER_INVALID")
+
+    cases_list: List[Dict[str, Any]] = []
+    verified_executions: List[str] = []
+    verified_rejections: List[str] = []
+    failed_replays: List[str] = []
+    skipped_replays: List[str] = []
+    handler_ids_replayed: List[str] = []
+    source_execution_record_digests: List[str] = []
+    source_trace_entry_digests: List[str] = []
+
+    for entry in ledger.get("entries", []):
+        rec_dig = entry.get("execution_record_digest", "")
+        raw_rec = execution_records_by_digest.get(rec_dig)
+        record = (
+            asdict(raw_rec)
+            if (raw_rec is not None and hasattr(raw_rec, "__dict__"))
+            else (dict(raw_rec) if isinstance(raw_rec, dict) else None)
+        )
+        case = build_waveguide_governed_pass_replay_case(
+            trace_entry=entry,
+            execution_record=record,
+            ledger_path="in_memory://pcc_trace_ledger",
+            ledger_digest=ledger_digest,
+            ledger_status=ledger_status,
+        )
+        c_reasons = list(case.reason_codes)
+        case_valid = True
+
+        te_ok, _ = validate_waveguide_execution_trace_entry(entry)
+        if te_ok:
+            c_reasons.append("PASS_REPLAY_TRACE_ENTRY_VALID")
+        else:
+            case_valid = False
+            c_reasons.append("PASS_REPLAY_TRACE_ENTRY_INVALID")
+
+        if not record:
+            case_valid = False
+            c_reasons.append("PASS_REPLAY_EXECUTION_RECORD_INVALID")
+            case.replay_status = "replay_failed"
+        else:
+            if record.get("execution_record_digest") == rec_dig and rec_dig:
+                c_reasons.append("PASS_REPLAY_RECORD_DIGEST_MATCH")
+            else:
+                case_valid = False
+                c_reasons.append("PASS_REPLAY_RECORD_DIGEST_MISMATCH")
+
+            rec_ok, rec_r = validate_waveguide_governed_pass_execution_record(record)
+            if rec_ok or (
+                "PASS_EXECUTION_PASS_REJECTED" in rec_r
+                and "PASS_EXECUTION_RECORD_DIGEST_INVALID" not in rec_r
+            ):
+                c_reasons.append("PASS_REPLAY_EXECUTION_RECORD_VALID")
+            else:
+                case_valid = False
+                c_reasons.append("PASS_REPLAY_EXECUTION_RECORD_INVALID")
+
+            caveat = case.software_validation_caveat
+            if caveat and ("sandbox" in caveat.lower() or "validation" in caveat.lower()):
+                c_reasons.append("PASS_REPLAY_SOFTWARE_CAVEAT_INCLUDED")
+            else:
+                case_valid = False
+
+            req_pass = case.requested_pass
+            pass_executed = bool(record.get("pass_executed", False))
+            pass_rejected = bool(record.get("pass_rejected", False))
+
+            if case.execution_status == "trace_executed" or pass_executed:
+                if not pass_executed or pass_rejected:
+                    case_valid = False
+                cert = certificates_by_pass.get(req_pass)
+                h_fn = handlers_by_pass.get(req_pass)
+                h_sha = str(handler_sha256_by_pass.get(req_pass, ""))
+                pcc_ok, pcc_r = validate_proof_carrying_pass_certificate(
+                    cert,
+                    expected_pass_id=req_pass,
+                    expected_transform_sha256=h_sha,
+                )
+                c_reasons.extend(pcc_r)
+                exp_hid = f"SOL-PCC-HANDLER-{req_pass.upper()}"
+                exp_hver = f"sha256:{h_sha[:12]}"
+                if pcc_ok and callable(h_fn) and case.handler_id == exp_hid and case.handler_version == exp_hver:
+                    c_reasons.append("PASS_REPLAY_HANDLER_REGISTERED")
+                    c_reasons.append("PASS_REPLAY_HANDLER_VERSION_MATCH")
+                else:
+                    case_valid = False
+                    c_reasons.append("PASS_REPLAY_HANDLER_MISSING")
+
+                in_payload = input_payloads_by_digest.get(case.input_payload_digest)
+                if in_payload is not None and hash_data(in_payload) == case.input_payload_digest:
+                    c_reasons.append("PASS_REPLAY_INPUT_DIGEST_VALID")
+                    if case_valid:
+                        try:
+                            raw_out = h_fn(dict(in_payload))
+                            norm_out = raw_out if isinstance(raw_out, dict) else {"matched": False}
+                            if hash_data(norm_out) == case.recorded_output_payload_digest:
+                                c_reasons.append("PASS_REPLAY_OUTPUT_DIGEST_MATCH")
+                                c_reasons.append("PASS_REPLAY_EXECUTED_RECORD_VERIFIED")
+                                case.replay_status = "replay_verified"
+                            else:
+                                case_valid = False
+                                c_reasons.append("PASS_REPLAY_OUTPUT_DIGEST_MISMATCH")
+                                case.replay_status = "replay_failed"
+                        except Exception:
+                            case_valid = False
+                            c_reasons.append("PASS_REPLAY_OUTPUT_DIGEST_MISMATCH")
+                            case.replay_status = "replay_failed"
+                    else:
+                        case.replay_status = "replay_failed"
+                else:
+                    case_valid = False
+                    case.replay_status = "replay_failed"
+            elif case.execution_status == "trace_rejected" or pass_rejected:
+                if (
+                    pass_rejected
+                    and not pass_executed
+                    and record.get("reason_codes")
+                    and record.get("output_payload_digest") == ""
+                    and case_valid
+                ):
+                    c_reasons.append("PASS_REPLAY_REJECTED_RECORD_NOT_REPLAYED")
+                    c_reasons.append("PASS_REPLAY_REJECTED_RECORD_VERIFIED")
+                    case.replay_status = "replay_rejected_record_verified"
+                else:
+                    case.replay_status = "replay_failed"
+            else:
+                case.replay_status = "replay_failed"
+
+        c_reasons.append("PASS_REPLAY_CASE_DIGEST_VALID")
+        case.reason_codes = sorted(set(c_reasons))
+        case.replay_case_digest = hash_waveguide_governed_pass_replay_case(case)
+
+        if case.replay_status == "replay_verified":
+            verified_executions.append(case.replay_case_id)
+            if case.handler_id:
+                handler_ids_replayed.append(case.handler_id)
+        elif case.replay_status == "replay_rejected_record_verified":
+            verified_rejections.append(case.replay_case_id)
+        elif case.replay_status == "replay_skipped":
+            skipped_replays.append(case.replay_case_id)
+        else:
+            failed_replays.append(case.replay_case_id)
+
+        if case.execution_record_digest:
+            source_execution_record_digests.append(case.execution_record_digest)
+        if case.source_trace_entry_digest:
+            source_trace_entry_digests.append(case.source_trace_entry_digest)
+        cases_list.append(asdict(case))
+
+    cases_list = sorted(
+        cases_list,
+        key=lambda c: (
+            c.get("rc_id", ""),
+            c.get("requested_pass", ""),
+            c.get("requested_profile", "") or "",
+            c.get("execution_status", ""),
+            c.get("execution_record_digest", ""),
+        ),
+    )
+
+    if len(failed_replays) > 0 or not ledger_valid:
+        report_status = "replay_report_failed"
+        reasons.append("PASS_REPLAY_REPORT_FAILED")
+    elif len(skipped_replays) > 0:
+        report_status = "replay_report_warning"
+        reasons.append("PASS_REPLAY_REPORT_FAILED")
+    else:
+        report_status = "replay_report_verified"
+        reasons.append("PASS_REPLAY_REPORT_VERIFIED")
+
+    caveat = "Validation is shadow/sandbox software validation, not quantum hardware validation."
+    report = WaveguideGovernedPassReplayReport(
+        replay_report_id="SOL-WAVEGUIDE-PCC-GOVERNED-PASS-REPLAY-REPORT",
+        replay_report_version="1",
+        replay_report_status=report_status,
+        ledger_id=ledger_id,
+        ledger_digest=ledger_digest,
+        ledger_valid=ledger_valid,
+        cases=cases_list,
+        verified_executions=sorted(verified_executions),
+        verified_rejections=sorted(verified_rejections),
+        failed_replays=sorted(failed_replays),
+        skipped_replays=sorted(skipped_replays),
+        verified_execution_count=len(verified_executions),
+        verified_rejection_count=len(verified_rejections),
+        failed_replay_count=len(failed_replays),
+        skipped_replay_count=len(skipped_replays),
+        handler_ids_replayed=sorted(set(handler_ids_replayed)),
+        source_execution_record_digests=sorted(set(source_execution_record_digests)),
+        source_trace_entry_digests=sorted(set(source_trace_entry_digests)),
+        reason_codes=sorted(set(reasons)),
+        software_validation_caveat=caveat,
+    )
+    report.replay_report_digest = hash_waveguide_governed_pass_replay_report(report)
+    return report
+
+
 if __name__ == "__main__":
     ledger_path = "docs/SOL_WAVEGUIDE_EXECUTION_TRACE_LEDGER.json"
     report = verify_waveguide_governed_pass_replay(ledger_path)

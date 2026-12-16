@@ -26,6 +26,7 @@ class EntangledAtomicCheckpoint:
     participant_id: str
     verified: bool
     timestamp: float = field(default_factory=time.time)
+    state_hash: Optional[str] = None
 
 @dataclass
 class EntangledAtomicBarrier:
@@ -106,6 +107,14 @@ def evaluate_entangled_atomic_barrier(epoch: EntangledAtomicEpoch) -> EntangledA
             missing = [m for m in group if m not in cp_ids]
             if missing:
                 errors.append(f"Missing participant checkpoints: {', '.join(missing)}")
+
+        observed_hashes = [
+            getattr(cp, "state_hash", None)
+            for cp in epoch.checkpoints
+            if getattr(cp, "state_hash", None) is not None
+        ]
+        if observed_hashes and len(set(observed_hashes)) > 1:
+            errors.append("State hash mismatch across entangled atomic checkpoints.")
                 
     satisfied = len(errors) == 0
     return EntangledAtomicBarrier(

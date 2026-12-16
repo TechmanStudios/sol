@@ -231,6 +231,27 @@ def execute_shadow_autonomous_cadence_sync(
     )
 
 
+def compute_post_sync_candidate_skew(
+    initial_skew_by_manifold: Dict[str, float],
+    adjustments: List[CadenceSyncAdjustment],
+) -> Dict[str, float]:
+    """
+    Computes residual post-adjustment candidate cadence skew on isolated CAND_CADENCE_* tables
+    without touching active cadence profiles.
+    """
+    cand_skew = {k: float(v) for k, v in initial_skew_by_manifold.items()}
+    for adj in adjustments:
+        m_id = getattr(adj, "manifold_id", None)
+        delta = float(getattr(adj, "cadence_delta", 0.0))
+        if m_id in cand_skew:
+            # Bounded corrective nudge toward zero skew
+            if cand_skew[m_id] >= 0.0:
+                cand_skew[m_id] = round(max(0.0, cand_skew[m_id] - abs(delta)), 6)
+            else:
+                cand_skew[m_id] = round(min(0.0, cand_skew[m_id] + abs(delta)), 6)
+    return cand_skew
+
+
 def block_core_assembly_on_unstable_autonomous_cadence(
     sync_report: Any
 ) -> bool:

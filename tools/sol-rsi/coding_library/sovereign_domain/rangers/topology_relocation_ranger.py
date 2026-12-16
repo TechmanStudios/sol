@@ -43,8 +43,16 @@ class TopologyRelocationRanger(LuminaRoamingAgent):
 
         reloc_id = extract(relocation_plan, "plan_id", "unknown")
         
-        # 1. Manifold and shape counts
-        participants = extract(extract(relocation_plan, "intent", {}), "participants", [])
+        # 1. Manifold and shape counts (Seam 43 fix: extract participants from intent.source.participants first)
+        intent_obj = extract(relocation_plan, "intent", {})
+        src_obj = extract(intent_obj, "source", None)
+        participants = (
+            extract(src_obj, "participants", None)
+            if src_obj is not None
+            else None
+        )
+        if not participants:
+            participants = extract(intent_obj, "participants", [])
         manifold_count = len(participants) if participants else 1
         shape_count = manifold_count
         

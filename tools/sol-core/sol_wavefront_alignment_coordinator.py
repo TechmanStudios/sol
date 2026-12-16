@@ -512,3 +512,30 @@ def validate_post_feedback_alignment(
 
 
 
+
+
+def compute_post_adjustment_phase_skew(plan: WavefrontAlignmentPlan) -> Dict[str, Any]:
+    """
+    Evaluates the true post-adjustment phase skews `|obs.phase_skew + plan.adjustments[m_id]|`,
+    verifying contractive skew damping without overshoot.
+    """
+    before_skews: Dict[str, float] = {}
+    after_skews: Dict[str, float] = {}
+    for obs in plan.observations or ():
+        before_val = abs(float(obs.phase_skew))
+        nudge = float((plan.adjustments or {}).get(obs.manifold_id, 0.0))
+        after_val = abs(float(obs.phase_skew) + nudge)
+        before_skews[obs.manifold_id] = round(before_val, 6)
+        after_skews[obs.manifold_id] = round(after_val, 6)
+
+    before_max = max(before_skews.values()) if before_skews else 0.0
+    after_max = max(after_skews.values()) if after_skews else 0.0
+    any_nudged = any(abs(v) > 0.0 for v in (plan.adjustments or {}).values())
+    strictly_contracted = (after_max < before_max) if (any_nudged and before_max > 0.02) else (after_max <= before_max)
+    return {
+        "before_skews": before_skews,
+        "after_skews": after_skews,
+        "before_max_skew": before_max,
+        "after_max_skew": after_max,
+        "strictly_contracted": strictly_contracted,
+    }

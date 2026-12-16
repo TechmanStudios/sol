@@ -4,11 +4,16 @@ SOL LLM — Model Configuration
 Loads model slots, budgets, and temperatures from models.json.
 Falls back to hardcoded defaults if the JSON file is missing.
 
+Supports multi-provider routing including keyless Google Cloud Agent Platform /
+Vertex AI (`provider = "vertex"`, `aiplatform.googleapis.com`) alongside AI Studio
+(`"google"`), GitHub Models (`"github"`), OpenAI, and Anthropic.
+
 To change models, edit models.json or run:
     python tools/sol-llm/update_models.py set primary <model-id>
 """
 
 import json
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -17,6 +22,7 @@ from pathlib import Path
 _CONFIG_DIR = Path(__file__).resolve().parent
 _MODELS_JSON = _CONFIG_DIR / "models.json"
 
+
 def _load_json_config() -> dict:
     """Load models.json if it exists, otherwise return empty dict."""
     if _MODELS_JSON.exists():
@@ -24,32 +30,94 @@ def _load_json_config() -> dict:
             return json.load(f)
     return {}
 
+
 def _save_json_config(cfg: dict) -> None:
     """Write config back to models.json."""
     with open(_MODELS_JSON, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
+
+def resolve_vertex_endpoint(
+    project_id: str | None = None,
+    location: str | None = None,
+) -> str:
+    """Build the OpenAI-compatible Gemini Enterprise Agent Platform / Vertex AI URL."""
+    proj = (
+        (project_id or "").strip()
+        or os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip()
+        or os.environ.get("GCP_PROJECT", "").strip()
+    )
+    loc = (
+        (location or "").strip()
+        or os.environ.get("GOOGLE_CLOUD_LOCATION", "global").strip()
+        or "global"
+    )
+    host = (
+        "aiplatform.googleapis.com"
+        if loc == "global"
+        else f"{loc}-aiplatform.googleapis.com"
+    )
+    if not proj:
+        return f"https://{host}/v1"
+    return (
+        f"https://{host}/v1/projects/{proj}"
+        f"/locations/{loc}/endpoints/openapi"
+    )
+
+
 _CFG = _load_json_config()
 
 # ---------------------------------------------------------------------------
-# GitHub Models API endpoint
+# Provider registry (merges models.json with built-in cloud providers)
 # ---------------------------------------------------------------------------
-_providers = _CFG.get("providers", {})
-_github_provider = _providers.get("github", {})
-GITHUB_MODELS_ENDPOINT = _github_provider.get(
-    "endpoint", "https://models.inference.ai.azure.com"
-)
-
-# All providers (for multi-provider support in client.py)
-PROVIDERS = _providers or {
+_DEFAULT_PROVIDERS = {
     "github": {
         "name": "GitHub Models",
         "endpoint": "https://models.inference.ai.azure.com",
         "env_var": "GITHUB_TOKEN",
         "sdk": "openai",
-    }
+    },
+    "google": {
+        "name": "Google (Gemini AI Studio)",
+        "endpoint": "https://generativelanguage.googleapis.com",
+        "env_var": "GOOGLE_API_KEY",
+        "sdk": "openai",
+    },
+    "vertex": {
+        "name": "Google Cloud Vertex AI / Agent Platform",
+        "endpoint": resolve_vertex_endpoint(),
+        "env_var": "GOOGLE_CLOUD_PROJECT",
+        "location_env_var": "GOOGLE_CLOUD_LOCATION",
+        "default_location": "global",
+        "auth": "adc",
+        "sdk": "openai",
+    },
+    "openai": {
+        "name": "OpenAI (Direct)",
+        "endpoint": "https://api.openai.com/v1",
+        "env_var": "OPENAI_API_KEY",
+        "sdk": "openai",
+    },
+    "anthropic": {
+        "name": "Anthropic (Claude)",
+        "endpoint": "https://api.anthropic.com",
+        "env_var": "ANTHROPIC_API_KEY",
+        "sdk": "anthropic",
+    },
 }
+
+_providers = dict(_DEFAULT_PROVIDERS)
+_providers.update(_CFG.get("providers", {}))
+# Ensure "vertex" always exists even when models.json predates GCP migration
+_providers.setdefault("vertex", _DEFAULT_PROVIDERS["vertex"])
+
+_github_provider = _providers.get("github", {})
+GITHUB_MODELS_ENDPOINT = _github_provider.get(
+    "endpoint", "https://models.inference.ai.azure.com"
+)
+
+PROVIDERS = _providers
 
 # ---------------------------------------------------------------------------
 # Model registry — loaded from models.json slots
@@ -70,36 +138,35 @@ if _json_slots:
             "is_reasoning": slot_data.get("is_reasoning", False),
         }
 else:
-    # Hardcoded fallback if models.json is missing
     MODELS = {
         "primary": {
-            "id": "gpt-5-chat",
-            "name": "GPT-5 Chat",
+            "id": "gemini-4-carbon",
+            "name": "Gemini 4 Carbon",
             "role": "primary",
-            "provider": "github",
-            "context_window": 1_047_576,
-            "cost_per_1k_input": 0.005,
-            "cost_per_1k_output": 0.015,
-            "is_reasoning": False,
+            "provider": "google",
+            "context_window": 1_048_576,
+            "cost_per_1k_input": 0.00125,
+            "cost_per_1k_output": 0.005,
+            "is_reasoning": True,
         },
         "fallback": {
-            "id": "gpt-5-nano",
-            "name": "GPT-5 Nano",
+            "id": "gemini-4-neon",
+            "name": "Gemini 4 Neon",
             "role": "fallback",
-            "provider": "github",
-            "context_window": 1_047_576,
-            "cost_per_1k_input": 0.0004,
-            "cost_per_1k_output": 0.0016,
+            "provider": "google",
+            "context_window": 1_048_576,
+            "cost_per_1k_input": 0.0003,
+            "cost_per_1k_output": 0.0012,
             "is_reasoning": True,
         },
         "reasoning": {
-            "id": "o3",
-            "name": "OpenAI o3",
+            "id": "gemini-4-carbon",
+            "name": "Gemini 4 Carbon",
             "role": "reasoning",
-            "provider": "github",
-            "context_window": 200_000,
-            "cost_per_1k_input": 0.002,
-            "cost_per_1k_output": 0.008,
+            "provider": "google",
+            "context_window": 1_048_576,
+            "cost_per_1k_input": 0.00125,
+            "cost_per_1k_output": 0.005,
             "is_reasoning": True,
         },
     }
@@ -107,25 +174,33 @@ else:
 # ---------------------------------------------------------------------------
 # Budget & safety defaults
 # ---------------------------------------------------------------------------
-DEFAULT_BUDGET = _CFG.get("budget", {
-    "max_tokens_per_call": 4096,
-    "max_calls_per_cycle": 20,
-    "max_cost_per_cycle_usd": 2.00,
-    "max_cost_per_day_usd": 10.00,
-    "max_calls_per_minute": 10,
-    "max_calls_per_day": 100,
-    "max_retries": 2,
-    "retry_delay_sec": 5.0,
-    "timeout_sec": 120,
-})
+DEFAULT_BUDGET = _CFG.get(
+    "budget",
+    {
+        "max_tokens_per_call": 16384,
+        "max_calls_per_cycle": 20,
+        "max_cost_per_cycle_usd": 2.00,
+        "max_cost_per_day_usd": 10.00,
+        "max_calls_per_minute": 15,
+        "max_calls_per_day": 200,
+        "max_retries": 2,
+        "retry_delay_sec": 5.0,
+        "timeout_sec": 120,
+    },
+)
 
 # ---------------------------------------------------------------------------
 # Temperature defaults per task type
 # ---------------------------------------------------------------------------
-TASK_TEMPERATURES = _CFG.get("temperatures", {
-    "hypothesis": 0.7,
-    "interpretation": 0.3,
-    "claim_draft": 0.2,
-    "consolidation": 0.4,
-    "question_gen": 0.6,
-})
+TASK_TEMPERATURES = _CFG.get(
+    "temperatures",
+    {
+        "hypothesis": 0.7,
+        "interpretation": 0.3,
+        "claim_draft": 0.2,
+        "consolidation": 0.4,
+        "question_gen": 0.6,
+        "theorem_synthesis": 0.2,
+        "proof_repair": 0.1,
+    },
+)

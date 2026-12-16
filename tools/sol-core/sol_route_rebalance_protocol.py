@@ -252,10 +252,17 @@ def commit_shadow_route_rebalance(
 ) -> RouteRebalanceCommitState:
     """
     Step 3: Commits the rebalance protocol in shadow mode.
+    Enforces that `verify_route_rebalance` actually ran and succeeded (`route_report.success`,
+    `rebalance_report.success`, `safety_oracle_agreement`, and cost/risk improvement),
+    closing Seam 41 truthy-failed-report commits.
     """
     errors = []
+    prior_stage = protocol.stage
     protocol.stage = "commit"
     
+    if prior_stage != "verify":
+        errors.append(f"Cannot commit from stage '{prior_stage}'; verify_route_rebalance required first")
+        
     if not protocol.court_token:
         errors.append("Court token is missing or invalid")
         
@@ -264,8 +271,30 @@ def commit_shadow_route_rebalance(
         
     if not protocol.route_report or not protocol.rebalance_report:
         errors.append("Route/rebalance reports are missing")
+    else:
+        if not getattr(protocol.route_report, "success", False):
+            errors.append("Shadow route optimization report failed validation")
+        if not getattr(protocol.rebalance_report, "success", False):
+            errors.append("Shadow waveguide rebalance report failed validation")
+            
+    if not protocol.safety_oracle_agreement:
+        errors.append("Safety oracle did not agree with rebalance plan")
+        
+    if protocol.comparison is not None:
+        from sol_geodesic_route_cost_model import validate_cost_improvement_not_false_positive
+        cost_ok = getattr(protocol.comparison, "cost_improved", False) or (
+            "justified" in str(getattr(protocol.comparison, "justification", "")).lower()
+        )
+        if not cost_ok:
+            errors.append("No cost improvement detected without policy justification")
+        elif not validate_cost_improvement_not_false_positive(
+            protocol.comparison, protocol.route_telemetry
+        ):
+            errors.append("False-positive route cost improvement increased critical risk without justification")
         
     success = (len(errors) == 0)
+    if not success:
+        protocol.stage = "abort"
     return RouteRebalanceCommitState(
         protocol_id=protocol.protocol_id,
         committed=success,

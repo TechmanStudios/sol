@@ -2874,8 +2874,21 @@ class PromotionCourt:
         verdict = extract(manifest, "verdict", None)
         verdict_decision = extract(verdict, "decision", "unknown") if verdict else "unknown"
 
-        passed = verdict_decision in ["promote_level28_candidate", "promote_level29_candidate"]
-        decision = "promote_level29_candidate" if passed else "reject_promotion"
+        expected_decision = (
+            f"promote_level{level}_candidate"
+            if isinstance(level, int) and 28 <= level <= 50
+            else ""
+        )
+        legacy_l29_upgrade = (level == 29 and verdict_decision == "promote_level28_candidate")
+        passed = bool(
+            expected_decision
+            and (verdict_decision == expected_decision or legacy_l29_upgrade)
+        )
+        decision = (
+            "promote_level29_candidate"
+            if legacy_l29_upgrade
+            else (expected_decision if passed else "reject_promotion")
+        )
 
         return PromotionGateResult(
             decision=decision,
@@ -2909,20 +2922,9 @@ class PromotionCourt:
             else:
                 decision = "reject_promotion"
         else:
-            if getattr(docket, "level", 0) == 36:
-                decision = "promote_level36_candidate"
-            elif getattr(docket, "level", 0) == 35:
-                decision = "promote_level35_candidate"
-            elif getattr(docket, "level", 0) == 34:
-                decision = "promote_level34_candidate"
-            elif getattr(docket, "level", 0) == 33:
-                decision = "promote_level33_candidate"
-            elif getattr(docket, "level", 0) == 32:
-                decision = "promote_level32_candidate"
-            elif getattr(docket, "level", 0) == 31:
-                decision = "promote_level31_candidate"
-            elif getattr(docket, "level", 0) == 30:
-                decision = "promote_level30_candidate"
+            lvl = getattr(docket, "level", 0)
+            if isinstance(lvl, int) and 30 <= lvl <= 50:
+                decision = f"promote_level{lvl}_candidate"
             else:
                 decision = "promote_level29_candidate"
             justification = "All multi-manifold transaction and propagation invariants verified successfully."
@@ -4313,17 +4315,16 @@ class PromotionCourt:
 
     def review_release_candidate_ranger_packet(self, packet: Any) -> PromotionGateResult:
         """
-        Reviews a ReleaseCandidateRanger SovereignPacket.
+        Reviews a ReleaseCandidateRanger SovereignPacket (Seam 49 fix).
         """
-        evidence = packet.evidence if hasattr(packet, "evidence") else (packet.get("evidence", {}) if isinstance(packet, dict) else {})
-        passed = evidence.get("promotion_readiness", False)
-        dec_str = "promote_level49_candidate" if passed else "hold_release_candidate"
+        from sol_court_supervised_promotion import review_release_candidate_ranger_packet
+        dec = review_release_candidate_ranger_packet(packet)
         return PromotionGateResult(
-            decision=dec_str,
+            decision=dec.decision,
             gate_name="release_candidate_ranger_packet_gate",
-            passed=passed,
+            passed=(dec.decision in ["promote_level49_candidate", "accept_shadow_release_candidate", "authorize_sandbox_release_candidate_trial"]),
             evidence_hash="packet_evidence",
-            details={"justification": "Ranger observed complete release manifest and freeze checks." if passed else "Ranger observed missing evidence."}
+            details={"justification": dec.justification}
         )
 
     def review_production_gateway_report(self, report: Any) -> PromotionGateResult:
@@ -4426,17 +4427,16 @@ class PromotionCourt:
 
     def review_finalization_ranger_packet(self, packet: Any) -> PromotionGateResult:
         """
-        Reviews a FinalizationRanger SovereignPacket.
+        Reviews a FinalizationRanger SovereignPacket (Seam 50 fix).
         """
-        evidence = packet.evidence if hasattr(packet, "evidence") else (packet.get("evidence", {}) if isinstance(packet, dict) else {})
-        passed = evidence.get("promotion_readiness", False)
-        dec_str = "promote_level50_candidate" if passed else "hold_finalization"
+        from sol_court_supervised_promotion import review_finalization_ranger_packet
+        dec = review_finalization_ranger_packet(packet)
         return PromotionGateResult(
-            decision=dec_str,
+            decision=dec.decision,
             gate_name="finalization_ranger_packet_gate",
-            passed=passed,
+            passed=(dec.decision in ["promote_level50_candidate", "accept_shadow_finalization", "authorize_sandbox_finalization_trial"]),
             evidence_hash="packet_evidence",
-            details={"justification": "Ranger observed complete final system manifest and gateway denials." if passed else "Ranger observed missing evidence."}
+            details={"justification": dec.justification}
         )
 
 

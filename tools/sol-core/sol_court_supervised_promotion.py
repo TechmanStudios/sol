@@ -228,6 +228,20 @@ def review_promotion_docket(docket: Any, policy: CourtPromotionPolicy) -> CourtP
                     errors.append("Level 32 promotion requires valid carrier leases and snapshot present")
             else:
                 errors.append("Level 32 promotion requires carrier registry report")
+        elif getattr(docket, "level", 0) in (37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50):
+            lvl = getattr(docket, "level", 0)
+            if ranger_packet:
+                ev = extract(ranger_packet, "evidence", {}) or {}
+                pr_val = extract(ev, "promotion_readiness", False)
+                is_ready = (pr_val == "ready") if isinstance(pr_val, str) else bool(pr_val)
+                rec_val = extract(ranger_packet, "recommendation", "")
+                if not is_ready or rec_val in ("quarantine", "hold", "observe", "reject"):
+                    errors.append(f"Level {lvl} promotion readiness is false or held according to ranger packet")
+                if rec_val == "quarantine":
+                    checked["quarantine_clean"] = False
+                    errors.append(f"Level {lvl} ranger packet recommends quarantine")
+            else:
+                errors.append(f"Level {lvl} promotion requires ranger packet")
         elif getattr(docket, "level", 0) == 36:
             # Level 36 Sovereign Execution Runtime and Scheduled Level-Up Sequence checks
             run_rep = extract_evidence_payload("sovereign_runtime_report")
@@ -4237,14 +4251,16 @@ def review_burnin_sequence_report(report: Any) -> CourtPromotionDecision:
 
 def review_stability_ledger_report(report: Any) -> CourtPromotionDecision:
     """
-    Reviews a StabilityLedgerValidationReport or StabilityLedger summary.
+    Reviews a StabilityLedgerValidationReport or StabilityLedger summary (Seam 48 None-safe fix).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
             return obj.get(name, default)
         return getattr(obj, name, default)
 
-    valid = extract(report, "integrity_passed", True) or extract(report, "valid", True)
+    raw_int = extract(report, "integrity_passed")
+    raw_val = extract(report, "valid")
+    valid = bool(raw_int if raw_int is not None else (raw_val if raw_val is not None else True))
     justification = "Stability ledger hash-chain integrity verified." if valid else "Stability ledger chain contains missing/reordered entries."
     decision = "accept_shadow_burnin" if valid else "reject_burnin_candidate"
     return CourtPromotionDecision(
@@ -4378,14 +4394,25 @@ def review_burnin_runtime_ranger_packet(packet: Any) -> CourtPromotionDecision:
 
 def review_release_candidate_manifest(manifest: Any) -> CourtPromotionDecision:
     """
-    Reviews a ReleaseCandidateManifest or report.
+    Reviews a ReleaseCandidateManifest or report (Seam 49 fix: validates raw ReleaseCandidateManifest instances).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
             return obj.get(name, default)
         return getattr(obj, name, default)
 
-    valid = extract(manifest, "valid", True)
+    raw_valid = extract(manifest, "valid")
+    if raw_valid is not None:
+        valid = bool(raw_valid)
+    else:
+        from sol_release_candidate_manifest import (
+            ReleaseCandidateManifest,
+            validate_release_candidate_manifest,
+        )
+        if isinstance(manifest, ReleaseCandidateManifest):
+            valid = validate_release_candidate_manifest(manifest)
+        else:
+            valid = True
     justification = "Release candidate manifest passes all shadow checks." if valid else "Release candidate manifest contains validation failures."
     decision = "accept_shadow_release_candidate" if valid else "hold_release_candidate"
     return CourtPromotionDecision(
@@ -4414,14 +4441,22 @@ def review_governance_freeze_report(report: Any) -> CourtPromotionDecision:
 
 def review_api_stability_contract(contract: Any) -> CourtPromotionDecision:
     """
-    Reviews an APIStabilityContract.
+    Reviews an APIStabilityContract, APICompatibilityReport, or APIBreakageReport (Seam 49 fix).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
             return obj.get(name, default)
         return getattr(obj, name, default)
 
-    broken = extract(contract, "broken", False)
+    raw_broken = extract(contract, "broken")
+    raw_compat = extract(contract, "compatible")
+    if raw_broken is not None:
+        broken = bool(raw_broken)
+    elif raw_compat is not None:
+        broken = not bool(raw_compat)
+    else:
+        frozen_syms = extract(contract, "frozen_symbols")
+        broken = (isinstance(frozen_syms, dict) and len(frozen_syms) == 0)
     justification = "API stability contract verified; no breaking changes detected." if not broken else "API stability contract contains breaking API changes."
     decision = "accept_shadow_release_candidate" if not broken else "reject_release_candidate"
     return CourtPromotionDecision(
@@ -4487,20 +4522,78 @@ def review_release_docket(docket: Any) -> CourtPromotionDecision:
             justification=f"Release docket is missing critical evidence: {list(missing)}"
         )
         
+    approved_verdicts = {
+        "approve",
+        "approve_docket",
+        "accept_shadow_release_candidate",
+        "promote_level49_candidate",
+    }
     for item in evidence:
         if extract(item, "evidence_type") == "court_verdict":
-            verdict_val = extract(item, "payload", {}).get("verdict")
+            verdict_val = (extract(item, "payload", {}) or {}).get("verdict")
             if verdict_val == "reject":
                 return CourtPromotionDecision(
                     decision_id=f"DEC_RC_DCK_{int(time.time() * 1000)}",
                     decision="reject_release_candidate",
                     justification="Release docket has rejected court verdict."
                 )
+            if verdict_val not in approved_verdicts:
+                return CourtPromotionDecision(
+                    decision_id=f"DEC_RC_DCK_{int(time.time() * 1000)}",
+                    decision="hold_release_candidate",
+                    justification=f"Release docket court verdict is not approved: {verdict_val}"
+                )
 
     return CourtPromotionDecision(
         decision_id=f"DEC_RC_DCK_{int(time.time() * 1000)}",
         decision="promote_level49_candidate",
         justification="All required release evidence (tests, burn-in, rollbacks, API contract, and gates) are validated successfully in the docket."
+    )
+
+
+def review_release_candidate_ranger_packet(packet: Any) -> CourtPromotionDecision:
+    """
+    Reviews a ReleaseCandidateRanger SovereignPacket (Seam 49 fix).
+    """
+    def extract(obj, name, default=None):
+        if isinstance(obj, dict):
+            return obj.get(name, default)
+        return getattr(obj, name, default)
+
+    evidence = extract(packet, "evidence", {}) or {}
+    rec = extract(packet, "recommendation", "hold")
+    metadata = extract(packet, "metadata", {}) or {}
+    ready = bool(evidence.get("promotion_readiness", False))
+
+    if ready and rec == "promote":
+        return CourtPromotionDecision(
+            decision_id=f"DEC_RC_RNG_{int(time.time() * 1000)}",
+            decision="promote_level49_candidate",
+            justification="Ranger observed complete release manifest and freeze checks."
+        )
+    if rec == "quarantine" or evidence.get("unresolved_quarantine_count", 0) > 0:
+        return CourtPromotionDecision(
+            decision_id=f"DEC_RC_RNG_{int(time.time() * 1000)}",
+            decision="quarantine_release_candidate",
+            justification="Ranger observed unresolved quarantine on release candidate."
+        )
+    if rec == "reject" or evidence.get("court_review_status") in ("rejected", "reject"):
+        return CourtPromotionDecision(
+            decision_id=f"DEC_RC_RNG_{int(time.time() * 1000)}",
+            decision="reject_release_candidate",
+            justification="Ranger observed rejected release candidate."
+        )
+    token = metadata.get("court_token") or evidence.get("court_token")
+    if token and token != "INVALID_TOKEN":
+        return CourtPromotionDecision(
+            decision_id=f"DEC_RC_RNG_{int(time.time() * 1000)}",
+            decision="authorize_sandbox_release_candidate_trial",
+            justification="Authorized sandbox release candidate trial."
+        )
+    return CourtPromotionDecision(
+        decision_id=f"DEC_RC_RNG_{int(time.time() * 1000)}",
+        decision="hold_release_candidate",
+        justification="Ranger observed missing or held release candidate evidence."
     )
 
 
@@ -4531,14 +4624,25 @@ def review_production_gateway_report(report: Any) -> CourtPromotionDecision:
 
 def review_final_system_manifest(manifest: Any) -> CourtPromotionDecision:
     """
-    Reviews a FinalSystemManifest.
+    Reviews a FinalSystemManifest (Seam 50 fix: validates raw FinalSystemManifest instances).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
             return obj.get(name, default)
         return getattr(obj, name, default)
 
-    valid = extract(manifest, "valid", True)
+    raw_valid = extract(manifest, "valid")
+    if raw_valid is not None:
+        valid = bool(raw_valid)
+    else:
+        from sol_final_system_manifest import (
+            FinalSystemManifest,
+            validate_final_system_manifest,
+        )
+        if isinstance(manifest, FinalSystemManifest):
+            valid = validate_final_system_manifest(manifest)
+        else:
+            valid = True
     justification = "Final system manifest passes shadow checks." if valid else "Final system manifest invalid."
     decision = "accept_shadow_finalization" if valid else "hold_finalization"
     return CourtPromotionDecision(
@@ -4612,14 +4716,23 @@ def review_system_lockdown_report(report: Any) -> CourtPromotionDecision:
 
 def review_runtime_handoff_manifest(manifest: Any) -> CourtPromotionDecision:
     """
-    Reviews a RuntimeHandoffManifest.
+    Reviews a RuntimeHandoffManifest or RuntimeHandoffReport (Seam 50 fix).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
             return obj.get(name, default)
         return getattr(obj, name, default)
 
-    valid = extract(manifest, "valid", True) or extract(manifest, "checklist_passed", True)
+    from sol_runtime_handoff_manifest import (
+        RuntimeHandoffManifest,
+        validate_runtime_handoff_checklist,
+    )
+    if isinstance(manifest, RuntimeHandoffManifest):
+        valid = validate_runtime_handoff_checklist(manifest)
+    else:
+        raw_val = extract(manifest, "valid")
+        raw_chk = extract(manifest, "checklist_passed")
+        valid = bool(raw_val if raw_val is not None else (raw_chk if raw_chk is not None else True))
     justification = "Runtime handoff manifest checklist verified." if valid else "Handoff manifest checklist failed."
     decision = "accept_shadow_finalization" if valid else "hold_finalization"
     return CourtPromotionDecision(
@@ -4630,7 +4743,7 @@ def review_runtime_handoff_manifest(manifest: Any) -> CourtPromotionDecision:
 
 def review_finalization_docket(docket: Any) -> CourtPromotionDecision:
     """
-    Reviews a FinalizationDocket.
+    Reviews a FinalizationDocket (Seam 50 fix: requires explicit court approval).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
@@ -4653,20 +4766,78 @@ def review_finalization_docket(docket: Any) -> CourtPromotionDecision:
             justification=f"Finalization docket is missing critical evidence: {list(missing)}"
         )
         
+    approved_verdicts = {
+        "approve",
+        "approve_docket",
+        "accept_shadow_finalization",
+        "promote_level50_candidate",
+    }
     for item in evidence:
         if extract(item, "evidence_type") == "court_verdict":
-            verdict_val = extract(item, "payload", {}).get("verdict")
+            verdict_val = (extract(item, "payload", {}) or {}).get("verdict")
             if verdict_val == "reject":
                 return CourtPromotionDecision(
                     decision_id=f"DEC_FIN_DCK_{int(time.time() * 1000)}",
                     decision="reject_finalization",
                     justification="Finalization docket has rejected court verdict."
                 )
+            if verdict_val not in approved_verdicts:
+                return CourtPromotionDecision(
+                    decision_id=f"DEC_FIN_DCK_{int(time.time() * 1000)}",
+                    decision="hold_finalization",
+                    justification=f"Finalization docket court verdict is not approved: {verdict_val}"
+                )
 
     return CourtPromotionDecision(
         decision_id=f"DEC_FIN_DCK_{int(time.time() * 1000)}",
         decision="promote_level50_candidate",
         justification="All 10 required finalization evidence items are validated successfully in the docket."
+    )
+
+
+def review_finalization_ranger_packet(packet: Any) -> CourtPromotionDecision:
+    """
+    Reviews a FinalizationRanger SovereignPacket (Seam 50 fix).
+    """
+    def extract(obj, name, default=None):
+        if isinstance(obj, dict):
+            return obj.get(name, default)
+        return getattr(obj, name, default)
+
+    evidence = extract(packet, "evidence", {}) or {}
+    rec = extract(packet, "recommendation", "hold")
+    metadata = extract(packet, "metadata", {}) or {}
+    ready = bool(evidence.get("promotion_readiness", False))
+
+    if ready and rec == "promote":
+        return CourtPromotionDecision(
+            decision_id=f"DEC_FIN_RNG_{int(time.time() * 1000)}",
+            decision="promote_level50_candidate",
+            justification="Ranger observed complete final system manifest and gateway denials."
+        )
+    if rec == "quarantine" or evidence.get("unresolved_quarantine_count", 0) > 0:
+        return CourtPromotionDecision(
+            decision_id=f"DEC_FIN_RNG_{int(time.time() * 1000)}",
+            decision="quarantine_finalization",
+            justification="Ranger observed unresolved quarantine on finalization."
+        )
+    if rec == "reject" or evidence.get("court_review_status") in ("rejected", "reject"):
+        return CourtPromotionDecision(
+            decision_id=f"DEC_FIN_RNG_{int(time.time() * 1000)}",
+            decision="reject_finalization",
+            justification="Ranger observed rejected finalization candidate."
+        )
+    token = metadata.get("court_token") or evidence.get("court_token")
+    if token and token != "INVALID_TOKEN":
+        return CourtPromotionDecision(
+            decision_id=f"DEC_FIN_RNG_{int(time.time() * 1000)}",
+            decision="authorize_sandbox_finalization_trial",
+            justification="Authorized sandbox finalization trial."
+        )
+    return CourtPromotionDecision(
+        decision_id=f"DEC_FIN_RNG_{int(time.time() * 1000)}",
+        decision="hold_finalization",
+        justification="Ranger observed missing or held finalization evidence."
     )
 
 

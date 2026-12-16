@@ -226,3 +226,95 @@ def validate_waveguide_cost_model_report(report: Dict[str, Any]) -> bool:
         raise ValueError(f"Cost model report is not JSON serializable: {e}")
         
     return True
+
+
+def build_pcc_waveguide_candidate_form(
+    form_id: str,
+    profile_id: str,
+    simulated_cycles: int,
+    wavefront_count: int,
+    barrier_count: int,
+    certificates: Optional[List[Any]] = None,
+    recognized_kernels: int = 0,
+    compacted_windows: int = 0,
+    trace_metadata_weight: int = 2,
+    required_features: Optional[List[str]] = None,
+    safety_penalty_amount: int = 500000,
+) -> Dict[str, Any]:
+    """
+    Constructs a deterministic cost-model candidate form backed by Lean 4
+    `ProofCarryingPassCertificate`s. Any optimized form (`form_id != "raw_strict"`)
+    whose certificate list is empty or fails `validate_proof_carrying_pass_certificate`
+    is marked `safe=False`, `semantic_equivalence=False`, and incurs `safety_penalty`!
+    """
+    from sol_waveguide_compiler_pass_admission import validate_proof_carrying_pass_certificate
+
+    certs = list(certificates or [])
+    is_raw = form_id == "raw_strict"
+    all_certs_valid = True
+    skip_reasons: List[str] = []
+
+    if not is_raw:
+        if not certs:
+            all_certs_valid = False
+            skip_reasons.append("Missing Lean 4 ProofCarryingPassCertificate")
+        else:
+            for cert in certs:
+                c_ok, c_reasons = validate_proof_carrying_pass_certificate(cert)
+                if not c_ok:
+                    all_certs_valid = False
+                    skip_reasons.append(f"Invalid PCC certificate: {c_reasons}")
+
+    safe = True if is_raw else all_certs_valid
+    sem_eq = True if is_raw else all_certs_valid
+    safety_pen = 0 if safe else safety_penalty_amount
+    unsupported_pen = 0 if safe else safety_penalty_amount
+
+    report = {
+        "form_id": form_id,
+        "profile_id": profile_id,
+        "required_features": list(required_features or [profile_id]),
+        "safe": safe,
+        "semantic_equivalence": sem_eq,
+        "trace_replay_required": True,
+        "selected": False,
+        "skip_reasons": skip_reasons,
+        "pcc_certificate_count": len(certs),
+        "pcc_certificates_valid": all_certs_valid if not is_raw else True,
+        "cost": {
+            "simulated_cycles": max(1, int(simulated_cycles)),
+            "wavefront_count": max(0, int(wavefront_count)),
+            "barrier_count": max(0, int(barrier_count)),
+            "compacted_windows": max(0, int(compacted_windows)),
+            "scheduled_batches": max(0, int(wavefront_count)),
+            "recognized_kernels": max(0, int(recognized_kernels)),
+            "trace_steps": max(1, int(simulated_cycles)),
+            "trace_metadata_weight": max(1, int(trace_metadata_weight)),
+            "safety_penalty": safety_pen,
+            "skip_penalty": 0,
+            "unsupported_penalty": unsupported_pen,
+            "semantic_equivalence_required": True,
+            "trace_replay_required": True,
+        },
+    }
+    validate_waveguide_cost_model_report(report)
+    return report
+
+
+def select_pcc_waveguide_execution_form(
+    program: Any,
+    candidates: List[Dict[str, Any]],
+    policy_name: str = "LOWEST_SIMULATED_CYCLES",
+) -> Dict[str, Any]:
+    """
+    Selects the optimal Proof-Carrying waveguide execution form using the canonical
+    deterministic autotuning policies in `sol_waveguide_autotuning_policy.py`.
+    """
+    from sol_waveguide_autotuning_policy import (
+        select_waveguide_execution_form,
+        validate_waveguide_policy_decision,
+    )
+
+    decision = select_waveguide_execution_form(program, candidates, policy_name)
+    validate_waveguide_policy_decision(decision, candidates, policy_name)
+    return decision

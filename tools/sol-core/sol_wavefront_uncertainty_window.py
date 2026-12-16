@@ -113,11 +113,32 @@ def validate_uncertainty_within_bounds(
     policy: Any
 ) -> bool:
     """
-    Validates whether measured uncertainty fits within the maximum bounds.
-    If the bounds themselves are marked unbounded, it returns False.
+    Validates whether measured uncertainty fits within the maximum bounds AND
+    whether the observed (phase, amplitude, frequency) coordinates lie inside
+    well-formed deterministic [min, max] uncertainty window intervals (Seam 46).
     """
+    if report is None or report.bound is None:
+        return False
     if not report.bound.is_bounded:
         return False
+
+    win = getattr(report, "window", None)
+    obs = getattr(report, "observation", None)
+    if win is not None:
+        if (
+            win.phase_min > win.phase_max
+            or win.amplitude_min > win.amplitude_max
+            or win.frequency_min > win.frequency_max
+        ):
+            return False
+        if obs is not None:
+            eps = 1e-9
+            if not (win.phase_min - eps <= obs.phase_observed <= win.phase_max + eps):
+                return False
+            if not (win.amplitude_min - eps <= obs.amplitude_observed <= win.amplitude_max + eps):
+                return False
+            if not (win.frequency_min - eps <= obs.frequency_observed <= win.frequency_max + eps):
+                return False
 
     # Check phase error vs bound
     if report.phase_error > report.bound.max_phase_uncertainty:
@@ -129,7 +150,7 @@ def validate_uncertainty_within_bounds(
     if report.frequency_error > report.bound.max_frequency_uncertainty:
         return False
 
-    return report.is_valid
+    return bool(report.is_valid)
 
 
 def classify_wavefront_uncertainty_state(

@@ -173,14 +173,14 @@ class TestLLMIntegration(unittest.TestCase):
         # Temporarily mock MODELS and PROVIDERS in config to have a test configuration
         test_models = {
             "test_gemini": {
-                "id": "gemini-3.5-flash",
-                "name": "Gemini 3.5 Flash",
+                "id": "gemini-4-carbon",
+                "name": "Gemini 4 Carbon",
                 "role": "primary",
                 "provider": "google",
                 "context_window": 1048576,
-                "cost_per_1k_input": 0.000075,
-                "cost_per_1k_output": 0.0003,
-                "is_reasoning": False
+                "cost_per_1k_input": 0.00125,
+                "cost_per_1k_output": 0.005,
+                "is_reasoning": True
             }
         }
         test_providers = {

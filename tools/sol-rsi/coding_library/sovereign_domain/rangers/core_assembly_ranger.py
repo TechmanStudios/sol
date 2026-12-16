@@ -143,8 +143,23 @@ class CoreAssemblyRanger(LuminaRoamingAgent):
             self.travel(ledger_report)
             passed_gates = passed_gates and extract(ledger_report, "passed_validation", True)
 
-        # Invariants Check status
-        promotion_ready = passed_gates and oracle_match and (core_cnt in (2, 4, 8)) and rollback_readiness
+        # Invariants & metric budget check (Seam 45 fix: align with review_core_assembly_ranger_packet <= 0.10 bounds)
+        metrics_within_budget = (
+            quarantine_recommendation == "none"
+            and stage_latency <= 0.1
+            and backpressure <= 0.1
+            and cross_core_stalls <= 0.1
+            and cadence_skew <= 0.1
+            and wavefront_timing_drift <= 0.1
+            and carrier_timing_drift <= 0.1
+        )
+        promotion_ready = (
+            passed_gates
+            and oracle_match
+            and (core_cnt in (2, 4, 8))
+            and rollback_readiness
+            and metrics_within_budget
+        )
 
         evidence = {
             "assembly_id": assembly_id,

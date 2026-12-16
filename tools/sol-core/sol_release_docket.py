@@ -84,11 +84,17 @@ def validate_release_docket(docket: ReleaseDocket) -> bool:
         if req not in evidence_types:
             return False
             
-    # Explicitly verify the court verdict isn't missing or rejected
+    # Explicitly verify the court verdict is an explicit approval (Seam 49 fix: hold/needs_more_evidence/reject all return False)
+    approved_verdicts = {
+        "approve",
+        "approve_docket",
+        "accept_shadow_release_candidate",
+        "promote_level49_candidate",
+    }
     for item in docket.evidence:
         if item.evidence_type == "court_verdict":
-            verdict_val = item.payload.get("verdict")
-            if verdict_val == "reject" or not verdict_val:
+            verdict_val = (item.payload or {}).get("verdict")
+            if verdict_val not in approved_verdicts:
                 return False
                 
     return True

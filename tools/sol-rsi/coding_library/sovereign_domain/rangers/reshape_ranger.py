@@ -31,7 +31,8 @@ class ReshapeRanger(LuminaRoamingAgent):
         relocation_report: Any = None,
         registry_report: Any = None,
         topology_report: Any = None,
-        mission_id: str = "MOCK_RESHAPE_MISSION"
+        mission_id: str = "MOCK_RESHAPE_MISSION",
+        court_reviewed: bool = False,
     ) -> SovereignPacket:
         """
         Inspects manifold reshape, PDM carrier relocation, and registry reports,
@@ -91,7 +92,7 @@ class ReshapeRanger(LuminaRoamingAgent):
             "oracle_match_if_available": True,
             "rollback_snapshot_references_present_for_live_trial": True,
             "ranger_evidence_complete": True,
-            "court_review_complete": False,
+            "court_review_complete": bool(court_reviewed),
             "no_default_stepper_replacement": True,
             "no_production_reshape_or_carrier_mutation": True
         }

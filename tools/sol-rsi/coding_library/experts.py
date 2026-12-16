@@ -6,7 +6,7 @@ Lumina Coding Library Expert Team
 =================================
 A team of specialized agents operating from the coding library to assist other agents
 with physical substrate dynamics, compiler rules, and logic circuit composition.
-Runs on Google Gemini 3.5 Flash without using iterative RSI simulation loops.
+Runs on Google Gemini 4 (Carbon / Neon) without using iterative RSI simulation loops.
 """
 
 import os
@@ -68,17 +68,13 @@ Be extremely precise, analytical, and helpful. Reconstruct code snippets where r
 ### User Question:
 {question}
 """
-        messages = [
-            {"role": "system", "content": self.system_prompt},
-            {"role": "user", "content": prompt}
-        ]
-
-        # Use primary slot (Gemini 3.5 Flash)
-        res = self.llm._call_model(
-            messages=messages,
-            model_key="primary",
-            max_tokens=4096,
-            temperature=0.3
+        # Route through SolLLM.complete (Gemini 4 Carbon primary -> Neon fallback + ledger tracking)
+        res = self.llm.complete(
+            prompt=prompt,
+            system=self.system_prompt,
+            task="interpretation",
+            temperature=0.3,
+            max_tokens=8192,
         )
         if res.success:
             return res.content

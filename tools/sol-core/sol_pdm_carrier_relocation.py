@@ -145,10 +145,18 @@ def validate_carrier_relocation_plan(plan: PDMCarrierRelocationPlan) -> bool:
     if len(plan.steps) > max_moves:
         raise ValueError(f"Carrier moves count {len(plan.steps)} exceeds policy limit of {max_moves}.")
         
-    # Check lane isolation: ensure target lanes don't clash or breach isolation rules
-    target_lanes = set()
-    for step in plan.steps:
-        target_lanes.add(step.target_lane_id)
+    # Check lane isolation: reject co-channel collisions where two distinct carriers
+    # occupy the same (period, quadrature, lane_id) superposition slot (Seam 32).
+    cochannel_owners: Dict[Tuple[float, str, int], PDMCarrierId] = {}
+    for b in intent.target_bindings:
+        slot_key = (float(b.carrier_id.period), str(b.quadrature), int(b.lane_id))
+        prev_owner = cochannel_owners.get(slot_key)
+        if prev_owner is not None and prev_owner != b.carrier_id:
+            raise ValueError(
+                f"Lane isolation breach: co-channel carrier collision between {prev_owner} and "
+                f"{b.carrier_id} on target lane {b.lane_id} ({b.carrier_id.period}, {b.quadrature})."
+            )
+        cochannel_owners[slot_key] = b.carrier_id
         
     # Check quadrature pairing: sin and cos of same carrier must move to the same target lane
     carrier_to_lanes = {}
@@ -402,3 +410,23 @@ def validate_candidate_tables_not_active_over_burnin(reports: List[Any]) -> bool
 
 
 
+
+
+def verify_carrier_relocation_bijection_and_isolation(plan: PDMCarrierRelocationPlan) -> bool:
+    """
+    Certifies that a PDMCarrierRelocationPlan preserves exact `(carrier_id, quadrature)`
+    multiset bijection, quadrature lane pairing (`sin_lane == cos_lane`), move budget,
+    and zero co-channel `(period, quadrature, lane_id)` collision across distinct carriers.
+    """
+    if plan is None or plan.intent is None:
+        return False
+    src = plan.intent.source_bindings
+    tgt = plan.intent.target_bindings
+    if not src or len(src) != len(tgt):
+        return False
+    if {(b.carrier_id, b.quadrature) for b in src} != {(b.carrier_id, b.quadrature) for b in tgt}:
+        return False
+    try:
+        return validate_carrier_relocation_plan(plan)
+    except ValueError:
+        return False

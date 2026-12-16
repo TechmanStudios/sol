@@ -1,0 +1,28 @@
+# Stage 4.5: Phase 3 Lean 4 Statement Faithfulness & Non-Triviality Audit
+
+**Lean Module:** [AMB/Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean) (`Lean v4.36.0`, `Lake 5.0.0`)  
+**Unified Build Verification:** `lake build` (`12/12` jobs succeeded, `0` warnings, `0` errors)  
+**Axiom Audit:** `lake env lean AMB/AxiomAudit.lean` (`0` occurrences of `sorryAx`, `0` custom `axiom` declarations)
+
+---
+
+## 1. Line-by-Line Semantic Mapping Table (Phase 3 Prose $\longleftrightarrow$ `AMB/Genesis.lean`)
+
+| Phase 3 Monograph Construct / Theorem | `Genesis.lean` Lines | Exact Lean 4 Identifier & Signature Summary | Non-Triviality & Anti-Vacuity Guarantee | Kernel `#print axioms` Footprint |
+| :--- | :--- | :--- | :--- | :--- |
+| **Definition 2 (Transfer Bridge):** Faithful Embedding–Retraction Pair & Injectivity | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L30-L43) | `structure FaithfulRetraction (Base Ext : Type)`, `FaithfulRetraction.embed_injective` | Proves $r \circ \iota = \text{id}_A \implies (\iota(x) = \iota(y) \to x = y)$, ruling out Pathology 1 ideal collapse ($I \cap A \neq \{0\}$). | **`[]` (Zero axioms)** |
+| **Definition 2 (Genesis Capsule):** Certified Ontological Extension | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L48-L53) | `structure GenesisCapsule (Base Ext Input Obs : Type)` | Mandates constructive `witnessInhabit : Ext` (Pathology 4 guard), `FaithfulRetraction`, `defBits > 0`, and `EndSound`. | Core structure |
+| **Theorem 5(a):** Conservative Ideal-Element Fast-Forward Transfer (Hilbert Elimination) | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L74-L85) | `theorem5_conservative_ideal_transfer` | Quantifies over arbitrary carriers `Base Ext`, dynamics `M`, `M_hat`, horizon `n : Nat`, and fast-forward `fastHat`, proving `retract (fastHat n (embed x)) = iterStep M n x`. | **`[]` (Zero axioms!)** |
+| **Theorem 5(b):** Conservative Ideal-Element Barrier Transfer (Channel II) | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L99-L115) | `theorem5_ideal_barrier_transfer` | Proves `J_hat (embed x₀) ≠ J_hat (embed x_target) → ∀ n : Nat, iterStep M n x₀ ≠ x_target` across arbitrary infinite trajectories. | **`[]` (Zero axioms!)** |
+| **$\mathcal{G}_{\text{quot}}$ Bridge Theorem:** Quotient Congruence Lift Soundness | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L121-L138) | `quotient_congruence_iter_sound` | Proves 1-step congruence + readout invariance lifts to `∀ n : Nat, obs (iterStep M n x) = obs (iterStep M n y)`, sealing Pathology 2 leaks. | **`[]` (Zero axioms!)** |
+| **Concrete $\mathbb{Z}[i]$ Genesis Witness (Ring & $O(\log n)$ Binary Power):** `GaussianExt` | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L145-L253) | `GaussianExt`, `mul_assoc`, `pow_add`, `pow_sq`, `fastPow`, `fastPow_eq_pow` | Proves genuine binary exponentiation (`n / 2`, `n % 2` with well-founded termination) equals sequential ring power `pow z n` for all `z` and `n : Nat`. | `[propext, Classical.choice, Quot.sound]` |
+| **Concrete $\mathbb{Z}[i]$ Fast-Forward Transfer Theorem:** Coupled 2D Recurrence | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L257-L309) | `coupledRotStep`, `gaussianTransfer`, `coupledRot_semiconj`, `gaussian_genesis_fast_forward_sound`, `gaussian_genesis_fastpow_eval_check` | Instantiates Theorem 5(a) on `(a*x - b*y, b*x + a*y)`, proving `O(log n)` `fastPow` in `GaussianExt` retracted to `Int × Int` equals `iterStep (coupledRotStep a b) n p` for all `a b : Int`, `n : Nat`, `p : Int × Int`. | `[propext, Classical.choice, Quot.sound]` |
+| **Definition 3 & Theorem 6:** Genesis Utility $\mathcal{V}$ & Escape from Saturation | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L319-L361) | `genesisUtility`, `theorem6_saturation_escape_via_genesis` | Proves $\Xi_t > \Xi_{\text{crit}}$ fires prior to genesis, admitted capsule ($\mathcal{V} \ge \tau_{\text{genesis}} > 0$) breaks the frozen utility ceiling ($\mathcal{U}_{\text{joint}} > \tau_{\text{genesis}} > 0$), and $\Xi_{t+1} \le \Xi_{\text{crit}}$ collapses post-genesis. | `[propext, Quot.sound]` |
+| **Theorem 7 (Parts 1 & 2):** Anti-Bloat & Single-Use Macro-Degeneracy Rejection | [Genesis.lean](file:///g:/docs/TechmanStudios/sol/amb_validation/lean/AMB/Genesis.lean#L369-L418) | `theorem7_unused_concept_rejected`, `theorem7_single_use_macro_rejected` | Proves strictly negative Genesis Utility ($\mathcal{V} \le -\kappa \cdot \text{defBits} < 0$) for both unused concepts and single-use syntactic macros (`exprBits - (exprBits + callSiteBits) < 0`). | `[propext, Classical.choice, Quot.sound]` |
+
+---
+
+## 2. Anti-Trivialization Verification Notes
+
+1. **No Toy Sequential Power Shortcut in `GaussianExt`:** Instead of proving transfer only for $O(n)$ sequential `pow` (which would provide zero algorithmic speedup over $O(n)$ `iterStep`!), `AMB.GaussianExt.fastPow` implements genuine $O(\log_2 n)$ recursive binary squaring (`fastPow (mul z z) (n / 2)`), proves termination via `Nat.div_lt_self`, proves `fastPow_eq_pow` by strong induction on `Nat`, and chains into `theorem5_conservative_ideal_transfer`.
+2. **Pure Constructive Core (`[]` Axiom Footprint):** All three structural soundness transfer theorems—`theorem5_conservative_ideal_transfer`, `theorem5_ideal_barrier_transfer`, and `quotient_congruence_iter_sound`—are purely constructive dependent-type proofs depending on **zero axioms** (`does not depend on any axioms`).

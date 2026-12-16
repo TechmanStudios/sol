@@ -169,17 +169,18 @@ def no_active_transaction_references(candidate: str) -> bool:
 
 def build_gc_collection_plan(
     snapshot: GCSnapshot,
-    policy: ManifoldGCPolicy
+    policy: ManifoldGCPolicy,
+    roots: Optional[List[ReachabilityRoot]] = None
 ) -> GCCollectionPlan:
     """
     Constructs a garbage collection plan, filtering candidates through safety rules.
     """
-    # 1. Reachability check from default root (e.g. "shard_0" or first active node)
-    roots = []
-    if snapshot.nodes:
-        roots.append(ReachabilityRoot(snapshot.nodes[0]["id"]))
+    # 1. Reachability check from explicit roots or default root (first active node)
+    active_roots = list(roots) if roots is not None else []
+    if not active_roots and snapshot.nodes:
+        active_roots.append(ReachabilityRoot(snapshot.nodes[0]["id"]))
         
-    reach_rep = mark_reachable_nodes(snapshot, roots)
+    reach_rep = mark_reachable_nodes(snapshot, active_roots)
     orphans = identify_orphan_nodes(snapshot, reach_rep)
     stale_edges = identify_stale_edges(snapshot, policy)
     

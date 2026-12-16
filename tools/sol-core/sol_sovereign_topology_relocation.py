@@ -101,8 +101,12 @@ def validate_topology_relocation_intent(intent: SovereignTopologyRelocationInten
     """
     if not intent.source or not intent.source.topology_hash:
         raise ValueError("Invalid source topology: missing topology hash.")
+    if not getattr(intent.source, "participants", None):
+        raise ValueError("Invalid source topology: at least one participant is required.")
     if not intent.target or not intent.target.topology_hash:
         raise ValueError("Invalid target topology: missing topology hash.")
+    if not getattr(intent.target, "participants", None):
+        raise ValueError("Invalid target topology: at least one participant is required.")
     
     # Ensure hashes look like valid hex strings or non-empty strings of appropriate length
     if len(intent.source.topology_hash) < 4:

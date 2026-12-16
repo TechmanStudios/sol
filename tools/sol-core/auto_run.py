@@ -25,6 +25,7 @@ import argparse
 import csv
 import itertools
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -89,13 +90,75 @@ def _create_engine(params: dict, protocol: dict) -> SOLEngine:
     return SOLEngine.from_default_graph(**kwargs)
 
 
-def _run_single(engine: SOLEngine, protocol: dict, rep: int) -> list[dict]:
-    """Run a single rep of a condition. Returns per-step metric rows."""
+def _resolve_amb_runner(
+    enable_amb: bool | None,
+    amb_runner: Any = None,
+    amb_ledger_path: Path | None = None,
+) -> Any:
+    """
+    Resolves (or cold-boot hydrates) an `AMBContinuousPhysicsRunner` from the persistent
+    Lean 4.36.0 theorem ledger when AMB acceleration is enabled (default: True).
+    """
+    if amb_runner is not None:
+        return amb_runner
+    raw_env = os.environ.get("SOL_ENABLE_AMB", "").strip().lower()
+    if enable_amb is not None:
+        active = bool(enable_amb)
+    elif raw_env in {"0", "false", "no", "off"}:
+        active = False
+    else:
+        active = True
+    if not active:
+        return None
+    try:
+        sol_amb_pkg = _HERE.parent / "sol-amb"
+        if str(sol_amb_pkg) not in sys.path:
+            sys.path.insert(0, str(sol_amb_pkg))
+        from sol_amb.continuous_inventor import AMBContinuousPhysicsRunner
+
+        runner, _ = AMBContinuousPhysicsRunner.from_persistent_store(
+            ledger_path=amb_ledger_path,
+            verify_with_lean_kernel=True,
+        )
+        if runner.registry.admitted_passes:
+            return runner
+    except Exception:
+        pass
+    return None
+
+
+def _run_single(
+    engine: SOLEngine,
+    protocol: dict,
+    rep: int,
+    params: dict | None = None,
+    amb_runner: Any = None,
+) -> tuple[list[dict], dict]:
+    """Run a single rep of a condition. Returns `(per-step metric rows, amb_rep_meta)`."""
     injections = protocol.get("injections", [{"label": "grail", "amount": 50}])
     steps = protocol.get("steps", 100)
     every = protocol.get("metrics_every", 1)
     deferred = [inj for inj in injections if inj.get("at_step", 0) > 0]
     immediate = [inj for inj in injections if inj.get("at_step", 0) == 0]
+    eff_params = params or protocol.get("invariants", {})
+    dt = float(eff_params.get("dt", engine.dt))
+    c_press = float(eff_params.get("c_press", engine.c_press))
+    damping = float(eff_params.get("damping", engine.damping))
+    amb_query = protocol.get("amb_query")
+
+    if amb_runner is not None:
+        return amb_runner.run_sweep_rep(
+            engine,
+            steps=steps,
+            metrics_every=every,
+            dt=dt,
+            c_press=c_press,
+            damping=damping,
+            rep=rep,
+            immediate_injections=immediate,
+            deferred_injections=deferred,
+            amb_query=amb_query,
+        )
 
     # Immediate injections
     for inj in immediate:
@@ -117,10 +180,39 @@ def _run_single(engine: SOLEngine, protocol: dict, rep: int) -> list[dict]:
             m["rep"] = rep
             rows.append(m)
 
-    return rows
+    verdict_raw = None
+    if amb_query is not None:
+        qk = str(amb_query.get("query_kind", ""))
+        th = float(amb_query.get("threshold", 0.0))
+        if qk == "target_node_activation":
+            nd = engine._find_node(amb_query.get("target_node"))
+            verdict_raw = bool((float(nd["rho"]) if nd is not None else 0.0) >= th)
+        elif qk == "mass_retention_threshold":
+            final_m = rows[-1]["mass"] if rows else engine.compute_metrics()["mass"]
+            verdict_raw = bool(final_m >= th)
+        else:
+            verdict_raw = True
+        if rows:
+            rows[-1]["amb_passed"] = verdict_raw
+
+    return rows, {
+        "accelerated": False,
+        "action": "raw_simulate",
+        "pass_id": "raw_sol_engine",
+        "passed": verdict_raw,
+        "actual_engine_steps": steps,
+        "reason": f"Executed {steps} raw SOLEngine steps.",
+    }
 
 
-def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
+def execute_protocol(
+    protocol: dict,
+    out_dir: Path | None = None,
+    *,
+    enable_amb: bool | None = None,
+    amb_runner: Any = None,
+    amb_ledger_path: Path | None = None,
+) -> dict:
     """Execute a full protocol and return structured results.
     
     This is the main entry point for agent consumption.
@@ -142,6 +234,14 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
     all_rows_flat: list[dict] = []
     all_condition_descriptors: list[dict] = []
     total_steps = 0
+    actual_engine_steps = 0
+    fast_forwarded_reps = 0
+    pruned_reps = 0
+    resolved_runner = _resolve_amb_runner(
+        enable_amb=enable_amb,
+        amb_runner=amb_runner,
+        amb_ledger_path=amb_ledger_path,
+    )
 
     injected_total = sum(inj.get("amount", 0) for inj in protocol.get("injections", []))
 
@@ -149,6 +249,7 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
         label = cond["label"]
         params = cond["params"]
         cond_rows: list[dict] = []
+        last_rep_meta: dict[str, Any] = {}
 
         for rep_i in range(reps):
             if baseline_mode == "fresh" or rep_i == 0:
@@ -161,7 +262,14 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
             if rep_i == 0 and baseline_mode == "restore":
                 baseline_snap = snapshot_state(engine.physics)
 
-            rep_rows = _run_single(engine, protocol, rep_i)
+            rep_rows, rep_meta = _run_single(
+                engine,
+                protocol,
+                rep_i,
+                params=params,
+                amb_runner=resolved_runner,
+            )
+            last_rep_meta = rep_meta
             # Tag each row with condition info
             for r in rep_rows:
                 r["condition"] = label
@@ -171,6 +279,11 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
 
             cond_rows.extend(rep_rows)
             total_steps += protocol.get("steps", 100)
+            actual_engine_steps += int(rep_meta.get("actual_engine_steps", protocol.get("steps", 100)))
+            if rep_meta.get("action") == "fast_forward":
+                fast_forwarded_reps += 1
+            elif rep_meta.get("action") == "barrier_prune":
+                pruned_reps += 1
 
         # Analyze this condition
         analysis = summarize_condition(cond_rows)
@@ -180,6 +293,7 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
             "final_metrics": final_metrics,
             "analysis": analysis,
             "trace": cond_rows,
+            "amb_meta": last_rep_meta,
         }
         all_rows_flat.extend(cond_rows)
         all_condition_descriptors.append(params)
@@ -192,10 +306,26 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
     )
 
     # Build results
+    active_pass_ids = (
+        list(resolved_runner.registry.admitted_pass_ids)
+        if resolved_runner is not None
+        else []
+    )
     summary = {
         "total_conditions": len(conditions),
         "total_reps": reps * len(conditions),
         "total_steps": total_steps,
+        "actual_engine_steps": actual_engine_steps,
+        "amb_steps_saved": max(0, total_steps - actual_engine_steps),
+        "amb_acceleration": {
+            "enabled": resolved_runner is not None,
+            "active_passes": active_pass_ids,
+            "logical_steps": total_steps,
+            "actual_engine_steps": actual_engine_steps,
+            "steps_saved": max(0, total_steps - actual_engine_steps),
+            "fast_forwarded_reps": fast_forwarded_reps,
+            "pruned_reps": pruned_reps,
+        },
         "runtime_sec": runtime,
     }
 
@@ -205,6 +335,11 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
             label: {
                 "final_metrics": data["final_metrics"],
                 "analysis": data["analysis"],
+                **(
+                    {"amb_verdict": data["amb_meta"]}
+                    if protocol.get("amb_query") is not None
+                    else {}
+                ),
             }
             for label, data in all_condition_results.items()
         },
@@ -260,6 +395,11 @@ def execute_protocol(protocol: dict, out_dir: Path | None = None) -> dict:
             label: {
                 "final_metrics": data["final_metrics"],
                 "analysis": data["analysis"],
+                **(
+                    {"amb_verdict": data["amb_meta"]}
+                    if protocol.get("amb_query") is not None
+                    else {}
+                ),
             }
             for label, data in all_condition_results.items()
         },
@@ -317,6 +457,10 @@ def main():
                         help="Print results as JSON to stdout")
     parser.add_argument("--quiet", action="store_true",
                         help="Suppress summary output")
+    parser.add_argument("--no-amb", action="store_true",
+                        help="Disable AMB Lean 4 continuous physics sweep acceleration")
+    parser.add_argument("--amb-ledger", type=str, default=None,
+                        help="Optional path to amb_promoted_theorems.json")
 
     args = parser.parse_args()
 
@@ -330,7 +474,12 @@ def main():
 
     out_dir = Path(args.out_dir) if args.out_dir else protocol_path.parent / f"{protocol.get('seriesName', 'results')}_output"
 
-    results = execute_protocol(protocol, out_dir)
+    results = execute_protocol(
+        protocol,
+        out_dir,
+        enable_amb=False if args.no_amb else True,
+        amb_ledger_path=Path(args.amb_ledger) if args.amb_ledger else None,
+    )
 
     if args.json:
         # Strip large trace data for JSON output

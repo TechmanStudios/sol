@@ -119,6 +119,9 @@ class StateRelocationRanger(LuminaRoamingAgent):
         if state_hash_report:
             snap_before = extract(state_hash_report, "snap_before")
             if snap_before is None:
+                comp_obj = extract(state_hash_report, "comparison")
+                snap_before = extract(comp_obj, "before") if comp_obj is not None else None
+            if snap_before is None:
                 gates["state_hash_snapshot_present"] = False
         else:
             gates["state_hash_snapshot_present"] = False
@@ -154,8 +157,13 @@ class StateRelocationRanger(LuminaRoamingAgent):
         gates["global_quorum_reached"] = True
         if consensus_report:
             dec = extract(consensus_report, "decision")
-            if dec and not extract(dec, "agreed", False):
-                gates["global_quorum_reached"] = False
+            if dec is not None:
+                dec_agreed = extract(dec, "agreed", None)
+                dec_status = extract(dec, "status", None)
+                if dec_agreed is not None and not dec_agreed:
+                    gates["global_quorum_reached"] = False
+                elif dec_status is not None and dec_status not in ("approved", "accepted", "committed"):
+                    gates["global_quorum_reached"] = False
         if relocation_plan:
             meta = extract(intent, "metadata", {}) or {}
             if meta.get("failed_consensus") or meta.get("global_quorum_failed"):
@@ -225,8 +233,11 @@ class StateRelocationRanger(LuminaRoamingAgent):
         if calibration_report:
             policy = extract(calibration_report, "policy")
             if policy:
-                max_mag = extract(policy, "max_adjustment_magnitude", 0.0)
-                if max_mag > 2.0 or max_mag <= 0.0:
+                max_mag = extract(policy, "max_adjustment_magnitude", None)
+                clamp_delta = extract(policy, "clamped_adjustment_delta", None)
+                if max_mag is not None and (max_mag > 2.0 or max_mag <= 0.0):
+                    gates["realtime_calibration_policy_bounded"] = False
+                elif clamp_delta is not None and (clamp_delta > 0.5 or clamp_delta <= 0.0):
                     gates["realtime_calibration_policy_bounded"] = False
 
         # 16. candidate_phase_table_separate
@@ -261,8 +272,14 @@ class StateRelocationRanger(LuminaRoamingAgent):
         gates["state_hash_agreement"] = True
         if state_hash_report:
             res = extract(state_hash_report, "result")
-            if res and not extract(res, "success", True):
+            if res is not None and not extract(res, "success", True):
                 gates["state_hash_agreement"] = False
+            elif res is None:
+                if not extract(state_hash_report, "success", True):
+                    gates["state_hash_agreement"] = False
+                comp_obj = extract(state_hash_report, "comparison")
+                if comp_obj is not None and not extract(comp_obj, "agreed", True):
+                    gates["state_hash_agreement"] = False
         if relocation_plan:
             meta = extract(intent, "metadata", {}) or {}
             if meta.get("state_hash_mismatch"):
@@ -397,6 +414,7 @@ class StateRelocationRanger(LuminaRoamingAgent):
             "partial_relocation_risk": partial_relocation_risk,
             "quarantine_recommendation": quarantine_recommendation,
             "promotion_readiness": promotion_readiness,
+            "gate_status": gates,
             
             # space variations
             "relocation id": relocation_id,

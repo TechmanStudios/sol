@@ -15,7 +15,8 @@
         "recency_half_life_days": 7.0,
         "stability_threshold": 2,
         "fade_miss_threshold": 3,
-        "max_dream_sessions_per_day": 3
+        "max_dream_sessions_per_day": 3,
+        "enable_amb": true
     },
     "meta_learning": {
         "ema_alpha": 0.30,

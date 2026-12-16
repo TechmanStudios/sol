@@ -133,7 +133,157 @@ def validate_promotion_docket(docket: PromotionDocket) -> bool:
     For Level 31, requires synthesis, SIMD integration, and layout optimization reports.
     For Level 32, requires reshape, carrier relocation, and registry reports.
     """
-    if getattr(docket, "level", 0) == 36:
+    if getattr(docket, "level", 0) == 50:
+        required_types = {
+            "ranger_packet",
+            "production_gateway_report",
+            "final_system_manifest",
+            "final_gate_registry_report",
+            "production_readiness_guard_report",
+            "system_lockdown_report",
+            "runtime_handoff_manifest",
+            "finalization_docket",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 49:
+        required_types = {
+            "ranger_packet",
+            "release_candidate_manifest",
+            "governance_freeze_report",
+            "api_stability_contract",
+            "release_readiness_report",
+            "release_package_report",
+            "release_docket",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 48:
+        required_types = {
+            "ranger_packet",
+            "burnin_runtime_report",
+            "burnin_sequence_report",
+            "stability_ledger_report",
+            "burnin_regression_report",
+            "burnin_rollback_report",
+            "burnin_promotion_readiness_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 47:
+        required_types = {
+            "ranger_packet",
+            "pipeline_wavefront_fault_matrix_report",
+            "quantum_calibration_fault_report",
+            "pipeline_balance_fault_report",
+            "uncertainty_fault_audit_report",
+            "pipeline_wavefront_rollback_proof_report",
+            "pipeline_wavefront_safety_oracle_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 46:
+        required_types = {
+            "ranger_packet",
+            "geodesic_pipeline_balance_report",
+            "quantum_wavefront_calibration_report",
+            "wavefront_uncertainty_report",
+            "pipeline_balance_oracle_report",
+            "quantum_wavefront_protocol_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 45:
+        required_types = {
+            "ranger_packet",
+            "sovereign_core_assembly_report",
+            "pipeline_calibration_report",
+            "pipeline_assembly_report",
+            "core_cadence_calibration_report",
+            "core_waveguide_binding_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 44:
+        required_types = {
+            "ranger_packet",
+            "resonant_feedback_report",
+            "autonomous_cadence_sync_report",
+            "resonant_cadence_control_report",
+            "cadence_autonomy_guard_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 43:
+        required_types = {
+            "ranger_packet",
+            "topology_relocation_report",
+            "multimanifold_reshape_report",
+            "topology_shape_guard_report",
+            "topology_migration_protocol_report",
+            "topology_relocation_manifest",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 42:
+        required_types = {
+            "ranger_packet",
+            "route_rebalance_fault_matrix_report",
+            "optimization_regression_report",
+            "route_cost_regression_report",
+            "waveguide_fault_audit_report",
+            "route_rebalance_rollback_proof_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 41:
+        required_types = {
+            "ranger_packet",
+            "transactional_route_optimization_report",
+            "waveguide_rebalance_report",
+            "route_rebalance_protocol_report",
+            "waveguide_rebalance_oracle_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 40:
+        required_types = {
+            "ranger_packet",
+            "relocation_fault_matrix_report",
+            "calibration_fault_matrix_report",
+            "rollback_proof_report",
+            "safety_oracle_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 39:
+        required_types = {
+            "ranger_packet",
+            "state_relocation_report",
+            "realtime_calibration_report",
+            "relocation_protocol_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 38:
+        required_types = {
+            "ranger_packet",
+            "entangled_wavefront_consensus_report",
+            "multimanifold_atomic_commit_report",
+            "entangled_atomic_epoch_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 37:
+        required_types = {
+            "ranger_packet",
+            "hierarchical_waveguide_report",
+            "interlane_prefix_carry_report",
+            "waveguide_arithmetic_report",
+            "rollback_snapshot",
+            "test_summary",
+        }
+    elif getattr(docket, "level", 0) == 36:
         required_types = {
             "ranger_packet",
             "sovereign_runtime_report",
@@ -215,8 +365,15 @@ def build_promotion_manifest(docket: PromotionDocket, verdict: PromotionVerdict)
     """
     if not validate_promotion_docket(docket):
         raise ValueError("Cannot build manifest: Promotion docket is incomplete.")
-    if verdict.decision not in ["promote_level28_candidate", "promote_level29_candidate", "promote_level30_candidate", "promote_level31_candidate", "promote_level32_candidate", "promote_level33_candidate", "promote_level34_candidate", "promote_level35_candidate", "promote_level36_candidate"]:
+    allowed_verdicts = {f"promote_level{lvl}_candidate" for lvl in range(28, 51)}
+    if verdict.decision not in allowed_verdicts:
         raise ValueError(f"Cannot build manifest: Invalid verdict decision for promotion: {verdict.decision}")
+    expected = f"promote_level{docket.level}_candidate"
+    legacy_l29 = (docket.level == 29 and verdict.decision == "promote_level28_candidate")
+    if verdict.decision != expected and not legacy_l29:
+        raise ValueError(
+            f"Cannot build manifest: Verdict {verdict.decision} does not match docket level {docket.level}."
+        )
 
     manifest_id = f"MANIFEST_{docket.docket_id}_{int(time.time())}"
     return PromotionManifest(
@@ -229,3 +386,18 @@ def build_promotion_manifest(docket: PromotionDocket, verdict: PromotionVerdict)
         metadata=dict(docket.metadata)
     )
 
+
+
+def verify_promotion_manifest_level_consistency(manifest: PromotionManifest) -> bool:
+    """
+    Verifies strict level-alignment between a PromotionManifest's target level
+    and its embedded PromotionVerdict decision (`promote_level{N}_candidate`),
+    blocking cross-level manifest forgery across Levels 28-50 (Seam 29).
+    """
+    if manifest is None or getattr(manifest, "verdict", None) is None:
+        return False
+    level = getattr(manifest, "level", 0)
+    if not isinstance(level, int) or level < 28 or level > 50:
+        return False
+    expected = f"promote_level{level}_candidate"
+    return getattr(manifest.verdict, "decision", "") == expected

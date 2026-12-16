@@ -128,6 +128,32 @@ def topological_sort_levelup_steps(sequence: Dict[str, Any]) -> List[LevelUpStep
     return [level_to_step[lvl] for lvl in sorted_levels]
 
 
+def verify_topological_order_soundness(
+    sequence: Dict[str, Any],
+    ordered_steps: List[LevelUpStep],
+) -> bool:
+    """
+    Certifies that `ordered_steps` is a complete bijection over `sequence["steps"]`
+    and satisfies `pos[dep.prerequisite_level] < pos[dep.dependent_level]` for every dependency.
+    """
+    steps = sequence.get("steps", []) or []
+    if len(ordered_steps) != len(steps):
+        return False
+    expected_levels = [s.level for s in steps]
+    ordered_levels = [s.level for s in ordered_steps]
+    if len(set(ordered_levels)) != len(ordered_levels):
+        return False
+    if set(ordered_levels) != set(expected_levels):
+        return False
+    pos = {lvl: idx for idx, lvl in enumerate(ordered_levels)}
+    for dep in sequence.get("dependencies", []) or []:
+        p_pos = pos.get(dep.prerequisite_level)
+        d_pos = pos.get(dep.dependent_level)
+        if p_pos is None or d_pos is None or not (p_pos < d_pos):
+            return False
+    return True
+
+
 def execute_shadow_levelup_sequence(sequence: Dict[str, Any], runtime: Any) -> LevelUpExecutionTrace:
     """
     Simulates execution of a topologically sorted level-up sequence.

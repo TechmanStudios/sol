@@ -68,60 +68,88 @@ class PipelineWavefrontRanger(LuminaRoamingAgent):
         passed_gates = True
 
         # Process Geodesic Balance Report
+        phase_coherence = 1.0
         if balance_report is not None:
             self.travel(balance_report)
             plan = extract(balance_report, "plan")
             res = extract(balance_report, "result")
-            passed_gates = passed_gates and extract(res, "success", True)
+            passed_gates = passed_gates and bool(extract(res, "success", True))
             balance_id = extract(plan, "plan_id", "none") if plan else "none"
             
             # segments & core counts
             imbalances = extract(plan, "imbalances", []) if plan else []
             segment_cnt = len(imbalances)
             
-            # Rollback check
-            meta = extract(plan, "metadata", {}) if plan else {}
-            if meta and meta.get("rollback_snapshot"):
+            # Rollback & metric metadata check
+            meta = (extract(plan, "metadata", {}) if plan else {}) or {}
+            res_meta = (extract(res, "metadata", {}) if res else {}) or {}
+            core_cnt = int(meta.get("core_count", res_meta.get("core_count", core_cnt)))
+            route_depth_before = int(meta.get("route_depth_before", res_meta.get("route_depth_before", route_depth_before)))
+            route_depth_after = int(meta.get("route_depth_after", res_meta.get("route_depth_after", route_depth_after)))
+            stage_latency_before = float(meta.get("before_latency", res_meta.get("before_latency", stage_latency_before)))
+            stage_latency_after = float(meta.get("after_latency", res_meta.get("after_latency", stage_latency_after)))
+            backpressure_before = float(meta.get("before_backpressure", res_meta.get("before_backpressure", backpressure_before)))
+            backpressure_after = float(meta.get("after_backpressure", res_meta.get("after_backpressure", backpressure_after)))
+            if meta.get("rollback_snapshot"):
                 rollback_readiness = True
-            if meta and meta.get("quarantine_segment"):
+            if meta.get("quarantine_segment"):
                 quarantine_recommendation = "quarantine_pipeline_segment"
+            if meta.get("false_improvement") or res_meta.get("false_improvement"):
+                quarantine_recommendation = "reject_balance_candidate"
+                passed_gates = False
 
-        # Process Quantum Wavefront Calibration Report
+        # Process Quantum Wavefront Calibration Report across ALL observations (Seam 46 fix)
         if quantum_report is not None:
             self.travel(quantum_report)
             res = extract(quantum_report, "result")
-            passed_gates = passed_gates and extract(res, "success", True)
+            passed_gates = passed_gates and bool(extract(res, "success", True))
             quantum_id = extract(quantum_report, "report_id", "none")
             
-            # Extract observations
-            obs_list = extract(quantum_report, "observations", [])
+            obs_list = extract(quantum_report, "observations", []) or []
             if obs_list:
-                obs = obs_list[0]
-                wavefront_coherence = extract(obs, "amplitude_coherence", 1.0)
-                resonance_coherence = extract(obs, "resonance_coherence", 1.0)
-                packet_dispersion = extract(obs, "packet_dispersion", 0.0)
-                oracle_match = oracle_match and extract(obs, "oracle_match", True)
-                
-                if extract(obs, "cadence_drift", 0.0) <= 0.05:
-                    cadence_status = "stable"
-                else:
-                    cadence_status = "drift"
-                    
-                if extract(obs, "pml_absorption_effectiveness", 0.99) >= 0.90:
-                    pml_status = "valid"
-                else:
-                    pml_status = "weakened"
-                    
-                if not extract(obs, "carrier_identity_broken", False):
-                    carrier_preservation_status = "preserved"
+                amp_cohs = [float(extract(o, "amplitude_coherence", 1.0)) for o in obs_list]
+                phs_cohs = [float(extract(o, "phase_coherence", 1.0)) for o in obs_list]
+                res_cohs = [float(extract(o, "resonance_coherence", 1.0)) for o in obs_list]
+                disps = [float(extract(o, "packet_dispersion", 0.0)) for o in obs_list]
+                cad_drifts = [float(extract(o, "cadence_drift", 0.0)) for o in obs_list]
+                pmls = [float(extract(o, "pml_absorption_effectiveness", 0.99)) for o in obs_list]
+                broken_any = any(bool(extract(o, "carrier_identity_broken", False)) for o in obs_list)
+                oracle_all = all(bool(extract(o, "oracle_match", True)) for o in obs_list)
 
-        # Process Uncertainty Report
+                wavefront_coherence = min(min(amp_cohs), min(phs_cohs))
+                phase_coherence = min(phs_cohs)
+                resonance_coherence = min(res_cohs)
+                packet_dispersion = max(disps)
+                oracle_match = oracle_match and oracle_all
+                cadence_status = "stable" if max(cad_drifts) <= 0.05 else "drift"
+                pml_status = "valid" if min(pmls) >= 0.90 else "weakened"
+                carrier_preservation_status = "broken" if broken_any else "preserved"
+
+                if packet_dispersion > 0.1 and quarantine_recommendation == "none":
+                    quarantine_recommendation = "quarantine_wavefront_packet"
+                elif (wavefront_coherence < 0.9 or resonance_coherence < 0.9) and quarantine_recommendation == "none":
+                    quarantine_recommendation = "rollback_wavefront_calibration"
+                elif pml_status == "weakened" and quarantine_recommendation == "none":
+                    quarantine_recommendation = "quarantine_pipeline_segment"
+
+        # Process Uncertainty Report (including interval enclosure validation — Seam 46 fix)
         if uncertainty_report is not None:
             self.travel(uncertainty_report)
-            passed_gates = passed_gates and extract(uncertainty_report, "is_valid", True)
-            uncertainty_status = "bounded" if passed_gates else "unbounded"
-            if extract(uncertainty_report, "bound") and not extract(extract(uncertainty_report, "bound"), "is_bounded"):
-                uncertainty_status = "unbounded"
+            unc_ok = bool(extract(uncertainty_report, "is_valid", True))
+            bnd_obj = extract(uncertainty_report, "bound")
+            if bnd_obj is not None and not bool(extract(bnd_obj, "is_bounded", True)):
+                unc_ok = False
+            try:
+                from sol_wavefront_uncertainty_window import (
+                    WavefrontUncertaintyReport,
+                    validate_uncertainty_within_bounds,
+                )
+                if isinstance(uncertainty_report, WavefrontUncertaintyReport):
+                    unc_ok = unc_ok and validate_uncertainty_within_bounds(uncertainty_report, None)
+            except Exception:
+                pass
+            passed_gates = passed_gates and unc_ok
+            uncertainty_status = "bounded" if unc_ok else "unbounded"
 
         # Process Oracle Report
         if oracle_report is not None:
@@ -136,15 +164,31 @@ class PipelineWavefrontRanger(LuminaRoamingAgent):
         # Process Protocol Report
         if protocol_report is not None:
             self.travel(protocol_report)
-            passed_gates = passed_gates and extract(protocol_report, "success", True)
+            passed_gates = passed_gates and bool(extract(protocol_report, "success", True))
 
         # Process Ledger Report
         if ledger_report is not None:
             self.travel(ledger_report)
-            passed_gates = passed_gates and extract(ledger_report, "passed_validation", True)
+            passed_gates = passed_gates and bool(extract(ledger_report, "passed_validation", True))
 
-        # Invariants Check status
-        promotion_ready = passed_gates and oracle_match and (uncertainty_status == "bounded") and rollback_readiness and (quarantine_recommendation == "none")
+        # Threshold & Invariants Check status (Seam 46 fix)
+        thresholds_ok = (
+            wavefront_coherence >= 0.9
+            and phase_coherence >= 0.9
+            and resonance_coherence >= 0.9
+            and packet_dispersion <= 0.1
+            and cadence_status != "drift"
+            and pml_status != "weakened"
+            and carrier_preservation_status != "broken"
+        )
+        promotion_ready = (
+            passed_gates
+            and thresholds_ok
+            and oracle_match
+            and (uncertainty_status == "bounded")
+            and rollback_readiness
+            and (quarantine_recommendation == "none")
+        )
 
         evidence = {
             "pipeline_balance_id": balance_id,

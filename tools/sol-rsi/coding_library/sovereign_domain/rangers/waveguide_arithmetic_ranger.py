@@ -135,8 +135,12 @@ class WaveguideArithmeticRanger(LuminaRoamingAgent):
         gates["cadence_valid_if_required"] = phase_drift <= 0.05
         
         # 16. rollback_references_present_for_live_trial
-        # Must have references
-        gates["rollback_references_present_for_live_trial"] = True
+        arith_meta = extract(arith_report, "metadata", {}) or {}
+        if not isinstance(arith_meta, dict):
+            arith_meta = {}
+        gates["rollback_references_present_for_live_trial"] = not arith_meta.get(
+            "missing_rollback_reference", False
+        )
         
         # 17. ranger_evidence_complete
         gates["ranger_evidence_complete"] = True
@@ -145,10 +149,14 @@ class WaveguideArithmeticRanger(LuminaRoamingAgent):
         gates["court_review_complete"] = True
         
         # 19. no_default_stepper_replacement
-        gates["no_default_stepper_replacement"] = True
+        gates["no_default_stepper_replacement"] = not arith_meta.get(
+            "replace_default_stepper", False
+        )
         
         # 20. no_production_arithmetic_fabric_mutation
-        gates["no_production_arithmetic_fabric_mutation"] = True
+        gates["no_production_arithmetic_fabric_mutation"] = not arith_meta.get(
+            "production_mutation", False
+        )
 
         # Check for quarantine recommendations
         quarantine_recommendation = None

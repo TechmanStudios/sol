@@ -168,25 +168,43 @@ def verify_topology_migration(protocol: TopologyMigrationProtocol) -> None:
 
 def commit_topology_migration_shadow(protocol: TopologyMigrationProtocol) -> TopologyMigrationProtocolReport:
     """
-    Finalizes the shadow commit process.
+    Finalizes the shadow commit process (Seam 43 fix: abort-monotonic & safe against missing stages).
     """
     errors = []
+
+    if protocol.abort_state is not None and getattr(protocol.abort_state, "aborted", False):
+        errors.append(f"Cannot commit: topology migration was already aborted ({protocol.abort_state.reason}).")
+
+    if not protocol.prepare_state or not getattr(protocol.prepare_state, "authorized", False):
+        errors.append("Cannot commit: prepare stage failed, unauthorized, or did not run.")
+    elif not getattr(protocol.prepare_state, "rollback_snapshot_captured", False):
+        errors.append("Cannot commit: prepare stage missing rollback snapshot.")
+
+    if not protocol.transfer_state or not getattr(protocol.transfer_state, "shadow_relocation_executed", False):
+        errors.append("Cannot commit: transfer stage failed or did not run.")
     
-    if not protocol.verify_state or not protocol.verify_state.before_after_hashes_verified:
+    if not protocol.verify_state or not getattr(protocol.verify_state, "before_after_hashes_verified", False):
         errors.append("Cannot commit: verification stage failed or did not run.")
         
     # Verify no default live/production table overwrite
     policy = protocol.policy
     if policy:
-        if getattr(policy, "shadow_only_by_default", True):
-            pass  # Ensure it stays shadow
+        if not getattr(policy, "shadow_only_by_default", True):
+            errors.append("Cannot commit: live/production topology overwrite is prohibited.")
 
     protocol.commit_state = TopologyMigrationCommitState(
         shadow_commit_executed=len(errors) == 0,
         errors=errors
     )
     
-    success = len(errors) == 0 and protocol.prepare_state.authorized and protocol.transfer_state.shadow_relocation_executed
+    success = (
+        len(errors) == 0
+        and protocol.prepare_state is not None
+        and protocol.prepare_state.authorized
+        and protocol.transfer_state is not None
+        and protocol.transfer_state.shadow_relocation_executed
+        and (protocol.abort_state is None or not protocol.abort_state.aborted)
+    )
     
     return TopologyMigrationProtocolReport(
         report_id=f"MIG_RPT_{uuid.uuid4().hex[:8]}",

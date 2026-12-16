@@ -88,8 +88,8 @@ def compare_topology_shape_snapshots(
     prefix_preserved = set(before.prefix_carry_bridges) == set(after.prefix_carry_bridges)
     tx_preserved = set(before.transaction_boundaries) == set(after.transaction_boundaries)
     
-    # We default lossless to whether nodes count match
-    is_lossless = node_preserved
+    # Lossless topology relocation must preserve BOTH node count and waveguide/entanglement edge count (Seam 43 fix)
+    is_lossless = node_preserved and edge_preserved
     
     return TopologyShapeComparison(
         before=before,
@@ -135,9 +135,11 @@ def validate_topology_shape_preservation(
     if not comparison.transaction_boundaries_preserved:
         errors.append("Topology shape guard violation: missing transaction boundary preservation.")
 
-    # Check node count explicitly to allow testing missing nodes
+    # Check node and edge count explicitly to catch lost nodes or severed waveguide/entanglement edges (Seam 43 fix)
     if not comparison.node_count_preserved:
         errors.append("Topology shape guard violation: node count not preserved.")
+    if not comparison.edge_count_preserved:
+        errors.append("Topology shape guard violation: edge count not preserved (waveguide/entanglement edge loss).")
 
     passed = len(errors) == 0
     return TopologyShapeGuardReport(

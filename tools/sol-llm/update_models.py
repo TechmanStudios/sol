@@ -6,8 +6,8 @@ CLI tool to manage LLM model configuration without editing Python code.
 
 Usage:
     python tools/sol-llm/update_models.py show
-    python tools/sol-llm/update_models.py set primary gpt-5.3-codex
-    python tools/sol-llm/update_models.py set reasoning claude-4.6 --provider anthropic
+    python tools/sol-llm/update_models.py set primary gemini-4-carbon --provider google
+    python tools/sol-llm/update_models.py set fallback gemini-4-neon --provider google
     python tools/sol-llm/update_models.py scan
     python tools/sol-llm/update_models.py test
     python tools/sol-llm/update_models.py catalog
@@ -58,11 +58,34 @@ def _get_api_key(provider_cfg: dict) -> str | None:
     return key
 
 
+def _load_dotenv() -> None:
+    """Load .env from SOL root if keys are missing from environment."""
+    env_path = _DIR.parent.parent / ".env"
+    if not env_path.exists():
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key, val = key.strip(), val.strip()
+            if key and val and key not in os.environ:
+                os.environ[key] = val
+
+
+_load_dotenv()
+
+
 def _make_client(provider_cfg: dict, api_key: str):
     """Create an OpenAI-compatible client for the given provider."""
     from openai import OpenAI
+    endpoint = provider_cfg["endpoint"]
+    if "generativelanguage.googleapis.com" in endpoint:
+        if "/v1beta/openai" not in endpoint and "/v1/openai" not in endpoint:
+            endpoint = endpoint.rstrip("/") + "/v1beta/openai"
     return OpenAI(
-        base_url=provider_cfg["endpoint"],
+        base_url=endpoint,
         api_key=api_key,
     )
 
@@ -116,8 +139,8 @@ def cmd_set(cfg: dict, args) -> None:
 
     # Auto-detect reasoning for known model families
     if reasoning is None:
-        reasoning_prefixes = ("o1", "o3", "o4", "gpt-5-mini", "gpt-5-nano", "gpt-5 ", "DeepSeek-R1")
-        reasoning_exact = {"gpt-5", "gpt-5-mini", "gpt-5-nano"}
+        reasoning_prefixes = ("gemini-4", "o1", "o3", "o4", "gpt-5-mini", "gpt-5-nano", "gpt-5 ", "DeepSeek-R1")
+        reasoning_exact = {"gemini-4-carbon", "gemini-4-neon", "gpt-5", "gpt-5-mini", "gpt-5-nano"}
         reasoning = model_id in reasoning_exact or any(model_id.startswith(p) for p in reasoning_prefixes)
 
     cfg["slots"][slot]["id"] = model_id
@@ -179,7 +202,7 @@ def cmd_scan(cfg: dict, _args) -> None:
             "o1", "o1-mini", "o1-preview", "o3", "o3-mini", "o3-pro", "o4-mini",
             "claude-4", "claude-4.5", "claude-4.6",
             "claude-opus-4-20250514", "claude-sonnet-4-20250514",
-            "gemini-2.5-pro", "gemini-3.0-pro", "gemini-3-pro",
+            "gemini-4-carbon", "gemini-4-neon",
             "Grok-3", "Grok-3-Mini", "Grok-4",
             "DeepSeek-R1", "DeepSeek-R1-0528", "DeepSeek-V3", "MAI-DS-R1",
             "Meta-Llama-3.1-405B-Instruct", "Llama-3.3-70B-Instruct",
@@ -265,10 +288,15 @@ def cmd_test(cfg: dict, _args) -> None:
                 "model": model_id,
                 "messages": [{"role": "user", "content": "What is 2+2? Reply with just the number."}],
             }
-            if is_reasoning:
-                kwargs["max_completion_tokens"] = 32
+            is_openai_o = bool(
+                is_reasoning
+                and provider_key in {"openai", "github"}
+                and model_id.startswith(("o1", "o3", "o4", "gpt-5"))
+            )
+            if is_openai_o:
+                kwargs["max_completion_tokens"] = 512
             else:
-                kwargs["max_tokens"] = 32
+                kwargs["max_tokens"] = 512
                 kwargs["temperature"] = 0.0
 
             result = client.chat.completions.create(**kwargs)
@@ -386,7 +414,7 @@ def main():
     p_set = sub.add_parser("set", help="Swap a model slot")
     p_set.add_argument("slot", choices=["primary", "fallback", "reasoning"],
                        help="Slot to update")
-    p_set.add_argument("model_id", help="New model ID (e.g. gpt-5.3-codex)")
+    p_set.add_argument("model_id", help="New model ID (e.g. gemini-4-carbon, gemini-4-neon)")
     p_set.add_argument("--provider", help="Provider key (default: keep current)")
     p_set.add_argument("--name", help="Human-readable name")
     p_set.add_argument("--reasoning", type=bool, default=None,

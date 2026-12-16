@@ -113,6 +113,25 @@ def validate_final_system_manifest(manifest: FinalSystemManifest) -> bool:
     # Validate quarantine status
     if manifest.quarantine_status == "quarantined":
         return False
+
+    # Seam 50 fix: reject explicitly failed attached evidence payloads
+    for item in manifest.evidence:
+        payload = item.payload or {}
+        if item.evidence_type == "rollback_proof":
+            if payload.get("success") is False or payload.get("valid") is False:
+                return False
+        elif item.evidence_type == "release_candidate_manifest":
+            if payload.get("valid") is False:
+                return False
+        elif item.evidence_type == "burnin_report":
+            if payload.get("passed_audit") is False or payload.get("success") is False:
+                return False
+        elif item.evidence_type in ("governance_freeze", "governance_freeze_report"):
+            if payload.get("frozen") is False:
+                return False
+        elif item.evidence_type in ("system_lockdown", "system_lockdown_report"):
+            if payload.get("locked") is False:
+                return False
         
     return True
 

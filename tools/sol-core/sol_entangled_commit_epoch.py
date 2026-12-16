@@ -27,6 +27,7 @@ class EntangledCommitCheckpoint:
     participant_id: str
     verified: bool
     timestamp: float = field(default_factory=time.time)
+    state_hash: Optional[str] = None
 
 @dataclass
 class EntangledCommitBarrier:
@@ -99,14 +100,23 @@ def evaluate_entangled_commit_barrier(epoch: EntangledCommitEpoch) -> EntangledC
             if not cp.verified:
                 errors.append(f"Checkpoint {cp.checkpoint_id} for participant {cp.participant_id} is not verified.")
                 
-        # For mock test checking of missing participant checkpoints:
-        # If the cadence group lists participants, verify we have checkpoints for all of them
-        if epoch.cadence_group and hasattr(epoch.cadence_group, "participants"):
-            p_ids = {p.manifold_id for p in epoch.cadence_group.participants}
+        # Verify checkpoints exist for all participating manifolds (Seam 34 fix: safe getattr fallback to propagation_intent.manifolds)
+        p_ids = set()
+        cg = getattr(epoch, "cadence_group", None)
+        prop_intent = getattr(epoch, "propagation_intent", None)
+        if cg and hasattr(cg, "participants"):
+            p_ids = {p.manifold_id for p in cg.participants}
+        elif cg and hasattr(cg, "profiles"):
+            p_ids = set(cg.profiles.keys())
+        elif prop_intent and isinstance(getattr(prop_intent, "manifolds", None), list):
+            p_ids = set(prop_intent.manifolds)
+        if p_ids:
             cp_ids = {cp.participant_id for cp in epoch.checkpoints}
             missing = p_ids - cp_ids
             if missing:
-                errors.append(f"Missing participant checkpoints: {', '.join(missing)}")
+                errors.append(f"Missing participant checkpoints: {', '.join(sorted(missing))}")
+        if not verify_entangled_epoch_checkpoint_hashes(epoch):
+            errors.append("State hash mismatch across entangled commit checkpoints.")
                 
     satisfied = len(errors) == 0
     return EntangledCommitBarrier(
@@ -114,6 +124,32 @@ def evaluate_entangled_commit_barrier(epoch: EntangledCommitEpoch) -> EntangledC
         satisfied=satisfied,
         errors=errors
     )
+
+
+def verify_entangled_epoch_checkpoint_hashes(epoch: EntangledCommitEpoch) -> bool:
+    """
+    Verifies cryptographic state_hash parity across all checkpoints carrying a state_hash
+    and against `expected_state_hash` if declared on `epoch.metadata` or `propagation_intent`.
+    """
+    if epoch.metadata.get("state_hash_mismatch"):
+        return False
+    expected_hash = epoch.metadata.get("expected_state_hash")
+    prop_intent = getattr(epoch, "propagation_intent", None)
+    if not expected_hash and prop_intent and hasattr(prop_intent, "metadata"):
+        expected_hash = (prop_intent.metadata or {}).get("expected_state_hash")
+    observed_hashes = [
+        getattr(cp, "state_hash", None)
+        for cp in epoch.checkpoints
+        if getattr(cp, "state_hash", None) is not None
+    ]
+    if observed_hashes:
+        if len(set(observed_hashes)) > 1:
+            return False
+        if expected_hash is not None and observed_hashes[0] != expected_hash:
+            return False
+    elif expected_hash is not None and epoch.metadata.get("require_checkpoint_state_hashes", False):
+        return False
+    return True
 
 
 def commit_shadow_entangled_epoch(epoch: EntangledCommitEpoch) -> EntangledCommitReport:
@@ -148,7 +184,8 @@ def commit_shadow_entangled_epoch(epoch: EntangledCommitEpoch) -> EntangledCommi
         errors.append("High crosstalk blocks commit.")
     if epoch.metadata.get("boundary_reflection_breach"):
         errors.append("Boundary reflection breach blocks commit.")
-    if epoch.metadata.get("state_hash_mismatch"):
+    if not verify_entangled_epoch_checkpoint_hashes(epoch):
+        epoch.metadata["state_hash_mismatch"] = True
         errors.append("State hash mismatch blocks commit.")
     if epoch.metadata.get("split_brain"):
         errors.append("Split-brain sequencer state blocks commit.")

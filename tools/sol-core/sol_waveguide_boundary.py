@@ -253,11 +253,13 @@ def validate_pml_feedback_adjustment(pml_state: Any, feedback_action: Any) -> bo
         
     boundary_gamma = extract(config, "boundary_gamma", 0.0)
     
-    # Extract policy or meta minimum
+    # Extract policy or meta minimum and passive absorption ceiling (Seam 35 fix: new_gamma <= 1.0)
     policy = extract(feedback_action, "policy")
     min_pml = 0.05
+    max_pml = 1.0
     if policy:
         min_pml = extract(policy, "min_pml_absorption", 0.05)
+        max_pml = extract(policy, "max_pml_absorption", 1.0)
         
     # Check adjustments list
     adjustments = extract(feedback_action, "adjustments", []) or []
@@ -270,7 +272,7 @@ def validate_pml_feedback_adjustment(pml_state: Any, feedback_action: Any) -> bo
         pml_adj = extract(adjustments, "pml_adjustment", 0.0)
         
     new_gamma = boundary_gamma + pml_adj
-    if new_gamma < min_pml:
+    if new_gamma < min_pml or new_gamma > max_pml:
         return False
         
     return True

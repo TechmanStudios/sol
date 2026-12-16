@@ -108,15 +108,15 @@ def execute_shadow_burnin_rollback(plan: BurnInRollbackPlan) -> BurnInRollbackRe
 
 def verify_burnin_rollback(before: Any, after: Any) -> bool:
     """
-    Verifies that all rollback state parameters were correctly restored, 
-    preserving ledger logs and quarantine flags while leaving default active state untouched.
+    Verifies that all 9 rollback state parameters were identically restored against
+    `before` (whenever `before` is provided), preserving ledger logs and quarantine
+    flags while leaving default active state untouched (Seam 48 fix).
     """
     if not isinstance(after, dict):
         return False
     if not after.get("active_state_untouched", False):
         return False
         
-    # Verify candidate values exist in the restored dictionary
     keys = [
         "runtime_state", "candidate_phase_tables", "candidate_cadence_profiles",
         "candidate_carrier_registry", "wavefront_baselines", "uncertainty_windows",
@@ -125,6 +125,16 @@ def verify_burnin_rollback(before: Any, after: Any) -> bool:
     for key in keys:
         if key not in after:
             return False
+
+    if before is not None:
+        def _get(obj: Any, k: str) -> Any:
+            if isinstance(obj, dict):
+                return obj.get(k)
+            return getattr(obj, k, None)
+
+        for key in keys:
+            if after.get(key) != _get(before, key):
+                return False
             
     return True
 

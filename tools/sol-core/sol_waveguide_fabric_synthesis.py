@@ -378,3 +378,33 @@ def validate_prefix_carry_bindings(candidate: WaveguideFabricCandidate) -> bool:
         
     return True
 
+
+
+def verify_fabric_candidate_topology_bounds(
+    candidate: WaveguideFabricCandidate,
+    policy: Any = None,
+) -> bool:
+    """
+    Hardened topology verifier (Seam 31): checks exact 0..N-1 lane index domain,
+    complete PML boundary profile bindings for all lanes, non-empty rollback snapshot
+    references, and policy max_junction_degree bounds on every junction.
+    """
+    if candidate is None or candidate.spec is None or candidate.spec.width <= 0 or candidate.spec.width % 8 != 0:
+        return False
+    expected_lanes = candidate.spec.width // 8
+    expected_set = set(range(expected_lanes))
+    lane_ids = [b.lane_id for b in candidate.lane_bindings]
+    if len(lane_ids) != expected_lanes or set(lane_ids) != expected_set:
+        return False
+    bnd_lanes = [b.lane_id for b in candidate.boundary_bindings if b.pml_profile_ref]
+    if len(bnd_lanes) != expected_lanes or set(bnd_lanes) != expected_set:
+        return False
+    max_deg = int(getattr(policy, "max_junction_degree", 4)) if policy is not None else 4
+    if max_deg <= 0:
+        return False
+    for junc in candidate.junctions:
+        if junc.degree <= 0 or junc.degree > max_deg:
+            return False
+    if not candidate.rollback_snapshot_refs:
+        return False
+    return True

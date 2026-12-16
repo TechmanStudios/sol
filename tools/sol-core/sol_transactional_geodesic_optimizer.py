@@ -96,6 +96,11 @@ def identify_transactional_route_candidates(
         # Default fallback route
         routes_data = [{"route_id": "route_default", "path": ["shard_a", "shard_b"], "manifolds": ["manifold_1"]}]
         
+    from sol_geodesic_route_cost_model import (
+        estimate_geodesic_route_cost,
+        estimate_transactional_route_risk,
+    )
+    tx_ctx = intent.transaction_report if isinstance(intent.transaction_report, dict) else {}
     for r_idx, r in enumerate(routes_data):
         route = TransactionalGeodesicRoute(
             route_id=r.get("route_id", f"route_{r_idx}"),
@@ -105,13 +110,24 @@ def identify_transactional_route_candidates(
             manifold_crossings=r.get("manifold_crossings", 0),
             depth=r.get("depth", len(r.get("path", [])))
         )
+        route_tel = r.get("telemetry", {}) if isinstance(r.get("telemetry"), dict) else {}
+        est_cost = (
+            float(r["estimated_cost"])
+            if "estimated_cost" in r
+            else float(estimate_geodesic_route_cost(route, route_tel).total_cost)
+        )
+        est_risk = (
+            float(r["estimated_risk"])
+            if "estimated_risk" in r
+            else float(estimate_transactional_route_risk(route, {**tx_ctx, **route_tel}))
+        )
         candidates.append(
             TransactionalRouteCandidate(
                 candidate_id=f"CANDIDATE_{uuid.uuid4().hex[:8]}",
                 route=route,
-                estimated_cost=0.0,
-                estimated_risk=0.0,
-                is_valid=True
+                estimated_cost=est_cost,
+                estimated_risk=est_risk,
+                is_valid=bool(r.get("is_valid", True)),
             )
         )
     return candidates

@@ -472,6 +472,311 @@ def compare_waveguide_pass_admission_decisions(left: Any, right: Any) -> Dict[st
     return diffs
 
 
+# ---------------------------------------------------------------------------
+# Proof-Carrying Code (PCC) Waveguide Pass Admission (AMB Lean 4.36.0 K_0)
+# ---------------------------------------------------------------------------
+
+ALLOWED_PCC_FOUNDATIONAL_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+
+
+@dataclass
+class ProofCarryingPassCertificate:
+    certificate_id: str
+    pass_id: str
+    capsule_id: str
+    law_family: str
+    is_genesis: bool
+    lean_theorem_full_name: str
+    lean_version: str
+    axioms_used: List[str]
+    transform_sha256: str
+    kernel_approved: bool
+    utility_score: float
+    utility_threshold: float
+    utility_promoted: bool
+    certificate_digest: str = ""
+
+
+def hash_proof_carrying_pass_certificate(cert: Any) -> str:
+    if hasattr(cert, "__dict__"):
+        c_dict = asdict(cert)
+    elif isinstance(cert, dict):
+        c_dict = dict(cert)
+    else:
+        raise TypeError("certificate must be a dictionary or a dataclass instance")
+    c_dict.pop("certificate_digest", None)
+    return hash_data(c_dict)
+
+
+def build_proof_carrying_pass_certificate(
+    *,
+    pass_id: str,
+    capsule_id: str,
+    law_family: str,
+    is_genesis: bool,
+    lean_theorem_full_name: str,
+    lean_version: str,
+    axioms_used: List[str],
+    transform_sha256: str,
+    kernel_approved: bool,
+    utility_score: float,
+    utility_threshold: float,
+    utility_promoted: bool,
+) -> ProofCarryingPassCertificate:
+    cert = ProofCarryingPassCertificate(
+        certificate_id=f"SOL-WAVEGUIDE-PCC-CERT-{capsule_id}",
+        pass_id=str(pass_id),
+        capsule_id=str(capsule_id),
+        law_family=str(law_family),
+        is_genesis=bool(is_genesis),
+        lean_theorem_full_name=str(lean_theorem_full_name),
+        lean_version=str(lean_version),
+        axioms_used=sorted(str(a) for a in axioms_used),
+        transform_sha256=str(transform_sha256),
+        kernel_approved=bool(kernel_approved),
+        utility_score=round(float(utility_score), 6),
+        utility_threshold=round(float(utility_threshold), 6),
+        utility_promoted=bool(utility_promoted),
+        certificate_digest="",
+    )
+    cert.certificate_digest = hash_proof_carrying_pass_certificate(cert)
+    return cert
+
+
+def validate_proof_carrying_pass_certificate(
+    certificate: Any,
+    expected_pass_id: Optional[str] = None,
+    expected_transform_sha256: Optional[str] = None,
+) -> Tuple[bool, List[str]]:
+    """
+    Cryptographically validates an AMB Lean 4.36.0 `ProofCarryingPassCertificate`.
+    """
+    if certificate is None:
+        return False, ["PASS_ADMISSION_PCC_CERTIFICATE_MISSING"]
+    if hasattr(certificate, "__dict__"):
+        c_dict = asdict(certificate)
+    elif isinstance(certificate, dict):
+        c_dict = dict(certificate)
+    else:
+        return False, ["PASS_ADMISSION_PCC_CERTIFICATE_MALFORMED"]
+
+    reasons: List[str] = []
+    ok = True
+
+    given_digest = c_dict.get("certificate_digest", "")
+    computed_digest = hash_proof_carrying_pass_certificate(c_dict)
+    if given_digest and given_digest == computed_digest:
+        reasons.append("PASS_ADMISSION_PCC_DIGEST_VALID")
+    else:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_DIGEST_INVALID")
+
+    if expected_pass_id and c_dict.get("pass_id") != expected_pass_id:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_PASS_ID_MISMATCH")
+
+    t_sha = str(c_dict.get("transform_sha256", ""))
+    if len(t_sha) != 64:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_HASH_INVALID")
+    elif expected_transform_sha256 and t_sha != expected_transform_sha256:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_HASH_MISMATCH")
+    else:
+        reasons.append("PASS_ADMISSION_PCC_TRANSFORM_BOUND")
+
+    if c_dict.get("kernel_approved") is True and c_dict.get("lean_theorem_full_name"):
+        reasons.append("PASS_ADMISSION_PCC_LEAN_K0_APPROVED")
+    else:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_PROOF_MISSING")
+
+    axioms = [str(a) for a in c_dict.get("axioms_used", [])]
+    if any("sorry" in a.lower() for a in axioms) or not set(axioms).issubset(
+        ALLOWED_PCC_FOUNDATIONAL_AXIOMS
+    ):
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_AXIOM_VIOLATION")
+    else:
+        reasons.append("PASS_ADMISSION_PCC_ZERO_CUSTOM_AXIOMS")
+
+    u_score = float(c_dict.get("utility_score", -1.0))
+    u_thresh = float(c_dict.get("utility_threshold", 0.15))
+    if c_dict.get("utility_promoted") is True and u_score >= u_thresh and u_thresh > 0.0:
+        reasons.append("PASS_ADMISSION_PCC_UTILITY_PROMOTED")
+    else:
+        ok = False
+        reasons.append("PASS_ADMISSION_PCC_UTILITY_BELOW_THRESHOLD")
+
+    return ok, sorted(set(reasons))
+
+
+def evaluate_pcc_waveguide_pass_admission(
+    request: Any,
+    pcc_certificate: Any,
+    capability_resolution: Optional[Dict[str, Any]] = None,
+) -> WaveguidePassAdmissionDecision:
+    """
+    Evaluates dynamic Proof-Carrying Code (PCC) pass admission into `SOL-WAVEGUIDE-RC2`:
+      - Blocks all dynamic PCC passes on frozen `RC1` (`PASS_ADMISSION_RC1_PCC_PASS_FORBIDDEN`).
+      - Enforces full `RC2` runtime capability resolution & strict waveguide safety invariants.
+      - Admits dynamic `amb_pcc_*` passes if and only if `pcc_certificate` passes Lean 4.36.0
+        K_0 zero-custom-axiom proof verification, SHA-256 transform binding, and PromotionCourt utility.
+    """
+    if hasattr(request, "__dict__"):
+        req_dict = asdict(request)
+    else:
+        req_dict = dict(request)
+
+    rc_id = req_dict.get("rc_id", "")
+    level = "RC1" if "RC1" in str(rc_id) else "RC2"
+    candidate_level = req_dict.get("candidate_level")
+    requested_pass = req_dict.get("requested_pass", "")
+    requested_profile = req_dict.get("requested_profile")
+
+    reasons = ["PASS_ADMISSION_REQUEST_CANONICAL"]
+    is_valid = True
+
+    resolution = capability_resolution
+    if not resolution:
+        res_path = os.path.join(REPO_ROOT, req_dict.get("capability_resolution_path", ""))
+        if os.path.exists(res_path):
+            with open(res_path, "r", encoding="utf-8") as f:
+                resolution = json.load(f)
+
+    if not resolution:
+        is_valid = False
+        reasons.append("PASS_ADMISSION_CAPABILITY_RESOLUTION_INVALID")
+        capability_status = "capability_blocked"
+        resolution_digest = ""
+        allowed_profiles: List[str] = []
+        disallowed_profiles: List[str] = []
+        caveat = ""
+    else:
+        res_ok, _ = validate_waveguide_runtime_capability_resolution(resolution)
+        resolution_digest = resolution.get("resolution_digest", "")
+        req_res_digest = req_dict.get("capability_resolution_digest")
+        if req_res_digest and req_res_digest != resolution_digest:
+            is_valid = False
+        if res_ok and is_valid:
+            reasons.append("PASS_ADMISSION_CAPABILITY_RESOLUTION_VALID")
+        else:
+            is_valid = False
+            reasons.append("PASS_ADMISSION_CAPABILITY_RESOLUTION_INVALID")
+
+        capability_status = resolution.get("capability_status", "capability_blocked")
+        if capability_status == "capability_resolved":
+            reasons.append("PASS_ADMISSION_CAPABILITY_RESOLVED")
+        else:
+            is_valid = False
+            reasons.append("PASS_ADMISSION_CAPABILITY_NOT_RESOLVED")
+
+        if rc_id == resolution.get("rc_id"):
+            reasons.append("PASS_ADMISSION_RC_MATCH")
+        else:
+            is_valid = False
+            reasons.append("PASS_ADMISSION_RC_MISMATCH")
+
+        allowed_profiles = resolution.get("allowed_profiles", [])
+        disallowed_profiles = resolution.get("disallowed_profiles", [])
+        caveat = resolution.get("software_validation_caveat", "")
+
+    if not req_dict.get("strict_waveguide_required", True) or (
+        resolution and resolution.get("strict_waveguide_required") is False
+    ):
+        is_valid = False
+        reasons.append("PASS_ADMISSION_BLOCKED")
+    else:
+        reasons.append("PASS_ADMISSION_STRICT_WAVEGUIDE_REQUIRED")
+
+    if req_dict.get("lane_fabric_fallback_requested", False):
+        is_valid = False
+        reasons.append("PASS_ADMISSION_LANEFABRIC_FALLBACK_FORBIDDEN")
+    if req_dict.get("hybrid_execution_requested", False):
+        is_valid = False
+        reasons.append("PASS_ADMISSION_HYBRID_EXECUTION_FORBIDDEN")
+    if req_dict.get("production_mutation_requested", False):
+        is_valid = False
+        reasons.append("PASS_ADMISSION_PRODUCTION_MUTATION_FORBIDDEN")
+
+    if req_dict.get("software_validation_caveat_required", True):
+        if caveat and ("sandbox" in caveat.lower() or "validation" in caveat.lower()):
+            reasons.append("PASS_ADMISSION_SOFTWARE_CAVEAT_INCLUDED")
+        else:
+            is_valid = False
+
+    profile_allowed = True
+    if is_valid and requested_profile:
+        if requested_profile in allowed_profiles and requested_profile not in disallowed_profiles:
+            reasons.append("PASS_ADMISSION_PROFILE_ALLOWED")
+        else:
+            profile_allowed = False
+            reasons.append("PASS_ADMISSION_PROFILE_BLOCKED")
+
+    # Proof-Carrying Code Gate
+    pcc_ok, pcc_reasons = validate_proof_carrying_pass_certificate(
+        pcc_certificate,
+        expected_pass_id=str(requested_pass),
+    )
+    reasons.extend(pcc_reasons)
+
+    pass_allowed = False
+    if level == "RC1":
+        reasons.append("PASS_ADMISSION_RC1_PCC_PASS_FORBIDDEN")
+        pass_allowed = False
+    else:
+        if is_valid and pcc_ok:
+            pass_allowed = True
+            reasons.append("PASS_ADMISSION_PASS_ALLOWED")
+            reasons.append("PASS_ADMISSION_RC2_PCC_PASS_ADMITTED")
+        else:
+            reasons.append("PASS_ADMISSION_PASS_BLOCKED")
+
+    c_dict = (
+        asdict(pcc_certificate)
+        if (pcc_certificate is not None and hasattr(pcc_certificate, "__dict__"))
+        else (dict(pcc_certificate) if isinstance(pcc_certificate, dict) else {})
+    )
+    thm_ref = c_dict.get("lean_theorem_full_name", "unverified")
+
+    if is_valid and pass_allowed and profile_allowed:
+        admission_status = "pass_admitted"
+        reasons.append("PASS_ADMISSION_ADMITTED")
+        notes = (
+            f"Proof-Carrying Pass {requested_pass} admitted under {candidate_level} "
+            f"(Lean 4 K_0 theorem: {thm_ref}, sha256={str(c_dict.get('transform_sha256', ''))[:12]})."
+        )
+    else:
+        admission_status = "pass_blocked"
+        reasons.append("PASS_ADMISSION_BLOCKED")
+        notes = f"Proof-Carrying Pass {requested_pass} blocked due to policy or Lean 4 K_0 proof violation."
+
+    decision = WaveguidePassAdmissionDecision(
+        decision_id=f"SOL-WAVEGUIDE-PCC-ADMISSION-DECISION-{level}",
+        request_id=req_dict.get("request_id"),
+        rc_id=rc_id,
+        candidate_level=candidate_level,
+        requested_pass=requested_pass,
+        requested_profile=requested_profile,
+        requested_scope=req_dict.get("requested_scope"),
+        capability_resolution_digest=resolution_digest,
+        capability_status=capability_status,
+        admission_status=admission_status,
+        pass_allowed=pass_allowed,
+        profile_allowed=profile_allowed,
+        strict_waveguide_required=True,
+        lane_fabric_fallback_allowed=False,
+        hybrid_execution_allowed=False,
+        production_mutation_allowed=False,
+        reason_codes=sorted(set(reasons)),
+        notes=notes,
+        software_validation_caveat=caveat,
+        decision_digest="",
+    )
+    decision.decision_digest = hash_waveguide_pass_admission_decision(decision)
+    return decision
+
+
 if __name__ == "__main__":
     # Self-generate standard admitted decisions for RC1 and RC2
     req1 = build_waveguide_pass_admission_request(

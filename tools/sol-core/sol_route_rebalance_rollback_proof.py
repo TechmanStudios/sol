@@ -89,10 +89,45 @@ def inject_fault_then_rollback_route_rebalance(case: Any, snapshot: RouteRebalan
     return before, after
 
 
-def verify_route_rebalance_rollback(before: Any, after: Any) -> bool:
+def verify_snapshot_restoration_against_baseline(
+    baseline: RouteRebalanceRollbackSnapshot,
+    after: Any,
+) -> Tuple[bool, List[str]]:
     """
-    Verifies that rollback restored all mock state and correctly preserved quarantine/evidence.
+    Seam 42 baseline-parametric 7-component rollback verification:
+    verifies exact restoration of route_plan, rebalance_plan, carrier_registry,
+    cadence_profiles, candidate_phase_tables, prefix_carry_bindings, and
+    pml_boundary_declarations against `baseline` without hardcoded mock assumptions.
     """
+    errors: List[str] = []
+    if getattr(after, "active_tables_overwritten", True) is not False:
+        errors.append("Active tables overwritten flag was not cleared to False on rollback.")
+    if getattr(after, "quarantine_flags_recorded", False) is not True:
+        errors.append("Quarantine flags were not recorded on rollback.")
+    if "rollback_evidence_ref" not in getattr(after, "evidence_references", []):
+        errors.append("Missing rollback_evidence_ref in evidence_references.")
+    for field_name in (
+        "route_plan",
+        "rebalance_plan",
+        "carrier_registry",
+        "cadence_profiles",
+        "candidate_phase_tables",
+        "prefix_carry_bindings",
+        "pml_boundary_declarations",
+    ):
+        if getattr(after, field_name, None) != getattr(baseline, field_name, None):
+            errors.append(f"Rollback component mismatch on {field_name}.")
+    return (len(errors) == 0), errors
+
+
+def verify_route_rebalance_rollback(before: Any, after: Any, baseline: Any = None) -> bool:
+    """
+    Verifies that rollback restored all state and correctly preserved quarantine/evidence.
+    Supports optional `baseline` snapshot for arbitrary live/shadow topologies (Seam 42 fix).
+    """
+    if baseline is not None:
+        ok, _ = verify_snapshot_restoration_against_baseline(baseline, after)
+        return ok
     restored = (
         after.active_tables_overwritten is False and
         getattr(after, "quarantine_flags_recorded", False) is True and
@@ -106,26 +141,30 @@ def verify_route_rebalance_rollback(before: Any, after: Any) -> bool:
     return restored
 
 
-def run_route_rebalance_rollback_proof(cases: List[RouteRebalanceRollbackCase]) -> RouteRebalanceRollbackProofReport:
+def run_route_rebalance_rollback_proof(
+    cases: List[RouteRebalanceRollbackCase],
+    route_plan: Any = None,
+    rebalance_plan: Any = None,
+) -> RouteRebalanceRollbackProofReport:
     """
-    Runs the rollback proof check for each case.
+    Runs the rollback proof check for each case against an explicit baseline snapshot.
     """
     results = []
-    snapshot = capture_route_rebalance_rollback_snapshot(None, None)
+    snapshot = capture_route_rebalance_rollback_snapshot(route_plan, rebalance_plan)
     
     for case in cases:
         before, after = inject_fault_then_rollback_route_rebalance(case, snapshot)
-        verified = verify_route_rebalance_rollback(before, after)
+        verified, errs = verify_snapshot_restoration_against_baseline(snapshot, after)
         
         results.append(RouteRebalanceRollbackResult(
             case_id=case.case_id,
             success=verified,
             verified=verified,
-            errors=[] if verified else ["Rollback state mismatch"]
+            errors=[] if verified else (errs or ["Rollback state mismatch"])
         ))
         
     passed = sum(1 for r in results if r.success)
-    success = passed == len(cases)
+    success = (len(cases) > 0) and (passed == len(cases))
     
     return RouteRebalanceRollbackProofReport(
         report_id=f"REP_RB_PROOF_{uuid.uuid4().hex[:8]}",

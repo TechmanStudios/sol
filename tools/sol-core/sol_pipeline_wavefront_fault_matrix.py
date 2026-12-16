@@ -239,10 +239,10 @@ def run_shadow_pipeline_wavefront_fault_case(case: PipelineWavefrontFaultCase) -
 
 def run_shadow_pipeline_wavefront_fault_matrix(matrix: PipelineWavefrontFaultMatrix) -> PipelineWavefrontFaultMatrixReport:
     """
-    Runs all 33 fault cases in shadow mode.
+    Runs all 33 fault cases in shadow mode (Seam 47 fix: empty `0`-case matrices fail audit).
     """
     results = []
-    passed = True
+    passed = len(matrix.cases) > 0
     for case in matrix.cases:
         res = run_shadow_pipeline_wavefront_fault_case(case)
         results.append(res)

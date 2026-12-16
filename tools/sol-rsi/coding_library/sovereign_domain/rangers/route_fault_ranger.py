@@ -83,9 +83,52 @@ class RouteFaultRanger(LuminaRoamingAgent):
                 quarantined = True
                 quarantine_targets.append(outcome)
 
-        # 8. promotion readiness
+        # 8. cost, waveguide, and oracle report checks (Seam 42 fix: never ignore supplied reports!)
+        cost_ok = True
+        if cost_report is not None:
+            c_succ = extract(cost_report, "success", None)
+            c_rej = extract(cost_report, "rejected", None)
+            if c_succ is False or c_rej is False:
+                cost_ok = False
+
+        waveguide_ok = True
+        wg_quarantine = False
+        if waveguide_report is not None:
+            w_succ = extract(waveguide_report, "success", None)
+            w_quar = extract(waveguide_report, "quarantine_recommended", None)
+            if w_succ is False or w_quar is True:
+                waveguide_ok = False
+            if w_quar is True:
+                wg_quarantine = True
+                quarantined = True
+                quarantine_targets.append("waveguide_fault_quarantine")
+
+        oracle_ok = True
+        if oracle_report is not None:
+            o_succ = extract(oracle_report, "success", None)
+            o_match = extract(oracle_report, "matched_expected", None)
+            if o_succ is False or o_match is False:
+                oracle_ok = False
+                oracle_agreement = "mismatched"
+
+        fault_nonempty = (total > 0) if fault_report is not None else True
+        reg_nonempty = (len(reg_results) > 0) if regression_report is not None else True
+
+        # 9. promotion readiness
         reg_failed = sum(1 for r in reg_results if not extract(r, "success", False))
-        ready = (failed == 0) and (reg_failed == 0) and rb_success and (table_protect == "protected") and (oracle_agreement == "agreed")
+        ready = (
+            fault_nonempty
+            and reg_nonempty
+            and (failed == 0)
+            and (reg_failed == 0)
+            and bool(rb_success)
+            and (table_protect == "protected")
+            and (oracle_agreement == "agreed")
+            and cost_ok
+            and waveguide_ok
+            and oracle_ok
+            and (not wg_quarantine)
+        )
         recommendation = "promote" if ready else "quarantine"
 
         evidence = {

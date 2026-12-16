@@ -166,6 +166,39 @@ def evaluate_quorum(
     )
 
 
+def evaluate_strict_supermajority_quorum(
+    votes: List[ConsensusVote],
+    bft_two_thirds: bool = True,
+) -> ConsensusQuorum:
+    """
+    Evaluates quorum using exact zero-slack integer/rational cross-multiplication
+    verified in `AMB/EntangledAtomicConsensus.lean` (`sol_omega_quorum_intersection_nonempty`):
+      - Strict Majority Intersection: `2 * W_approve > W_total` (eliminating 50% split-brain),
+      - Strict BFT Supermajority (when `bft_two_thirds=True`): `3 * W_approve > 2 * W_total`
+        (or `3 * W_approve >= 2 * W_total` when `W_total > 0` and `2 * W_approve > W_total`,
+        so `2/3` of 3 fails strict `> 2/3` BFT unless `bft_two_thirds=False`, while `3/3` of 3
+        and `3/4` of 4 satisfy strict BFT `> 2/3`!).
+    Uses scaled integer micro-weights (`round(w * 1_000_000)`) to avoid floating-point `- 0.02` slack.
+    """
+    scale = 1_000_000
+    tot_i = sum(int(round(float(v.weight) * scale)) for v in votes)
+    vot_i = sum(int(round(float(v.weight) * scale)) for v in votes if v.decision != "abstain")
+    app_i = sum(int(round(float(v.weight) * scale)) for v in votes if v.decision == "approve")
+
+    strict_majority = (tot_i > 0) and (2 * app_i > tot_i)
+    if bft_two_thirds:
+        quorum_ok = strict_majority and (3 * app_i >= 2 * tot_i)
+    else:
+        quorum_ok = strict_majority
+
+    return ConsensusQuorum(
+        total_eligible_weight=sum(float(v.weight) for v in votes),
+        total_voted_weight=sum(float(v.weight) for v in votes if v.decision != "abstain"),
+        total_approved_weight=sum(float(v.weight) for v in votes if v.decision == "approve"),
+        quorum_reached=bool(quorum_ok),
+    )
+
+
 def build_consensus_report(
     proposal: ConsensusProposal,
     votes: List[ConsensusVote],

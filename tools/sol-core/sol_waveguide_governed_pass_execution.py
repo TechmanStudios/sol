@@ -20,7 +20,8 @@ from sol_waveguide_rc_promotion_ledger import (
 from sol_waveguide_compiler_pass_admission import (
     validate_waveguide_pass_admission_decision,
     build_waveguide_pass_admission_request,
-    evaluate_waveguide_pass_admission
+    evaluate_waveguide_pass_admission,
+    validate_proof_carrying_pass_certificate,
 )
 
 
@@ -584,6 +585,210 @@ def compare_waveguide_governed_pass_execution_records(left: Any, right: Any) -> 
                 "right": val_r
             }
     return diffs
+
+
+def execute_pcc_waveguide_governed_pass(
+    request: Any,
+    *,
+    pcc_certificate: Any,
+    pcc_handler_fn: Any,
+    handler_transform_sha256: str,
+    admission_decision: Optional[Any] = None,
+    input_payload: Optional[Dict[str, Any]] = None,
+) -> Tuple[WaveguideGovernedPassExecutionRecord, Optional[Dict[str, Any]]]:
+    """
+    Executes an AMB Lean-4.36.0-certified Proof-Carrying Waveguide pass under RC2 governance,
+    enforcing:
+      1. Canonical `WaveguidePassAdmissionDecision` validation (`admission_status == 'pass_admitted'`),
+      2. Cryptographic `ProofCarryingPassCertificate` verification (`kernel_approved`, `0` custom axioms),
+      3. Exact `handler_transform_sha256 == pcc_certificate.transform_sha256` binding,
+      4. Deterministic input/output payload SHA-256 attestation.
+    Returns `(WaveguideGovernedPassExecutionRecord, output_payload_or_None)`.
+    """
+    if hasattr(request, "__dict__"):
+        req_dict = asdict(request)
+    else:
+        req_dict = dict(request)
+
+    rc_id = req_dict.get("rc_id", "")
+    level = "RC1" if "RC1" in str(rc_id) else "RC2"
+    candidate_level = req_dict.get("candidate_level")
+    requested_pass = req_dict.get("requested_pass", "")
+    requested_profile = req_dict.get("requested_profile")
+    execution_request_id = req_dict.get("execution_request_id")
+
+    reasons = ["PASS_EXECUTION_REQUEST_CANONICAL"]
+    trace = ["Initialized Proof-Carrying Code (PCC) governed pass execution."]
+    is_valid = True
+
+    decision = None
+    if admission_decision is not None:
+        decision = asdict(admission_decision) if hasattr(admission_decision, "__dict__") else dict(admission_decision)
+
+    if not decision:
+        is_valid = False
+        reasons.append("PASS_EXECUTION_ADMISSION_DECISION_INVALID")
+        trace.append("Missing PCC admission decision.")
+        admission_status = "pass_blocked"
+        decision_digest = ""
+        caveat = ""
+    else:
+        dec_ok, _ = validate_waveguide_pass_admission_decision(decision)
+        decision_digest = decision.get("decision_digest", "")
+        req_dec_digest = req_dict.get("admission_decision_digest")
+        if req_dec_digest and req_dec_digest != decision_digest:
+            is_valid = False
+            trace.append("Admission decision digest mismatch.")
+        if dec_ok and is_valid:
+            reasons.append("PASS_EXECUTION_ADMISSION_DECISION_VALID")
+        else:
+            is_valid = False
+            reasons.append("PASS_EXECUTION_ADMISSION_DECISION_INVALID")
+
+        admission_status = decision.get("admission_status", "pass_blocked")
+        if admission_status == "pass_admitted":
+            reasons.append("PASS_EXECUTION_ADMISSION_GRANTED")
+        else:
+            is_valid = False
+            reasons.append("PASS_EXECUTION_ADMISSION_NOT_GRANTED")
+
+        if rc_id == decision.get("rc_id") and level == "RC2":
+            reasons.append("PASS_EXECUTION_RC_MATCH")
+        else:
+            is_valid = False
+            reasons.append("PASS_EXECUTION_RC_MISMATCH")
+
+        if requested_pass == decision.get("requested_pass"):
+            reasons.append("PASS_EXECUTION_PASS_MATCH")
+        else:
+            is_valid = False
+            reasons.append("PASS_EXECUTION_PASS_MISMATCH")
+
+        if requested_profile == decision.get("requested_profile"):
+            reasons.append("PASS_EXECUTION_PROFILE_MATCH")
+        else:
+            is_valid = False
+            reasons.append("PASS_EXECUTION_PROFILE_MISMATCH")
+
+        caveat = decision.get("software_validation_caveat", "")
+
+    if not req_dict.get("strict_waveguide_required", True) or (
+        decision and decision.get("strict_waveguide_required") is False
+    ):
+        is_valid = False
+    else:
+        reasons.append("PASS_EXECUTION_STRICT_WAVEGUIDE_REQUIRED")
+
+    if req_dict.get("lane_fabric_fallback_allowed", False) or (
+        decision and decision.get("lane_fabric_fallback_allowed") is True
+    ):
+        is_valid = False
+        reasons.append("PASS_EXECUTION_LANEFABRIC_FALLBACK_FORBIDDEN")
+    if req_dict.get("hybrid_execution_allowed", False) or (
+        decision and decision.get("hybrid_execution_allowed") is True
+    ):
+        is_valid = False
+        reasons.append("PASS_EXECUTION_HYBRID_EXECUTION_FORBIDDEN")
+    if req_dict.get("production_mutation_allowed", False) or (
+        decision and decision.get("production_mutation_allowed") is True
+    ):
+        is_valid = False
+        reasons.append("PASS_EXECUTION_PRODUCTION_MUTATION_FORBIDDEN")
+
+    if req_dict.get("software_validation_caveat_required", True):
+        if caveat and ("sandbox" in caveat.lower() or "validation" in caveat.lower()):
+            reasons.append("PASS_EXECUTION_SOFTWARE_CAVEAT_INCLUDED")
+        else:
+            is_valid = False
+
+    # Re-verify Proof-Carrying Certificate AND exact handler SHA-256 binding at execution time!
+    pcc_ok, pcc_reasons = validate_proof_carrying_pass_certificate(
+        pcc_certificate,
+        expected_pass_id=str(requested_pass),
+        expected_transform_sha256=str(handler_transform_sha256),
+    )
+    reasons.extend(pcc_reasons)
+    if pcc_ok and callable(pcc_handler_fn):
+        handler_registered = True
+        handler_id = f"SOL-PCC-HANDLER-{str(requested_pass).upper()}"
+        handler_version = f"sha256:{str(handler_transform_sha256)[:12]}"
+        reasons.append("PASS_EXECUTION_HANDLER_REGISTERED")
+        trace.append(f"Verified PCC handler binding {handler_version} for {requested_pass}.")
+    else:
+        is_valid = False
+        handler_registered = False
+        handler_id = ""
+        handler_version = ""
+        reasons.append("PASS_EXECUTION_HANDLER_MISSING")
+        trace.append("PCC certificate or handler SHA-256 verification failed.")
+
+    eff_payload = dict(input_payload or {})
+    input_digest = hash_data(eff_payload)
+    if input_digest != req_dict.get("input_payload_digest"):
+        is_valid = False
+        trace.append("Input payload digest mismatch.")
+    else:
+        reasons.append("PASS_EXECUTION_INPUT_DIGEST_VALID")
+
+    output_payload: Optional[Dict[str, Any]] = None
+    if is_valid:
+        try:
+            raw_out = pcc_handler_fn(eff_payload)
+            output_payload = raw_out if isinstance(raw_out, dict) else {"matched": False}
+            output_digest = hash_data(output_payload)
+            reasons.append("PASS_EXECUTION_HANDLER_COMPLETED")
+            reasons.append("PASS_EXECUTION_OUTPUT_DIGEST_VALID")
+            reasons.append("PASS_EXECUTION_PASS_EXECUTED")
+            trace.append("PCC handler execution completed cleanly.")
+            execution_status = "pass_executed"
+            pass_executed = True
+            pass_rejected = False
+            notes = f"PCC Pass {requested_pass} executed cleanly via {handler_id} ({handler_version})."
+        except Exception as exc:
+            output_digest = ""
+            execution_status = "pass_execution_error"
+            pass_executed = False
+            pass_rejected = True
+            notes = f"Execution error in PCC pass handler {handler_id}: {exc}"
+            trace.append(f"PCC handler threw exception: {exc}")
+    else:
+        output_digest = ""
+        execution_status = "pass_rejected"
+        pass_executed = False
+        pass_rejected = True
+        reasons.append("PASS_EXECUTION_PASS_REJECTED")
+        notes = f"PCC Pass {requested_pass} execution rejected."
+        trace.append("PCC execution blocked by governance or Lean 4 K_0 check.")
+
+    record = WaveguideGovernedPassExecutionRecord(
+        execution_record_id=f"SOL-WAVEGUIDE-PCC-EXECUTION-RECORD-{level}",
+        execution_request_id=execution_request_id,
+        rc_id=rc_id,
+        candidate_level=candidate_level,
+        requested_pass=requested_pass,
+        requested_profile=requested_profile,
+        admission_decision_digest=decision_digest,
+        admission_status=admission_status,
+        execution_status=execution_status,
+        handler_id=handler_id,
+        handler_version=handler_version,
+        handler_registered=handler_registered,
+        pass_executed=pass_executed,
+        pass_rejected=pass_rejected,
+        input_payload_digest=input_digest,
+        output_payload_digest=output_digest,
+        trace=trace,
+        reason_codes=sorted(set(reasons)),
+        notes=notes,
+        strict_waveguide_required=True,
+        lane_fabric_fallback_allowed=False,
+        hybrid_execution_allowed=False,
+        production_mutation_allowed=False,
+        software_validation_caveat=caveat,
+        execution_record_digest="",
+    )
+    record.execution_record_digest = hash_waveguide_governed_pass_execution_record(record)
+    return record, output_payload
 
 
 if __name__ == "__main__":

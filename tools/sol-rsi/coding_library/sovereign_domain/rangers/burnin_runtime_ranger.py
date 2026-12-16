@@ -112,7 +112,9 @@ class BurnInRuntimeRanger(LuminaRoamingAgent):
                     oracle_match_rate = 1.0 - extract(drift, "drift_value", 0.0)
 
         if ledger_validation is not None:
-            valid = extract(ledger_validation, "valid", False)
+            raw_int = extract(ledger_validation, "integrity_passed")
+            raw_val = extract(ledger_validation, "valid")
+            valid = raw_int if raw_int is not None else (raw_val if raw_val is not None else False)
             ledger_integrity_status = "passed" if valid else "failed"
 
         if regression_report is not None:
@@ -194,6 +196,19 @@ class BurnInRuntimeRanger(LuminaRoamingAgent):
             if extract(meta, "active_carrier_registry_overwritten") or extract(r, "active_carrier_registry_overwritten"):
                 gates["active_carrier_registry_not_overwritten"] = False
                 active_table_protection_status = "overwritten"
+
+        # Seam 48 fix: any explicit failure, quarantine, hold, ledger break, or table overwrite blocks promotion_readiness
+        if (
+            failed_cycle_count > 0
+            or quarantine_count > 0
+            or held_cycle_count > 0
+            or rollback_proof_status == "failed"
+            or ledger_integrity_status == "failed"
+            or active_table_protection_status != "protected"
+            or not gates["no_automatic_promotion"]
+            or not gates["no_production_burnin_execution"]
+        ):
+            promotion_readiness = False
 
         evidence = {
             "burn_in_run_id": burnin_run_id,

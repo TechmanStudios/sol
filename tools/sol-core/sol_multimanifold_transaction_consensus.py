@@ -364,3 +364,32 @@ def evaluate_entangled_transaction_quorum(
         decision.status = "aborted"
         
     return decision
+
+
+def verify_exact_two_tier_quorum(
+    epoch: TransactionConsensusEpoch,
+    votes: List[TransactionConsensusVote],
+    numerator: int = 2,
+    denominator: int = 3,
+) -> bool:
+    """
+    Exact rational 2-tier multi-manifold quorum check (zero `- 0.02` floating-point slack):
+    1. 100% local manifold participant unanimity (`decision == "approve"` and `state != "abort"`),
+    2. Exact scaled integer supermajority `denominator * approved >= numerator * total` and
+       strict majority `2 * approved > total`.
+    """
+    if not votes or epoch.status == "aborted" or not epoch.boundary.participants:
+        return False
+    for p in epoch.boundary.participants.values():
+        if p.state == "abort" or not p.rollback_snapshot_id:
+            return False
+    if not all(v.decision == "approve" for v in votes):
+        return False
+    scale = 1000
+    total_int = sum(int(round(float(v.weight) * scale)) for v in votes)
+    approved_int = sum(
+        int(round(float(v.weight) * scale)) for v in votes if v.decision == "approve"
+    )
+    if total_int <= 0:
+        return False
+    return (denominator * approved_int >= numerator * total_int) and (2 * approved_int > total_int)

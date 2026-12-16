@@ -218,3 +218,51 @@ def compare_waveguide_layouts(before: Any, after: Any) -> Dict[str, Any]:
         "improvement_ratio": ratio,
         "crosstalk_risk_reduction": cost_before.estimated_crosstalk_risk - cost_after.estimated_crosstalk_risk
     }
+
+
+def compute_bounded_waveguide_routing_cost(candidate: Any) -> Dict[str, Any]:
+    """
+    Computes normalized PML absorption coverage in [0.0, 1.0] from actual PML boundary
+    bindings (`covered_pml_lanes / total_lanes`) alongside physical routing cost so
+    wide fabrics (>= 8 lanes) with 100% PML coverage never suffer synthetic negative
+    coverage artifacts (Seam 31).
+    """
+    def extract(obj, name, default=None):
+        if isinstance(obj, dict):
+            return obj.get(name, default)
+        return getattr(obj, name, default)
+
+    fabric = extract(candidate, "fabric_candidate", candidate)
+    segments = extract(fabric, "segments", []) or []
+    junctions = extract(fabric, "junctions", []) or []
+    lane_bindings = extract(fabric, "lane_bindings", []) or []
+    boundary_bindings = extract(fabric, "boundary_bindings", []) or []
+    crossings_list = extract(candidate, "crossings", []) or []
+
+    total_lanes = len(lane_bindings)
+    covered_pml = sum(1 for b in boundary_bindings if extract(b, "pml_profile_ref"))
+    pml_ratio = (covered_pml / total_lanes) if total_lanes > 0 else 0.0
+    pml_ratio = max(0.0, min(1.0, pml_ratio))
+
+    route_depth = len(segments)
+    lane_crossings = len(crossings_list)
+    junction_count = len(junctions)
+    max_deg = max((extract(j, "degree", 2) for j in junctions), default=2)
+    crosstalk_risk = 0.01 * lane_crossings + 0.005 * max_deg
+    total_cost = (
+        1.5 * route_depth
+        + 6.0 * lane_crossings
+        + 2.0 * junction_count
+        + 0.5 * max_deg
+        + 1.0 * total_lanes
+        + 200.0 * (1.0 - pml_ratio)
+    )
+    return {
+        "route_depth": route_depth,
+        "lane_crossings": lane_crossings,
+        "junction_count": junction_count,
+        "max_junction_degree": max_deg,
+        "pml_coverage_ratio": pml_ratio,
+        "estimated_crosstalk_risk": crosstalk_risk,
+        "bounded_total_cost": total_cost,
+    }

@@ -105,7 +105,8 @@ def checkpoint_stability_ledger(ledger: StabilityLedger, cycle_index: int) -> St
 
 def validate_stability_ledger_chain(ledger: StabilityLedger) -> StabilityLedgerValidationReport:
     """
-    Validates ledger hash chain integrity, checking for gaps, reorderings, or omissions.
+    Validates ledger hash chain integrity, checking for gaps, backwards cycle
+    reorderings, content mutations, and checkpoint hash consistency (Seam 48 fix).
     """
     if not ledger.entries:
         return StabilityLedgerValidationReport(valid=True, entries_checked=0)
@@ -113,9 +114,7 @@ def validate_stability_ledger_chain(ledger: StabilityLedger) -> StabilityLedgerV
     prev_hash = "GENESIS_HASH"
     out_of_order = False
     missing_indices = []
-    
-    # Check for index gaps and ordering
-    expected_index = ledger.entries[0].cycle_index
+    prev_cycle_index: Optional[int] = None
     
     for idx, entry in enumerate(ledger.entries):
         # Validate hash-link chain
@@ -135,23 +134,63 @@ def validate_stability_ledger_chain(ledger: StabilityLedger) -> StabilityLedgerV
                 entries_checked=idx,
                 details={"reason": f"Hash mismatch at index {idx}", "expected_hash": entry.current_hash, "recalculated": calc_hash}
             )
-            
+
+        # Enforce monotonically non-decreasing cycle_index ordering (Seam 48 fix)
+        if prev_cycle_index is not None and entry.cycle_index < prev_cycle_index:
+            return StabilityLedgerValidationReport(
+                valid=False,
+                entries_checked=idx,
+                out_of_order=True,
+                details={
+                    "reason": f"Cycle index moved backwards at index {idx}: {prev_cycle_index} -> {entry.cycle_index}",
+                    "previous_cycle_index": prev_cycle_index,
+                    "actual_cycle_index": entry.cycle_index,
+                },
+            )
+        prev_cycle_index = entry.cycle_index
         prev_hash = entry.current_hash
         
-    # Check for index sequence consistency (gaps)
+    # Check for contiguous index sequence consistency (no gaps)
     cycle_indices = [e.cycle_index for e in ledger.entries if e.event_type in ["cycle_start", "cycle_end"]]
     if cycle_indices:
+        for k in range(len(cycle_indices) - 1):
+            if cycle_indices[k + 1] < cycle_indices[k]:
+                out_of_order = True
         for i in range(cycle_indices[0], cycle_indices[-1] + 1):
             if i not in cycle_indices:
                 missing_indices.append(i)
+
+    # Validate any attached cumulative-hash checkpoints (Seam 48 fix)
+    for chk in getattr(ledger, "checkpoints", []) or []:
+        if chk.ledger_length < 0 or chk.ledger_length > len(ledger.entries):
+            return StabilityLedgerValidationReport(
+                valid=False,
+                entries_checked=len(ledger.entries),
+                details={"reason": f"Checkpoint {chk.checkpoint_id} length {chk.ledger_length} out of bounds"},
+            )
+        exp_cum_hash = (
+            ledger.entries[chk.ledger_length - 1].current_hash
+            if chk.ledger_length > 0
+            else "GENESIS_HASH"
+        )
+        if chk.cumulative_hash != exp_cum_hash:
+            return StabilityLedgerValidationReport(
+                valid=False,
+                entries_checked=len(ledger.entries),
+                details={
+                    "reason": f"Checkpoint {chk.checkpoint_id} cumulative hash mismatch",
+                    "expected": exp_cum_hash,
+                    "actual": chk.cumulative_hash,
+                },
+            )
                 
-    valid = len(missing_indices) == 0
+    valid = (len(missing_indices) == 0) and (not out_of_order)
     return StabilityLedgerValidationReport(
         valid=valid,
         entries_checked=len(ledger.entries),
         missing_indices=missing_indices,
         out_of_order=out_of_order,
-        details={"total_length": len(ledger.entries)}
+        details={"total_length": len(ledger.entries), "checkpoints_verified": len(getattr(ledger, "checkpoints", []) or [])}
     )
 
 

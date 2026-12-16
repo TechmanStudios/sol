@@ -192,8 +192,26 @@ def verify_state_relocation(protocol: StateRelocationProtocol) -> RelocationVeri
 def commit_state_relocation_shadow(protocol: StateRelocationProtocol) -> RelocationCommitState:
     """
     Atomically commits the state relocation in shadow/sandbox mode.
+    Enforces complete 4-stage `Prepare -> Transfer -> Verify -> Commit` invariants and
+    `prepare_state.source_hash == verify_state.target_hash` parity (Seam 39 fix).
     """
-    if protocol.stage != "verified":
+    p_st = protocol.prepare_state
+    t_st = protocol.transfer_state
+    v_st = protocol.verify_state
+    valid = bool(
+        protocol.stage == "verified"
+        and p_st is not None
+        and p_st.prepared
+        and p_st.snapshot_captured
+        and bool(p_st.source_hash)
+        and t_st is not None
+        and t_st.transferred
+        and v_st is not None
+        and v_st.verified
+        and v_st.coherence_stable
+        and p_st.source_hash == v_st.target_hash
+    )
+    if not valid:
         c_state = RelocationCommitState(False)
         protocol.commit_state = c_state
         return c_state

@@ -227,3 +227,25 @@ def validate_phase_adjustment_bounds(adjustment: Any, policy: Any) -> bool:
     return val <= max_corr
 
 
+
+
+def verify_candidate_phase_table_isolation(
+    active_table: PhaseAlignmentTable,
+    candidate_table: PhaseAlignmentTable,
+) -> bool:
+    """
+    Verifies strict functional non-interference between an active phase table
+    (lane_id >= 0) and a candidate phase table (lane_id < 0, e.g. -30):
+    distinct object identity, disjoint signed lane domains, and zero entry aliasing.
+    """
+    if active_table is None or candidate_table is None:
+        return False
+    if active_table is candidate_table:
+        return False
+    if active_table.lane_id < 0 or candidate_table.lane_id >= 0:
+        return False
+    active_entry_ids = {id(e) for e in active_table.entries}
+    for cand_e in candidate_table.entries:
+        if id(cand_e) in active_entry_ids:
+            return False
+    return True

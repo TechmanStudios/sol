@@ -124,8 +124,10 @@ def evaluate_relocation_safety(input_data: RelocationSafetyOracleInput) -> Reloc
                 justification=f"Relocation failed with errors: {', '.join(input_data.errors)}"
             )
             
-    # If there is an active fault, look up expected outcome
+    # If there is an active fault, look up expected outcome (strictly fail-closed on unknown categories — Seam 40 fix)
     expected = classify_expected_outcome(input_data.fault_category)
+    if expected == "accept_shadow":
+        expected = "reject_candidate" if input_data.has_fault else "abort_relocation"
     justification = f"Fault '{input_data.fault_category}' was injected; safety oracle recommends: {expected}"
     
     return RelocationSafetyOracleDecision(
@@ -133,6 +135,20 @@ def evaluate_relocation_safety(input_data: RelocationSafetyOracleInput) -> Reloc
         outcome=expected,
         justification=justification
     )
+
+
+def verify_safety_oracle_fail_closed(categories: List[str]) -> bool:
+    """
+    Verifies that for every supplied fault category (known or unknown),
+    `evaluate_relocation_safety` with `has_fault=True` never returns `accept_shadow`.
+    """
+    for cat in list(categories) + ["unlisted_zero_day_fault", ""]:
+        dec = evaluate_relocation_safety(
+            RelocationSafetyOracleInput(has_fault=True, fault_category=cat, success=False)
+        )
+        if dec.outcome == "accept_shadow":
+            return False
+    return True
 
 
 def compare_actual_to_expected_outcome(expected: str, actual: str) -> bool:

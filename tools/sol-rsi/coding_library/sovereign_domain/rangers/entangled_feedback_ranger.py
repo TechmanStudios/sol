@@ -115,6 +115,8 @@ class EntangledFeedbackRanger(LuminaRoamingAgent):
                 final_state = extract(res, "final_state")
                 if final_state:
                     phase_drift_after = extract(final_state, "drift", phase_drift_after)
+                    if hasattr(final_state, "cadence_drift") or (isinstance(final_state, dict) and "cadence_drift" in final_state):
+                        cadence_drift_after = extract(final_state, "cadence_drift", cadence_drift_after)
                     crosstalk_after = extract(final_state, "crosstalk", crosstalk_after)
                     boundary_reflection_after = extract(final_state, "reflection", boundary_reflection_after)
                     carrier_phase_error_after = extract(final_state, "carrier_error", carrier_phase_error_after)

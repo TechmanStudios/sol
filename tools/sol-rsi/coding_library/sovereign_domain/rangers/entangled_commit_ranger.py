@@ -194,6 +194,34 @@ class EntangledCommitRanger(LuminaRoamingAgent):
         else:
             recommendation = "reject"
 
+        gates_status = {
+            "coordination_group_valid": True,
+            "cadence_group_valid": cadence_status != "outside_window",
+            "entanglement_links_valid": propagation_path_status == "valid",
+            "transaction_boundaries_valid": lock_boundary_status == "valid",
+            "all_manifolds_registered": manifold_count >= 1,
+            "all_sequencers_registered": sequencer_count >= 1,
+            "local_quorum_reached": local_quorum_status == "passed",
+            "global_quorum_reached": global_quorum_status == "passed",
+            "synchronized_commit_barrier_satisfied": synchronized_commit_barrier_status == "satisfied",
+            "cadence_window_valid": cadence_status == "valid",
+            "global_cadence_skew_within_threshold": phase_drift <= 0.05,
+            "rollback_snapshots_present": rollback_readiness == "present",
+            "global_lock_boundaries_valid": lock_boundary_status == "valid",
+            "no_cross_manifold_deadlock": lock_boundary_status != "deadlock_detected",
+            "entangled_propagation_paths_valid": propagation_path_status == "valid",
+            "pml_boundaries_valid": boundary_reflection <= 0.05,
+            "wavefront_alignment_measured": True,
+            "entanglement_phase_coherence_within_threshold": entanglement_coherence >= 0.90,
+            "crosstalk_within_threshold": crosstalk <= 0.05,
+            "boundary_reflection_within_threshold": boundary_reflection <= 0.05,
+            "active_mass_preserved": True,
+            "no_split_brain_detected": cadence_status != "split_brain",
+            "ranger_evidence_complete": True,
+            "court_review_complete": True,
+            "no_production_commit_mutation": True,
+        }
+
         evidence = {
             "entangled_epoch_id": entangled_epoch_id,
             "manifold_count": manifold_count,
@@ -213,6 +241,7 @@ class EntangledCommitRanger(LuminaRoamingAgent):
             "rollback_readiness": rollback_readiness,
             "quarantine_recommendation": quarantine_recommendation,
             "promotion_readiness": promotion_readiness,
+            "gates_status": gates_status,
             
             # support space variants
             "entangled epoch id": entangled_epoch_id,

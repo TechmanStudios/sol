@@ -72,7 +72,15 @@ class WaveguideArithmeticReport:
 
 
 
-def plan_waveguide_addition(lhs: int, rhs: int, width: int, topology: Any, carry_in: int = 0, op: str = "ADD") -> WaveguideArithmeticPlan:
+def plan_waveguide_addition(
+    lhs: int,
+    rhs: int,
+    width: int,
+    topology: Any,
+    carry_in: int = 0,
+    op: str = "ADD",
+    strategy: str = "balanced",
+) -> WaveguideArithmeticPlan:
     """
     Formulates an execution plan for addition (ADD or ADC) over the waveguide topology.
     """
@@ -80,15 +88,29 @@ def plan_waveguide_addition(lhs: int, rhs: int, width: int, topology: Any, carry
     stages = [
         WaveguideArithmeticStage("local_lane_op", "Slice inputs into bytes and run speculative add8"),
         WaveguideArithmeticStage("generate_propagate", "Compute lane generate/propagate signals"),
-        WaveguideArithmeticStage("prefix_carry", "Execute prefix carry tree propagation"),
+        WaveguideArithmeticStage("prefix_carry", f"Execute {strategy} prefix carry tree propagation"),
         WaveguideArithmeticStage("lane_assembly", "Select speculative sums and assemble final word"),
-        WaveguideArithmeticStage("oracle_compare", "Validate final word against deterministic python oracle")
+        WaveguideArithmeticStage("oracle_compare", "Validate final word against deterministic python oracle"),
     ]
     plan_id = f"WAPLAN_ADD_{width}_{int(time.time() * 1000)}"
-    return WaveguideArithmeticPlan(plan_id=plan_id, intent=intent, topology=topology, stages=stages)
+    return WaveguideArithmeticPlan(
+        plan_id=plan_id,
+        intent=intent,
+        topology=topology,
+        stages=stages,
+        metadata={"prefix_strategy": strategy},
+    )
 
 
-def plan_waveguide_subtraction(lhs: int, rhs: int, width: int, topology: Any, borrow_in: int = 0, op: str = "SUB") -> WaveguideArithmeticPlan:
+def plan_waveguide_subtraction(
+    lhs: int,
+    rhs: int,
+    width: int,
+    topology: Any,
+    borrow_in: int = 0,
+    op: str = "SUB",
+    strategy: str = "balanced",
+) -> WaveguideArithmeticPlan:
     """
     Formulates an execution plan for subtraction (SUB or SBC) over the waveguide topology.
     """
@@ -96,15 +118,24 @@ def plan_waveguide_subtraction(lhs: int, rhs: int, width: int, topology: Any, bo
     stages = [
         WaveguideArithmeticStage("local_lane_op", "Slice inputs into bytes and run speculative sub8"),
         WaveguideArithmeticStage("generate_propagate", "Compute lane generate/propagate (borrow) signals"),
-        WaveguideArithmeticStage("prefix_carry", "Execute prefix carry tree propagation"),
+        WaveguideArithmeticStage("prefix_carry", f"Execute {strategy} prefix carry tree propagation"),
         WaveguideArithmeticStage("lane_assembly", "Select speculative differences and assemble final word"),
-        WaveguideArithmeticStage("oracle_compare", "Validate final word against deterministic python oracle")
+        WaveguideArithmeticStage("oracle_compare", "Validate final word against deterministic python oracle"),
     ]
     plan_id = f"WAPLAN_SUB_{width}_{int(time.time() * 1000)}"
-    return WaveguideArithmeticPlan(plan_id=plan_id, intent=intent, topology=topology, stages=stages)
+    return WaveguideArithmeticPlan(
+        plan_id=plan_id,
+        intent=intent,
+        topology=topology,
+        stages=stages,
+        metadata={"prefix_strategy": strategy},
+    )
 
 
-def execute_shadow_waveguide_arithmetic(plan: WaveguideArithmeticPlan) -> WaveguideArithmeticResult:
+def execute_shadow_waveguide_arithmetic(
+    plan: WaveguideArithmeticPlan,
+    strategy: Optional[str] = None,
+) -> WaveguideArithmeticResult:
     """
     Executes waveguide arithmetic in shadow mode.
     Splits operation into:
@@ -164,7 +195,8 @@ def execute_shadow_waveguide_arithmetic(plan: WaveguideArithmeticPlan) -> Wavegu
         lane_inputs.append(LaneCarryGeneratePropagate(lane_id=i, generate=gen, propagate=prop))
 
     # 3. Construct prefix carry tree and execute inter-lane carry
-    carry_tree = build_prefix_carry_tree(num_lanes, strategy="balanced")
+    eff_strategy = strategy or plan.metadata.get("prefix_strategy", "balanced")
+    carry_tree = build_prefix_carry_tree(num_lanes, strategy=eff_strategy)
     carry_plan = InterLaneCarryPlan(
         plan_id=f"ARITH_CARRY_{plan.plan_id}",
         carry_tree=carry_tree,
@@ -210,23 +242,41 @@ def execute_shadow_waveguide_arithmetic(plan: WaveguideArithmeticPlan) -> Wavegu
     )
 
 
-def compare_waveguide_arithmetic_oracle(result: WaveguideArithmeticResult, lhs: int, rhs: int, op: str) -> bool:
+def compare_waveguide_arithmetic_oracle(
+    result: WaveguideArithmeticResult,
+    lhs: int,
+    rhs: int,
+    op: str,
+    carry_in: Optional[int] = None,
+) -> bool:
     """
     Compares the pipeline result against a deterministic python oracle.
+    When `carry_in` is explicitly supplied for `ADC`/`SBC`, validates against the true
+    intent carry-in rather than trusting `result.trace.resolved_carries[0]` (Seam 37 fix).
     """
     width = len(result.trace.resolved_carries) * 8
     mask = (1 << width) - 1
     lhs_masked = lhs & mask
     rhs_masked = rhs & mask
-    carry_in = 1 if (op in ("ADC", "SBC") and result.trace.lane_generate_propagate and result.trace.resolved_carries[0]) else 0
+    if carry_in is not None:
+        eff_carry_in = int(carry_in) & 1 if op in ("ADC", "SBC") else 0
+    else:
+        eff_carry_in = (
+            1
+            if (
+                op in ("ADC", "SBC")
+                and result.trace.lane_generate_propagate
+                and result.trace.resolved_carries[0]
+            )
+            else 0
+        )
 
     if op == "ADD":
         expected = lhs_masked + rhs_masked
         expected_word = expected & mask
         expected_carry = 1 if expected > mask else 0
     elif op == "ADC":
-        # The carry_in into lane 0 is the initial carry_in
-        expected = lhs_masked + rhs_masked + carry_in
+        expected = lhs_masked + rhs_masked + eff_carry_in
         expected_word = expected & mask
         expected_carry = 1 if expected > mask else 0
     elif op == "SUB":
@@ -234,8 +284,8 @@ def compare_waveguide_arithmetic_oracle(result: WaveguideArithmeticResult, lhs: 
         expected_carry = 1 if lhs_masked < rhs_masked else 0
         expected_word = expected & mask
     elif op == "SBC":
-        expected = lhs_masked - rhs_masked - carry_in
-        expected_carry = 1 if lhs_masked < (rhs_masked + carry_in) else 0
+        expected = lhs_masked - rhs_masked - eff_carry_in
+        expected_carry = 1 if lhs_masked < (rhs_masked + eff_carry_in) else 0
         expected_word = expected & mask
     else:
         return False

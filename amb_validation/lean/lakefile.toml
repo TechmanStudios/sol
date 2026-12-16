@@ -1,0 +1,6 @@
+name = "AMB"
+version = "0.1.0"
+defaultTargets = ["AMB"]
+
+[[lean_lib]]
+name = "AMB"

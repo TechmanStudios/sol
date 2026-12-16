@@ -9,7 +9,7 @@ ensuring agreement on state hashes, cadence windows, and local/global quorums.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 import time
 
 @dataclass
@@ -223,14 +223,78 @@ def build_state_relocation_consensus_intent(relocation_report: Any, wavefront_re
     )
 
 
+def verify_entangled_vote_hash_and_readiness_agreement(
+    votes: List[EntangledWavefrontVote],
+) -> Tuple[bool, str, List[str]]:
+    """
+    Verifies per-vote state_hash unanimity, cadence_window_valid, and rollback_ready
+    across all EntangledWavefrontVotes (Seam 38 fix).
+    """
+    if not votes:
+        return False, "MISSING_VOTES", ["No entangled wavefront votes present."]
+    errs: List[str] = []
+    hashes = [str(getattr(v, "state_hash", "") or "") for v in votes]
+    if any(not h for h in hashes) or len(set(hashes)) > 1:
+        errs.append("Divergent or empty per-vote state_hash values.")
+    if any(not getattr(v, "cadence_window_valid", True) for v in votes):
+        errs.append("One or more participant votes reported invalid cadence window.")
+    if any(not getattr(v, "rollback_ready", True) for v in votes):
+        errs.append("One or more participant votes lacked rollback readiness.")
+    agreed_hash = hashes[0] if not errs else "MISMATCH"
+    return len(errs) == 0, agreed_hash, errs
+
+
+def build_verified_entangled_wavefront_consensus_decision(
+    intent: EntangledWavefrontConsensusIntent,
+    votes: List[EntangledWavefrontVote],
+) -> EntangledWavefrontConsensusDecision:
+    """
+    Constructively derives an `EntangledWavefrontConsensusDecision` from `intent` and
+    per-vote `state_hash`, `cadence_window_valid`, and `rollback_ready` guarantees.
+    """
+    validate_entangled_consensus_participants(intent)
+    q = evaluate_entangled_wavefront_quorum(intent, votes)
+    votes_ok, agreed_hash, vote_errs = verify_entangled_vote_hash_and_readiness_agreement(votes)
+    meta_mismatch = bool(
+        intent.metadata.get("state_hash_mismatch")
+        or intent.metadata.get("state_hash_agreement_failed")
+    )
+    hash_ok = bool(votes_ok and not meta_mismatch)
+    quorum_ok = bool(
+        q.local_quorum_passed
+        and q.global_quorum_passed
+        and q.sequencer_quorum_passed
+        and q.entanglement_links_valid
+    )
+    ok = bool(quorum_ok and hash_ok)
+    import uuid
+    reasons: List[str] = []
+    if not quorum_ok:
+        reasons.append("quorum or entanglement link check failed")
+    if meta_mismatch:
+        reasons.append("metadata state hash mismatch")
+    reasons.extend(vote_errs)
+    return EntangledWavefrontConsensusDecision(
+        decision_id=f"DEC_EWC_{uuid.uuid4().hex[:8]}",
+        status="approved" if ok else "rejected",
+        quorum=q,
+        state_hash_agreement=EntangledConsensusStateHash(
+            agreed_hash if hash_ok else "MISMATCH", hash_ok
+        ),
+        justification="Verified entangled wavefront consensus" if ok else "; ".join(reasons),
+    )
+
+
 def evaluate_state_relocation_consensus(
     intent: EntangledWavefrontConsensusIntent,
     votes: List[EntangledWavefrontVote]
 ) -> EntangledWavefrontConsensusDecision:
     """
-    Evaluates relocation-aware consensus votes and checks.
+    Evaluates relocation-aware consensus votes and checks, including per-vote state_hash,
+    cadence_window_valid, and rollback_ready fields (Seam 38 fix).
     """
     q = evaluate_entangled_wavefront_quorum(intent, votes)
+    votes_ok, agreed_hash, vote_errs = verify_entangled_vote_hash_and_readiness_agreement(votes)
     
     meta = intent.metadata
     errors = []
@@ -238,22 +302,39 @@ def evaluate_state_relocation_consensus(
     if meta.get("unstable_propagation") or meta.get("unstable_feedback"):
         errors.append("Wavefront coherence failure.")
         
-    has_agreement = not meta.get("state_hash_mismatch") and not meta.get("state_hash_agreement_failed")
+    has_agreement = (
+        not meta.get("state_hash_mismatch")
+        and not meta.get("state_hash_agreement_failed")
+        and len({str(getattr(v, "state_hash", "") or "") for v in votes}) == 1
+        and all(bool(getattr(v, "state_hash", "")) for v in votes)
+    )
     if not has_agreement:
         errors.append("State hash agreement failed.")
         
-    if meta.get("outside_cadence_window") or meta.get("outside_window"):
+    if (
+        meta.get("outside_cadence_window")
+        or meta.get("outside_window")
+        or any(not getattr(v, "cadence_window_valid", True) for v in votes)
+    ):
         errors.append("Cadence window validity check failed.")
         
-    if meta.get("missing_rollback_snapshot"):
+    if (
+        meta.get("missing_rollback_snapshot")
+        or any(not getattr(v, "rollback_ready", True) for v in votes)
+    ):
         errors.append("Rollback readiness check failed.")
         
     if not q.local_quorum_passed:
         errors.append("Local quorum failed.")
     if not q.global_quorum_passed:
         errors.append("Global quorum failed.")
+    if not q.sequencer_quorum_passed:
+        errors.append("Sequencer quorum failed.")
     if not q.entanglement_links_valid:
         errors.append("Entanglement link validity failed.")
+    for ve in vote_errs:
+        if ve not in errors and not has_agreement:
+            pass
         
     success = len(errors) == 0
     import uuid
@@ -263,7 +344,9 @@ def evaluate_state_relocation_consensus(
         decision_id=dec_id,
         status="approved" if success else "rejected",
         quorum=q,
-        state_hash_agreement=EntangledConsensusStateHash("HASH_OK" if has_agreement else "MISMATCH", has_agreement),
+        state_hash_agreement=EntangledConsensusStateHash(
+            agreed_hash if has_agreement else "MISMATCH", has_agreement
+        ),
         justification="Relocation consensus passed" if success else "; ".join(errors)
     )
 

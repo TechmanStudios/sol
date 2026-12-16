@@ -544,3 +544,43 @@ def validate_distributed_calibration_after_relocation(calibration_report: Any) -
 
 
 
+
+
+def simulate_closed_loop_lyapunov_calibration(
+    initial_drift: float,
+    policy: CalibrationLoopPolicy,
+    steps: int,
+    gain: float = 0.5,
+) -> Dict[str, Any]:
+    """
+    Simulates true closed-loop state-feedback phase calibration:
+      d_{k+1} = d_k + clamp(-gain * d_k, -max_phase_correction, max_phase_correction)
+    and certifies monotone Lyapunov drift contraction (|d_{k+1}| <= |d_k| at every step).
+    """
+    c_max = min(float(policy.max_phase_correction), float(policy.max_adjustment_magnitude))
+    if c_max <= 0.0 or not math.isfinite(c_max) or not (0.0 < gain <= 1.0):
+        raise ValueError("Invalid closed-loop Lyapunov gain or correction bound.")
+    trajectory = [float(initial_drift)]
+    adjustments: List[float] = []
+    monotone_non_increasing = True
+    strictly_contracted = abs(initial_drift) > 0.0 and steps > 0
+    cur = float(initial_drift)
+    for _ in range(max(0, min(int(steps), int(policy.max_steps)))):
+        raw_delta = -gain * cur
+        clamped_delta = max(-c_max, min(c_max, raw_delta))
+        nxt = cur + clamped_delta
+        if abs(nxt) > abs(cur) + 1e-12:
+            monotone_non_increasing = False
+        adjustments.append(clamped_delta)
+        trajectory.append(nxt)
+        cur = nxt
+    if steps > 0 and abs(initial_drift) > 1e-12:
+        strictly_contracted = abs(trajectory[-1]) < abs(initial_drift) - 1e-12
+    return {
+        "initial_drift": float(initial_drift),
+        "final_drift": float(trajectory[-1]),
+        "trajectory": trajectory,
+        "adjustments": adjustments,
+        "monotone_non_increasing": monotone_non_increasing,
+        "strictly_contracted": strictly_contracted,
+    }

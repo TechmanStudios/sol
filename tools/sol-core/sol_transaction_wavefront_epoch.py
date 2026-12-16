@@ -76,13 +76,47 @@ def register_wavefront_checkpoint(epoch: TransactionWavefrontEpoch, checkpoint: 
     # Re-evaluate barrier
     epoch.barrier.satisfied = evaluate_wavefront_commit_barrier(epoch)
 
-def evaluate_wavefront_commit_barrier(epoch: TransactionWavefrontEpoch) -> bool:
+def verify_wavefront_checkpoint_hash_consensus(
+    epoch: TransactionWavefrontEpoch,
+    expected_state_hash: Optional[str] = None,
+) -> bool:
+    """
+    Verifies that every required checkpoint in `epoch` completed AND shares a single
+    uniform non-empty `state_hash` (matching `expected_state_hash` when specified).
+    """
     if not epoch.barrier.required_checkpoints:
         return False
+    observed_hashes = set()
     for req_m in epoch.barrier.required_checkpoints:
         checkpoint = epoch.checkpoints.get(req_m)
         if checkpoint is None or not checkpoint.completed:
             return False
+        if not checkpoint.state_hash:
+            return False
+        observed_hashes.add(str(checkpoint.state_hash))
+    if len(observed_hashes) != 1:
+        return False
+    target_hash = expected_state_hash or (epoch.metadata or {}).get("expected_state_hash")
+    if target_hash is not None and next(iter(observed_hashes)) != str(target_hash):
+        return False
+    return True
+
+
+def evaluate_wavefront_commit_barrier(epoch: TransactionWavefrontEpoch) -> bool:
+    if not epoch.barrier.required_checkpoints:
+        return False
+    non_empty_hashes = set()
+    for req_m in epoch.barrier.required_checkpoints:
+        checkpoint = epoch.checkpoints.get(req_m)
+        if checkpoint is None or not checkpoint.completed:
+            return False
+        if checkpoint.state_hash:
+            non_empty_hashes.add(str(checkpoint.state_hash))
+    if len(non_empty_hashes) > 1:
+        return False
+    expected_hash = (epoch.metadata or {}).get("expected_state_hash")
+    if expected_hash and non_empty_hashes and next(iter(non_empty_hashes)) != str(expected_hash):
+        return False
     return True
 
 def commit_shadow_wavefront_transaction(epoch: TransactionWavefrontEpoch) -> WavefrontTransactionReport:

@@ -36,6 +36,7 @@ class EntangledFeedbackLoopState:
     crosstalk: float
     reflection: float
     carrier_error: float
+    cadence_drift: float = 0.0
 
 @dataclass
 class EntangledFeedbackSignal:
@@ -69,6 +70,7 @@ class EntangledFeedbackLoopReport:
     result: EntangledFeedbackLoopResult
     passed_gates: bool
     history: List[EntangledFeedbackStep] = field(default_factory=list)
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
 
 def build_entangled_feedback_loop(
@@ -134,39 +136,69 @@ def run_shadow_entangled_feedback_loop(
 
     history = []
     
-    # Compile initial state from observations
+    # Compile initial state from observations (Seam 35 fix: track all 3 active drift axes)
     drift = max([extract(obs, "phase_drift", 0.0) for obs in observations]) if observations else 0.02
+    cadence_drift = max([extract(obs, "cadence_drift", 0.0) for obs in observations]) if observations else 0.0
     coherence = min([extract(obs, "phase_coherence", 1.0) for obs in observations]) if observations else 0.95
     crosstalk = max([extract(obs, "crosstalk", 0.0) for obs in observations]) if observations else 0.01
     reflection = max([extract(obs, "boundary_reflection", 0.0) for obs in observations]) if observations else 0.01
     carrier_error = max([extract(obs, "carrier_phase_error", 0.0) for obs in observations]) if observations else 0.01
 
-    # Simulate steps reduction
+    target_manifolds = []
+    for tgt in loop.get("targets", []) or []:
+        t_m = extract(tgt, "target_manifold_id") or extract(tgt, "manifold_id")
+        if t_m and t_m not in target_manifolds:
+            target_manifolds.append(str(t_m))
+    if not target_manifolds:
+        target_manifolds = ["M1"]
+
+    # Simulate multi-axis box-clamped Lyapunov reduction
     current_drift = drift
+    current_cadence_drift = cadence_drift
+    current_carrier_error = carrier_error
     current_coherence = coherence
     step_count = min(3, policy.max_steps)
     
     errors = []
     
     for idx in range(step_count):
-        # Apply feedback formula to reduce drift
         gain = 0.5
         adj = -gain * current_drift
-        
-        # Enforce max adjustment bounds
         if abs(adj) > policy.max_phase_adjustment:
             adj = policy.max_phase_adjustment if adj > 0 else -policy.max_phase_adjustment
+
+        cad_adj = -gain * current_cadence_drift
+        if abs(cad_adj) > policy.max_cadence_adjustment:
+            cad_adj = policy.max_cadence_adjustment if cad_adj > 0 else -policy.max_cadence_adjustment
+
+        car_adj = -gain * current_carrier_error
+        if abs(car_adj) > policy.max_carrier_adjustment:
+            car_adj = policy.max_carrier_adjustment if car_adj > 0 else -policy.max_carrier_adjustment
             
         current_drift += adj
+        current_cadence_drift += cad_adj
+        current_carrier_error += car_adj
         current_coherence = 1.0 - abs(current_drift)
         
         sig = EntangledFeedbackSignal(
             signal_id=f"SIG_{idx}",
-            error_vector={"phase_drift": current_drift}
+            error_vector={
+                "phase_drift": current_drift,
+                "cadence_drift": current_cadence_drift,
+                "carrier_phase_error": current_carrier_error,
+            }
         )
         action = EntangledFeedbackAction(
             action_id=f"ACT_{idx}",
-            adjustments=[{"manifold_id": "M1", "phase_adjustment": adj}]
+            adjustments=[
+                {
+                    "manifold_id": m_id,
+                    "phase_adjustment": adj,
+                    "cadence_adjustment": cad_adj,
+                    "carrier_adjustment": car_adj,
+                }
+                for m_id in target_manifolds
+            ]
         )
         state = EntangledFeedbackLoopState(
             state_id=f"STATE_{idx}",
@@ -174,7 +206,8 @@ def run_shadow_entangled_feedback_loop(
             drift=current_drift,
             crosstalk=crosstalk,
             reflection=reflection,
-            carrier_error=carrier_error
+            carrier_error=current_carrier_error,
+            cadence_drift=current_cadence_drift,
         )
         history.append(EntangledFeedbackStep(
             step_idx=idx + 1,
@@ -183,10 +216,16 @@ def run_shadow_entangled_feedback_loop(
             resulting_state=state
         ))
 
-    # Check for abort/failure conditions
+    # Check for abort/failure conditions across all 3 drift axes
     abort_thresh = policy.abort_thresholds.get("max_drift", 0.10)
-    if current_drift > abort_thresh:
+    if abs(current_drift) > abort_thresh:
         errors.append(f"Feedback loop aborted: drift {current_drift} exceeds limit {abort_thresh}.")
+    abort_cad_thresh = policy.abort_thresholds.get("max_cadence_drift", 0.10)
+    if abs(current_cadence_drift) > abort_cad_thresh:
+        errors.append(f"Feedback loop aborted: cadence drift {current_cadence_drift} exceeds limit {abort_cad_thresh}.")
+    abort_car_thresh = policy.abort_thresholds.get("max_carrier_error", 0.10)
+    if abs(current_carrier_error) > abort_car_thresh:
+        errors.append(f"Feedback loop aborted: carrier phase error {current_carrier_error} exceeds limit {abort_car_thresh}.")
 
     success = len(errors) == 0
     

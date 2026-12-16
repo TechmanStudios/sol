@@ -66,13 +66,27 @@ def compare_state_hashes(
     after: StateHashSnapshot
 ) -> StateHashComparison:
     """
-    Compares before/after snapshots and detects mismatching state references.
+    Compares before/after snapshots across the full union of state references (Seam 39 fix):
+    blocks `None == None` missing-hash spoofing and asymmetric reference-list injection.
     """
     mismatches = []
-    for ref in before.state_refs:
+    before_set = set(before.state_refs)
+    after_set = set(after.state_refs)
+    all_refs = list(dict.fromkeys(list(before.state_refs) + list(after.state_refs)))
+    if not all_refs:
+        return StateHashComparison(before=before, after=after, agreed=False, mismatching_refs=["<empty_refs>"])
+    for ref in all_refs:
         val_before = before.state_hashes.get(ref)
         val_after = after.state_hashes.get(ref)
-        if val_before != val_after:
+        if (
+            ref not in before_set
+            or ref not in after_set
+            or val_before is None
+            or val_after is None
+            or str(val_before) == ""
+            or str(val_after) == ""
+            or val_before != val_after
+        ):
             mismatches.append(ref)
             
     agreed = len(mismatches) == 0

@@ -131,24 +131,67 @@ def build_prefix_carry_tree(lane_count: int, strategy: str = "balanced") -> Pref
         root_nodes = [f"N_L{depth}_Idx{i}" for i in range(lane_count)]
         
     elif strategy == "brent_kung_shadow":
-        # Brent-Kung: reduction sweep then distribution sweep
-        depth = 2 * int(math.ceil(math.log2(lane_count))) - 1
-        # Logical placeholder nodes and edges mapping the sweep
+        # Brent-Kung: true up-sweep reduction (k = log2(L)) + down-sweep distribution (k - 1)
+        k = int(math.ceil(math.log2(lane_count)))
+        depth = 2 * k - 1
+        prev_spans = [[i] for i in range(lane_count)]
         for level in range(1, depth + 1):
-            for i in range(lane_count):
-                node_id = f"N_L{level}_Idx{i}"
-                nodes.append(PrefixCarryNode(node_id, level, [i], False, False))
-                edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+            cur_spans: List[List[int]] = []
+            if level <= k:
+                stride = 2 ** level
+                half = 2 ** (level - 1)
+                for i in range(lane_count):
+                    node_id = f"N_L{level}_Idx{i}"
+                    if (i + 1) % stride == 0 and i >= half:
+                        span = sorted(set(prev_spans[i - half] + prev_spans[i]))
+                        nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i-half}", node_id))
+                        cur_spans.append(span)
+                    else:
+                        span = list(prev_spans[i])
+                        nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                        cur_spans.append(span)
+            else:
+                d_step = 2 ** (depth - level)
+                for i in range(lane_count):
+                    node_id = f"N_L{level}_Idx{i}"
+                    if i >= d_step and ((i + 1 - d_step) % (2 * d_step) == 0):
+                        span = sorted(set(prev_spans[i - d_step] + prev_spans[i]))
+                        nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i-d_step}", node_id))
+                        cur_spans.append(span)
+                    else:
+                        span = list(prev_spans[i])
+                        nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                        edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                        cur_spans.append(span)
+            prev_spans = cur_spans
         root_nodes = [f"N_L{depth}_Idx{i}" for i in range(lane_count)]
         
     else:  # balanced
-        # Balanced binary reduction tree layout
+        # Balanced binary prefix reduction layout
         depth = int(math.ceil(math.log2(lane_count)))
+        prev_spans = [[i] for i in range(lane_count)]
         for level in range(1, depth + 1):
+            step = 2 ** (level - 1)
+            cur_spans = []
             for i in range(lane_count):
                 node_id = f"N_L{level}_Idx{i}"
-                nodes.append(PrefixCarryNode(node_id, level, [i], False, False))
-                edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                if i >= step:
+                    span = sorted(set(prev_spans[i - step] + prev_spans[i]))
+                    nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                    edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                    edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i-step}", node_id))
+                    cur_spans.append(span)
+                else:
+                    span = list(prev_spans[i])
+                    nodes.append(PrefixCarryNode(node_id, level, span, False, False))
+                    edges.append(PrefixCarryEdge(f"N_L{level-1}_Idx{i}", node_id))
+                    cur_spans.append(span)
+            prev_spans = cur_spans
         root_nodes = [f"N_L{depth}_Idx{i}" for i in range(lane_count)]
 
     return PrefixCarryTree(
@@ -181,50 +224,263 @@ def validate_prefix_carry_tree(tree: PrefixCarryTree) -> bool:
     return True
 
 
-def execute_shadow_prefix_carry(plan: InterLaneCarryPlan) -> InterLaneCarryResult:
+def gp_compose_pair(hi_g: bool, hi_p: bool, lo_g: bool, lo_p: bool) -> Tuple[bool, bool]:
     """
-    Executes inter-lane prefix carry propagation in shadow mode.
-    Simulates tree evaluations to resolve final carries for each lane.
+    Associative (non-commutative) carry/borrow lookahead semigroup operator
+    verified in `AMB/WaveguidePhysics.lean` (`gpCompose`) and `AMB/MultiLaneWideWord.lean`:
+      (g_hi, p_hi) o (g_lo, p_lo) = (g_hi or (p_hi and g_lo), p_hi and p_lo)
+    """
+    return bool(hi_g or (hi_p and lo_g)), bool(hi_p and lo_p)
+
+
+def eval_gp_signal(g: bool, p: bool, carry_in: bool) -> bool:
+    """Evaluates a (generate, propagate) summary against an incoming carry/borrow bit."""
+    return bool(g or (p and carry_in))
+
+
+def simd_boundary_kill_mask(mode: str) -> Tuple[bool, ...]:
+    """
+    Returns the 8-lane Level-0 SWAR sub-word MSB carry-kill mask verified in
+    `AMB/SimdHcam.lean` (`maskSubwordGP`):
+      - `uint8x8` : kill carry-out on all 8 byte lanes `{0..7}`,
+      - `uint16x4`: kill carry-out on halfword MSB lanes `{1, 3, 5, 7}`,
+      - `uint32x2`: kill carry-out on word MSB lanes `{3, 7}` (`Spine_0` / `Bridge_3_4`),
+      - `uint64x1`: unmasked 64-bit WideWord `{}`.
+    """
+    masks: Dict[str, Tuple[bool, ...]] = {
+        "uint8x8": (True, True, True, True, True, True, True, True),
+        "uint16x4": (False, True, False, True, False, True, False, True),
+        "uint32x2": (False, False, False, True, False, False, False, True),
+        "uint64x1": (False, False, False, False, False, False, False, False),
+    }
+    if mode not in masks:
+        raise ValueError(f"Unsupported SIMD mode for partitioned Kogge-Stone: {mode}")
+    return masks[mode]
+
+
+def execute_partitioned_simd_kogge_stone(
+    lane_inputs: List[LaneCarryGeneratePropagate],
+    mode: str,
+    carry_in: bool = False,
+    enforce_subword_kill: bool = True,
+) -> InterLaneCarryResult:
+    """
+    Executes partitioned SWAR SIMD carry/borrow resolution across 8 byte lanes on the
+    unmodified 3-stage `kogge_stone_shadow` `PrefixCarryTree` by applying `simd_boundary_kill_mask`
+    at Level 0 (`AMB/SimdHcam.lean`).
+    """
+    if len(lane_inputs) != 8:
+        raise ValueError(f"Partitioned 64-bit SIMD Kogge-Stone requires 8 byte lanes, got {len(lane_inputs)}")
+    kill_mask = simd_boundary_kill_mask(mode)
+    masked_inputs = [
+        LaneCarryGeneratePropagate(
+            lane_id=li.lane_id,
+            generate=False if (enforce_subword_kill and kill_mask[idx]) else bool(li.generate),
+            propagate=False if (enforce_subword_kill and kill_mask[idx]) else bool(li.propagate),
+        )
+        for idx, li in enumerate(lane_inputs)
+    ]
+    tree8 = build_prefix_carry_tree(8, strategy="kogge_stone_shadow")
+    plan8 = InterLaneCarryPlan(
+        plan_id=f"SIMD_KS8_{mode}",
+        carry_tree=tree8,
+        lane_inputs=masked_inputs,
+        carry_in=False if (enforce_subword_kill and mode != "uint64x1") else bool(carry_in),
+    )
+    return execute_kogge_stone_prefix_carry(plan8)
+
+
+def execute_kogge_stone_prefix_carry(plan: InterLaneCarryPlan) -> InterLaneCarryResult:
+    """
+    Executes logarithmic O(log2 L) Kogge-Stone parallel prefix carry/borrow propagation
+    across `L in {2, 4, 8}` lanes strictly via DAG level composition (`gp_compose_pair`),
+    matching `koggeStone4` (depth 2) and `koggeStone8` (depth 3) in `AMB/MultiLaneWideWord.lean`.
     """
     validate_prefix_carry_tree(plan.carry_tree)
-    
-    inputs = {inp.lane_id: inp for inp in plan.lane_inputs}
     num_lanes = plan.carry_tree.lane_count
-    
-    # Sequential equivalent carry resolution for validation/oracle matching
-    carries = [plan.carry_in]
-    current_carry = plan.carry_in
-    for i in range(num_lanes - 1):
-        inp = inputs.get(i)
-        if inp:
-            current_carry = inp.generate or (inp.propagate and current_carry)
-        carries.append(current_carry)
-        
-    last_inp = inputs.get(num_lanes - 1)
-    if last_inp:
-        carry_out = last_inp.generate or (last_inp.propagate and current_carry)
-    else:
-        carry_out = current_carry
-        
-    # Populating node evaluation traces for auditing
-    node_evals = {}
-    for node in plan.carry_tree.nodes:
-        # Evaluate logical values based on inputs
-        if len(node.lane_indices) == 1:
-            idx = node.lane_indices[0]
-            inp = inputs.get(idx)
-            g = inp.generate if inp else False
-            p = inp.propagate if inp else False
-        else:
-            # Combine range: e.g. group of lanes
-            g = any(inputs[idx].generate for idx in node.lane_indices if idx in inputs)
-            p = all(inputs[idx].propagate for idx in node.lane_indices if idx in inputs)
-        node_evals[node.node_id] = {"g": g, "p": p}
-        
+    depth = int(math.ceil(math.log2(num_lanes)))
+    inputs = {inp.lane_id: inp for inp in plan.lane_inputs}
+
+    level_gp: List[List[Tuple[bool, bool]]] = [
+        [
+            (
+                bool(inputs[i].generate) if i in inputs else False,
+                bool(inputs[i].propagate) if i in inputs else False,
+            )
+            for i in range(num_lanes)
+        ]
+    ]
+    node_evals: Dict[str, Any] = {
+        f"N_L0_Idx{i}": {"g": level_gp[0][i][0], "p": level_gp[0][i][1]}
+        for i in range(num_lanes)
+    }
+
+    for level in range(1, depth + 1):
+        step = 2 ** (level - 1)
+        prev = level_gp[level - 1]
+        cur: List[Tuple[bool, bool]] = []
+        for i in range(num_lanes):
+            if i >= step:
+                g_val, p_val = gp_compose_pair(
+                    prev[i][0], prev[i][1], prev[i - step][0], prev[i - step][1]
+                )
+            else:
+                g_val, p_val = prev[i]
+            cur.append((g_val, p_val))
+            node_evals[f"N_L{level}_Idx{i}"] = {"g": g_val, "p": p_val}
+        level_gp.append(cur)
+
+    c_in = bool(plan.carry_in)
+    roots = level_gp[depth]
+    carries = [c_in] + [
+        eval_gp_signal(roots[i][0], roots[i][1], c_in) for i in range(num_lanes - 1)
+    ]
+    carry_out = eval_gp_signal(roots[num_lanes - 1][0], roots[num_lanes - 1][1], c_in)
+
     return InterLaneCarryResult(
         carries=carries,
         carry_out=carry_out,
-        node_evaluations=node_evals
+        node_evaluations=node_evals,
+    )
+
+
+def execute_brent_kung_prefix_carry(plan: InterLaneCarryPlan) -> InterLaneCarryResult:
+    """
+    Executes true 2*log2(L) - 1 Brent-Kung parallel prefix carry/borrow propagation
+    (up-sweep reduction + down-sweep distribution) strictly via associative `gp_compose_pair`,
+    matching `brentKung8` in `AMB/ArithmeticAtomicRelocationFaultRebalance.lean` (Seam 37 fix).
+    """
+    validate_prefix_carry_tree(plan.carry_tree)
+    num_lanes = plan.carry_tree.lane_count
+    k = int(math.ceil(math.log2(num_lanes)))
+    depth = 2 * k - 1
+    inputs = {inp.lane_id: inp for inp in plan.lane_inputs}
+
+    level_gp: List[List[Tuple[bool, bool]]] = [
+        [
+            (
+                bool(inputs[i].generate) if i in inputs else False,
+                bool(inputs[i].propagate) if i in inputs else False,
+            )
+            for i in range(num_lanes)
+        ]
+    ]
+    node_evals: Dict[str, Any] = {
+        f"N_L0_Idx{i}": {"g": level_gp[0][i][0], "p": level_gp[0][i][1]}
+        for i in range(num_lanes)
+    }
+
+    for level in range(1, depth + 1):
+        prev = level_gp[level - 1]
+        cur: List[Tuple[bool, bool]] = []
+        if level <= k:
+            stride = 2 ** level
+            half = 2 ** (level - 1)
+            for i in range(num_lanes):
+                if (i + 1) % stride == 0 and i >= half:
+                    g_val, p_val = gp_compose_pair(
+                        prev[i][0], prev[i][1], prev[i - half][0], prev[i - half][1]
+                    )
+                else:
+                    g_val, p_val = prev[i]
+                cur.append((g_val, p_val))
+                node_evals[f"N_L{level}_Idx{i}"] = {"g": g_val, "p": p_val}
+        else:
+            d_step = 2 ** (depth - level)
+            for i in range(num_lanes):
+                if i >= d_step and ((i + 1 - d_step) % (2 * d_step) == 0):
+                    g_val, p_val = gp_compose_pair(
+                        prev[i][0], prev[i][1], prev[i - d_step][0], prev[i - d_step][1]
+                    )
+                else:
+                    g_val, p_val = prev[i]
+                cur.append((g_val, p_val))
+                node_evals[f"N_L{level}_Idx{i}"] = {"g": g_val, "p": p_val}
+        level_gp.append(cur)
+
+    c_in = bool(plan.carry_in)
+    roots = level_gp[depth]
+    carries = [c_in] + [
+        eval_gp_signal(roots[i][0], roots[i][1], c_in) for i in range(num_lanes - 1)
+    ]
+    carry_out = eval_gp_signal(roots[num_lanes - 1][0], roots[num_lanes - 1][1], c_in)
+    return InterLaneCarryResult(
+        carries=carries,
+        carry_out=carry_out,
+        node_evaluations=node_evals,
+    )
+
+
+def verify_prefix_strategy_equivalence(
+    lane_inputs: List[LaneCarryGeneratePropagate],
+    carry_in: bool = False,
+) -> bool:
+    """
+    Verifies that `balanced`, `kogge_stone_shadow`, and `brent_kung_shadow` DAG evaluations
+    yield 100% identical per-lane carries and `carry_out`.
+    """
+    num_lanes = len(lane_inputs)
+    if num_lanes not in (2, 4, 8):
+        return False
+    results = []
+    for strat in ("balanced", "kogge_stone_shadow", "brent_kung_shadow"):
+        t = build_prefix_carry_tree(num_lanes, strategy=strat)
+        p = InterLaneCarryPlan(f"EQ_{strat}", t, list(lane_inputs), carry_in=bool(carry_in))
+        results.append(execute_shadow_prefix_carry(p))
+    base = results[0]
+    return all(
+        r.carries == base.carries and r.carry_out == base.carry_out
+        for r in results[1:]
+    )
+
+
+def execute_shadow_prefix_carry(plan: InterLaneCarryPlan) -> InterLaneCarryResult:
+    """
+    Executes inter-lane prefix carry propagation in shadow mode.
+    Delegates `kogge_stone_shadow` and `brent_kung_shadow` plans directly to their
+    Lean-4-verified logarithmic DAG evaluators, and reduces multi-lane node ranges
+    via associative `gp_compose_pair` (fixing naive `any(generate)`).
+    """
+    validate_prefix_carry_tree(plan.carry_tree)
+    if plan.carry_tree.strategy == "kogge_stone_shadow":
+        return execute_kogge_stone_prefix_carry(plan)
+    if plan.carry_tree.strategy == "brent_kung_shadow":
+        return execute_brent_kung_prefix_carry(plan)
+
+    inputs = {inp.lane_id: inp for inp in plan.lane_inputs}
+    num_lanes = plan.carry_tree.lane_count
+
+    carries = [bool(plan.carry_in)]
+    current_carry = bool(plan.carry_in)
+    for i in range(num_lanes - 1):
+        inp = inputs.get(i)
+        if inp:
+            current_carry = eval_gp_signal(inp.generate, inp.propagate, current_carry)
+        carries.append(current_carry)
+
+    last_inp = inputs.get(num_lanes - 1)
+    if last_inp:
+        carry_out = eval_gp_signal(last_inp.generate, last_inp.propagate, current_carry)
+    else:
+        carry_out = current_carry
+
+    node_evals: Dict[str, Any] = {}
+    for node in plan.carry_tree.nodes:
+        ordered = sorted(idx for idx in node.lane_indices if idx in inputs)
+        if not ordered:
+            g, p = False, False
+        else:
+            first = inputs[ordered[0]]
+            g, p = bool(first.generate), bool(first.propagate)
+            for idx in ordered[1:]:
+                nxt = inputs[idx]
+                g, p = gp_compose_pair(bool(nxt.generate), bool(nxt.propagate), g, p)
+        node_evals[node.node_id] = {"g": g, "p": p}
+
+    return InterLaneCarryResult(
+        carries=carries,
+        carry_out=carry_out,
+        node_evaluations=node_evals,
     )
 
 

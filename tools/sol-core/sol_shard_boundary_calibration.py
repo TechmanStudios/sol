@@ -141,7 +141,8 @@ def measure_boundary_group_drift(group: ShardBoundaryGroup, telemetry: Any) -> S
 def plan_boundary_group_calibration(
     group: ShardBoundaryGroup,
     drift_report: ShardBoundaryDriftReport,
-    policy: Any
+    policy: Any,
+    candidate_lane_id: int = -30,
 ) -> ShardBoundaryCalibrationPlan:
     """
     Generates calibration adjustment plan, including candidate phase table offsets.
@@ -154,8 +155,8 @@ def plan_boundary_group_calibration(
         target_channel=(11.0, "sin")
     )
 
-    # Initialize a candidate phase table (separate from default phase tables)
-    raw_table = build_default_phase_table(lane_id=0, periods=[11.0, 13.0, 17.0, 19.0])
+    # Initialize a candidate phase table (separate from default phase tables via negative lane_id)
+    raw_table = build_default_phase_table(lane_id=candidate_lane_id, periods=[11.0, 13.0, 17.0, 19.0])
     
     # Calculate bounded phase correction suggestion
     max_phase_nudge = getattr(policy, "max_phase_nudge", 0.05) if policy else 0.05
@@ -168,7 +169,7 @@ def plan_boundary_group_calibration(
         bounded_delta: float
         target_lane: int
 
-    corr = MockCorrection(target_channel=(11.0, "sin"), bounded_delta=clamped_nudge, target_lane=0)
+    corr = MockCorrection(target_channel=(11.0, "sin"), bounded_delta=clamped_nudge, target_lane=candidate_lane_id)
     candidate_table = apply_candidate_phase_correction(raw_table, corr)
 
     plan_id = f"SBCALPLAN_{group.group_id}_{int(time.time())}"

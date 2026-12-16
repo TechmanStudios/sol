@@ -380,3 +380,33 @@ def run_shadow_simd_pipeline_on_assembled_cores(
     )
 
 
+
+
+def verify_simd_lane_partition_completeness(
+    binding_map: SIMDCoreFabricMap,
+    expected_num_lanes: int,
+) -> bool:
+    """
+    Hardened SIMD partition verifier (Seam 31): ensures that for every SIMD mode
+    present in `binding_map`, active core bindings partition `{0, ..., expected_num_lanes - 1}`
+    completely and pairwise-disjointly (zero duplicate lane assignments, zero dropped lanes).
+    """
+    if binding_map is None or not binding_map.bindings or expected_num_lanes <= 0:
+        return False
+    expected_domain = set(range(expected_num_lanes))
+    by_mode: Dict[str, List[List[int]]] = {}
+    for b in binding_map.bindings:
+        if not b.core_id or not b.simd_mode or not b.waveguide_lane_ids:
+            return False
+        by_mode.setdefault(b.simd_mode, []).append(list(b.waveguide_lane_ids))
+    if not by_mode:
+        return False
+    for _mode, slices in by_mode.items():
+        flat: List[int] = []
+        for sl in slices:
+            if len(sl) != len(set(sl)):
+                return False
+            flat.extend(sl)
+        if len(flat) != expected_num_lanes or set(flat) != expected_domain:
+            return False
+    return True

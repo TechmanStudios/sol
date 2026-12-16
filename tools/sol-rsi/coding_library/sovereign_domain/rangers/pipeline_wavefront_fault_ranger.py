@@ -64,11 +64,14 @@ class PipelineWavefrontFaultRanger(LuminaRoamingAgent):
         active_table_protection_status = "none"
         safety_oracle_agreement = False
         quarantine_status = "clean"
+        quarantine_recommendation = "none"
         promotion_readiness = True
 
         # 1. Fault Matrix Report
         if fault_matrix_report is not None:
             self.travel(fault_matrix_report)
+            if not bool(extract(fault_matrix_report, "passed_audit", True)):
+                promotion_readiness = False
             results = extract(fault_matrix_report, "results", []) or []
             total_fault_cases = len(results)
             passed_fault_cases = sum(1 for r in results if extract(r, "success", False))
@@ -128,15 +131,17 @@ class PipelineWavefrontFaultRanger(LuminaRoamingAgent):
             if not passed:
                 promotion_readiness = False
 
-        # 6. Safety Oracle Report
+        # 6. Safety Oracle Report (Seam 47 fix: unsafe oracle outcomes block promotion_readiness)
         if oracle_report is not None:
             self.travel(oracle_report)
             decision = extract(oracle_report, "decision")
             outcome = extract(decision, "outcome") if decision else None
-            # If the safety oracle matches actual outcome
             safety_oracle_agreement = True
-            if outcome and outcome not in ["accept_shadow", "hold_pipeline_balance", "hold_wavefront_calibration"]:
-                quarantine_status = "quarantined"
+            if outcome and outcome not in ["accept_shadow"]:
+                promotion_readiness = False
+                quarantine_recommendation = outcome
+                if outcome not in ["hold_pipeline_balance", "hold_wavefront_calibration"]:
+                    quarantine_status = "quarantined"
 
         evidence = {
             "total_fault_cases": total_fault_cases,
@@ -155,6 +160,7 @@ class PipelineWavefrontFaultRanger(LuminaRoamingAgent):
             "active_table_protection_status": active_table_protection_status,
             "safety_oracle_agreement": safety_oracle_agreement,
             "quarantine_status": quarantine_status,
+            "quarantine_recommendation": quarantine_recommendation,
             "promotion_readiness": promotion_readiness
         }
 

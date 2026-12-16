@@ -272,7 +272,7 @@ def run_shadow_route_rebalance_fault_matrix(matrix: RouteRebalanceFaultMatrix) -
 
     passed = sum(1 for r in results if r.success)
     failed = len(results) - passed
-    success = failed == 0
+    success = (len(results) > 0) and (failed == 0)
 
     report_id = f"REP_RR_MATRIX_{uuid.uuid4().hex[:8]}"
     return RouteRebalanceFaultMatrixReport(

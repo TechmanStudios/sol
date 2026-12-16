@@ -168,6 +168,44 @@ def validate_pipeline_assembly_plan(
     return True
 
 
+def verify_complete_multicore_pipeline_assembly(
+    plan: PipelineAssemblyPlan,
+    expected_core_ids: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """
+    Seam 45 multi-core pipeline completeness audit:
+    verifies all 8 canonical sovereign pipeline stages are bound, lane bindings are
+    non-empty and unique, and every expected core appears in `core_bindings`.
+    """
+    required_stages = {
+        "decode", "lower", "dispatch", "execute",
+        "reduce", "consensus", "commit_shadow", "report",
+    }
+    bound_stages = {b.stage_name for b in plan.stage_bindings if b.active}
+    missing_stages = sorted(required_stages - bound_stages)
+    lane_ids = [lb.lane_id for lb in plan.lane_bindings]
+    duplicate_lanes = len(lane_ids) != len(set(lane_ids))
+    bound_cores = {cb.core_id for cb in plan.core_bindings}
+    missing_cores: List[str] = []
+    if expected_core_ids is not None:
+        missing_cores = sorted(set(expected_core_ids) - bound_cores)
+    ok = (
+        len(missing_stages) == 0
+        and len(lane_ids) > 0
+        and not duplicate_lanes
+        and len(missing_cores) == 0
+    )
+    return {
+        "complete": ok,
+        "missing_stages": missing_stages,
+        "missing_cores": missing_cores,
+        "duplicate_lanes": duplicate_lanes,
+        "bound_stage_count": len(plan.stage_bindings),
+        "bound_lane_count": len(lane_ids),
+        "bound_core_count": len(bound_cores),
+    }
+
+
 def execute_shadow_pipeline_assembly(
     plan: PipelineAssemblyPlan
 ) -> PipelineAssemblyReport:

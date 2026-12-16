@@ -128,7 +128,29 @@ def classify_pipeline_wavefront_expected_outcome(fault_case: Any) -> str:
     elif cat == "production/default mutation attempt":
         return "reject_candidate"
 
-    return "accept_shadow"
+    # Seam 47 fix: only explicit null/clean categories pass as accept_shadow;
+    # any unlisted / zero-day fault category MUST fail closed!
+    if fault_case is None or cat in ("", "none", "clean", "nominal"):
+        return "accept_shadow"
+    return "reject_candidate"
+
+
+def verify_pipeline_wavefront_oracle_fail_closed() -> bool:
+    """
+    Verifies that unlisted zero-day fault categories fail closed (`reject_candidate`)
+    while clean/null inputs return `accept_shadow` (Seam 47).
+    """
+    class _ProbeFault:
+        def __init__(self, category: str) -> None:
+            self.category = category
+
+    clean_ok = classify_pipeline_wavefront_expected_outcome(None) == "accept_shadow"
+    nom_ok = classify_pipeline_wavefront_expected_outcome(_ProbeFault("clean")) == "accept_shadow"
+    zday_ok = (
+        classify_pipeline_wavefront_expected_outcome(_ProbeFault("zero_day_wavefront_decoherence"))
+        == "reject_candidate"
+    )
+    return bool(clean_ok and nom_ok and zday_ok)
 
 
 def compare_pipeline_wavefront_actual_to_expected(expected: str, actual: str) -> bool:

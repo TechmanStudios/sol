@@ -39,7 +39,16 @@ if str(_THIS_DIR) not in sys.path:
 
 def cmd_dream(args):
     from dream_cycle import DreamCycle
-    dc = DreamCycle(max_sessions=args.sessions, dry_run=args.dry_run)
+    amb_flag = (
+        False
+        if getattr(args, "no_amb", False)
+        else (True if getattr(args, "amb", False) else None)
+    )
+    dc = DreamCycle(
+        max_sessions=args.sessions,
+        dry_run=args.dry_run,
+        enable_amb=amb_flag,
+    )
     result = dc.run()
     if args.json:
         print(json.dumps(result, indent=2))
@@ -165,6 +174,16 @@ def cmd_status(args):
     print(f"  Total nodes: {summary['total_nodes']}")
     print(f"  Total edges: {summary['total_edges']}")
 
+    amb_ledger = _THIS_DIR.parent.parent / "data" / "rsi" / "amb_promoted_theorems.json"
+    if amb_ledger.exists():
+        try:
+            amb_data = json.loads(amb_ledger.read_text(encoding="utf-8"))
+            amb_entries = amb_data.get("entries", [])
+            print(f"\nAMB Certified Theorem Ledger:")
+            print(f"  Persisted Lean 4 passes: {len(amb_entries)}")
+        except (OSError, json.JSONDecodeError):
+            pass
+
     if args.json:
         print(json.dumps({**stats, **summary}, indent=2))
 
@@ -242,6 +261,10 @@ def main():
                          help="Max sessions to replay")
     p_dream.add_argument("--dry-run", action="store_true",
                          help="Show what would be replayed")
+    p_dream.add_argument("--amb", action="store_true",
+                         help="Run AMB Lean 4.36.0 theorem consolidation (enabled by default)")
+    p_dream.add_argument("--no-amb", action="store_true",
+                         help="Disable AMB Lean 4.36.0 theorem consolidation for this run")
     p_dream.add_argument("--json", action="store_true",
                          help="Output JSON summary")
 

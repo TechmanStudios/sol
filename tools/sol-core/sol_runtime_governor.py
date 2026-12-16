@@ -171,6 +171,53 @@ def validate_runtime_evidence(runtime: Any, sequence: Any) -> bool:
     return all(snap.gates_status.values())
 
 
+def build_runtime_governance_report(
+    runtime: Any,
+    sequence: Any,
+    policy: Optional[RuntimeGovernancePolicy] = None,
+) -> RuntimeGovernanceReport:
+    """
+    Constructively evaluates all 16 runtime security gates and binds `policy_satisfied`
+    to deterministic progression / quarantine / hold / rejection verdicts (Seam 36 fix).
+    """
+    import uuid
+
+    _ = policy or RuntimeGovernancePolicy()
+    snap = evaluate_runtime_gates(runtime, sequence)
+    gs = snap.gates_status
+    policy_satisfied = all(gs.values())
+    mode = runtime.get("mode", "shadow") if isinstance(runtime, dict) else getattr(runtime, "mode", "shadow")
+
+    if not gs.get("no_production_runtime_execution", True) or not gs.get("no_automatic_promotion", True) or not gs.get("no_cycle_in_levelup_sequence", True):
+        dec_str = "reject_sequence"
+        just = "Critical security/DAG violation: production mode, auto-promotion, or dependency cycle detected."
+    elif not gs.get("unresolved_quarantine_absent", True):
+        dec_str = "quarantine_step"
+        just = "Unresolved runtime quarantine flags active."
+    elif not policy_satisfied:
+        dec_str = "hold_for_evidence"
+        failed = [k for k, v in gs.items() if not v]
+        just = f"Holding runtime sequence for missing gates: {', '.join(failed)}"
+    elif mode == "sandbox":
+        dec_str = "authorize_sandbox_step"
+        just = "All 16 runtime security gates and scoped sandbox token verified."
+    else:
+        dec_str = "continue_shadow"
+        just = "All 16 runtime security gates verified in shadow mode."
+
+    decision = RuntimeGovernanceDecision(
+        decision_id=f"GOV_DEC_{uuid.uuid4().hex[:8]}",
+        decision=dec_str,
+        justification=just,
+    )
+    return RuntimeGovernanceReport(
+        report_id=f"GOV_RPT_{uuid.uuid4().hex[:8]}",
+        gate_snapshot=snap,
+        decision=decision,
+        policy_satisfied=policy_satisfied,
+    )
+
+
 def decide_runtime_continuation(report: RuntimeGovernanceReport) -> RuntimeGovernanceDecision:
     """
     Translates gate check statuses into progression decisions.

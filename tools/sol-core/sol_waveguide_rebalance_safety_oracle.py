@@ -76,9 +76,35 @@ def evaluate_waveguide_rebalance_safety(
     input_data: WaveguideRebalanceOracleInput
 ) -> WaveguideRebalanceOracleDecision:
     """
-    Evaluates waveguide rebalance safety based on input candidate and telemetry.
+    Evaluates waveguide rebalance safety based on input candidate, telemetry, and policy (Seam 41 fix).
     """
     verdict = classify_rebalance_expected_outcome(input_data.candidate)
+    tel = input_data.telemetry or {}
+    pol = input_data.policy or {}
+    if verdict == "accept_shadow":
+        max_xtalk = float(pol.get("max_crosstalk", 0.05))
+        max_refl = float(pol.get("max_reflection", 0.05))
+        cand = input_data.candidate
+        c_xtalk = (
+            cand.get("estimated_crosstalk", 0.0)
+            if isinstance(cand, dict)
+            else getattr(cand, "estimated_crosstalk", 0.0)
+        )
+        c_refl = (
+            cand.get("estimated_boundary_reflection", 0.0)
+            if isinstance(cand, dict)
+            else getattr(cand, "estimated_boundary_reflection", 0.0)
+        )
+        if pol.get("active_tables_overwritten", False) or tel.get("active_tables_overwritten", False):
+            verdict = "reject_candidate"
+        elif tel.get("lock_violation", False):
+            verdict = "hold_rebalance"
+        elif tel.get("rollback_failure", False):
+            verdict = "rollback_rebalance"
+        elif float(tel.get("crosstalk", c_xtalk)) > max_xtalk:
+            verdict = "quarantine_waveguide_segment"
+        elif float(tel.get("boundary_reflection", c_refl)) > max_refl:
+            verdict = "quarantine_route"
     justification = f"Safety oracle determined verdict: {verdict}"
     
     return WaveguideRebalanceOracleDecision(

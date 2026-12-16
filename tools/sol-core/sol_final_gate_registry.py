@@ -93,11 +93,21 @@ def evaluate_final_gate_registry(
         evidence_types = {extract(x, "evidence_type") for x in evidence_payload}
         
     for name, gate in registry.gates.items():
-        # Baseline check: if evidence matches gate name or passes verification
+        # Seam 50 fix: respect explicit boolean False or dict {"passed": False, "valid": False}
         passed = False
-        if name in evidence_types:
+        direct_val = extract(evidence, name)
+        payload_val = evidence_payload.get(name) if isinstance(evidence_payload, dict) else None
+        if isinstance(direct_val, bool):
+            passed = direct_val
+        elif isinstance(payload_val, bool):
+            passed = payload_val
+        elif isinstance(payload_val, dict) and ("passed" in payload_val or "valid" in payload_val):
+            passed = bool(payload_val.get("passed", payload_val.get("valid", False)))
+        elif isinstance(direct_val, dict) and ("passed" in direct_val or "valid" in direct_val):
+            passed = bool(direct_val.get("passed", direct_val.get("valid", False)))
+        elif name in evidence_types:
             passed = True
-        elif extract(evidence, name) is not None:
+        elif direct_val is not None:
             passed = True
         elif extract(evidence, f"{name}_valid") is True or extract(evidence, f"{name}_passed") is True:
             passed = True

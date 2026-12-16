@@ -62,7 +62,7 @@ def open_finalization_docket(system_id: str) -> FinalizationDocket:
 
 def attach_finalization_evidence(docket: FinalizationDocket, evidence: Any) -> None:
     """
-    Attaches an evidence item.
+    Attaches an evidence item while preserving its payload dictionary (Seam 50 fix).
     """
     def extract(obj, name, default=None):
         if isinstance(obj, dict):
@@ -71,17 +71,22 @@ def attach_finalization_evidence(docket: FinalizationDocket, evidence: Any) -> N
 
     ev_id = extract(evidence, "evidence_id") or extract(evidence, "report_id") or f"EV_{uuid.uuid4().hex[:8]}"
     ev_type = extract(evidence, "evidence_type") or "report"
+    raw_payload = extract(evidence, "payload")
+    merged_payload: Dict[str, Any] = {"evidence_id": ev_id}
+    if isinstance(raw_payload, dict):
+        merged_payload.update(raw_payload)
     
     docket.evidence.append(FinalizationDocketEvidence(
         evidence_id=ev_id,
         evidence_type=ev_type,
-        payload={"evidence_id": ev_id}
+        payload=merged_payload
     ))
 
 
 def validate_finalization_docket(docket: FinalizationDocket) -> bool:
     """
-    Ensures all 10 required finalization evidence items are present.
+    Ensures all 10 required finalization evidence items are present and
+    the attached court verdict is an explicit approval (Seam 50 fix).
     """
     evidence_types = {item.evidence_type for item in docket.evidence}
     required = {
@@ -94,11 +99,16 @@ def validate_finalization_docket(docket: FinalizationDocket) -> bool:
         if req not in evidence_types:
             return False
             
-    # Explicitly check court verdict is not rejected
+    approved_verdicts = {
+        "approve",
+        "approve_docket",
+        "accept_shadow_finalization",
+        "promote_level50_candidate",
+    }
     for item in docket.evidence:
         if item.evidence_type == "court_verdict":
-            verdict_val = item.payload.get("verdict")
-            if verdict_val == "reject" or not verdict_val:
+            verdict_val = (item.payload or {}).get("verdict")
+            if verdict_val not in approved_verdicts:
                 return False
                 
     return True

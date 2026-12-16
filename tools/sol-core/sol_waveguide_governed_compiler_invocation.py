@@ -697,6 +697,279 @@ def compare_waveguide_governed_compiler_invocation_records(left: Any, right: Any
     return diffs
 
 
+def execute_pcc_waveguide_governed_compiler_invocation(
+    request: Any,
+    certificates_by_pass: Dict[str, Any],
+    handlers_by_pass: Dict[str, Any],
+    handler_sha256_by_pass: Dict[str, str],
+    input_payload: Optional[Dict[str, Any]] = None,
+    capability_resolution_data: Optional[Dict[str, Any]] = None,
+) -> Tuple[
+    WaveguideGovernedCompilerInvocationRecord,
+    Any,
+    Any,
+    List[Any],
+    Dict[str, Any],
+]:
+    """
+    Executes a multi-pass Proof-Carrying Code (PCC) compiler session under `SOL-WAVEGUIDE-RC2`
+    completely in-memory (zero writes to `docs/`), producing:
+      `(invocation_record, trace_ledger, replay_report, ordered_execution_records, final_payload)`.
+    Blocks frozen `SOL-WAVEGUIDE-RC1` and any production-mutation / fallback / hybrid request.
+    """
+    import copy
+    from sol_waveguide_compiler_pass_admission import evaluate_pcc_waveguide_pass_admission
+    from sol_waveguide_governed_pass_execution import execute_pcc_waveguide_governed_pass
+    from sol_waveguide_governed_pass_replay import verify_pcc_waveguide_governed_pass_replay
+
+    req_dict = asdict(request) if hasattr(request, "__dict__") else dict(request)
+    rc_id = str(req_dict.get("rc_id", ""))
+    level = "RC1" if "RC1" in rc_id else "RC2"
+    candidate_level = req_dict.get("candidate_level", "")
+    compiler_profile = req_dict.get("compiler_profile")
+    requested_pass_sequence = list(req_dict.get("requested_pass_sequence", []))
+    capability_resolution_path = req_dict.get("capability_resolution_path", "")
+
+    reasons = ["COMPILER_INVOCATION_REQUEST_CANONICAL"]
+    is_valid = True
+
+    resolution = capability_resolution_data
+    if resolution is None and capability_resolution_path:
+        res_path = os.path.join(REPO_ROOT, capability_resolution_path)
+        if os.path.exists(res_path):
+            with open(res_path, "r", encoding="utf-8") as f:
+                resolution = json.load(f)
+
+    if not resolution:
+        is_valid = False
+        reasons.append("COMPILER_INVOCATION_FAILED")
+    else:
+        res_ok, _ = validate_waveguide_runtime_capability_resolution(resolution)
+        if res_ok and resolution.get("resolution_digest") == req_dict.get("capability_resolution_digest"):
+            reasons.append("COMPILER_INVOCATION_CAPABILITY_RESOLUTION_VALID")
+        else:
+            is_valid = False
+            reasons.append("COMPILER_INVOCATION_BLOCKED")
+
+    current_payload = copy.deepcopy(input_payload if input_payload is not None else {})
+    input_payloads_by_digest: Dict[str, Dict[str, Any]] = {
+        hash_data(current_payload): copy.deepcopy(current_payload)
+    }
+
+    plan_items: List[WaveguideInvocationPassPlanItem] = []
+    for idx, pass_name in enumerate(requested_pass_sequence):
+        adm_req = build_waveguide_pass_admission_request(
+            rc_id=rc_id,
+            requested_pass=pass_name,
+            requested_profile=compiler_profile,
+        )
+        cert = certificates_by_pass.get(pass_name)
+        dec = evaluate_pcc_waveguide_pass_admission(
+            adm_req, cert, capability_resolution=resolution
+        )
+        plan_items.append(
+            WaveguideInvocationPassPlanItem(
+                pass_index=idx,
+                requested_pass=pass_name,
+                requested_profile=compiler_profile,
+                requested_scope=adm_req.requested_scope,
+                expected_admission_status=dec.admission_status,
+                expected_execution_status="pass_executed" if dec.pass_allowed else "pass_rejected",
+                required_handler_id=f"SOL-PCC-HANDLER-{pass_name.upper()}" if pass_name in handlers_by_pass else "",
+                strict_waveguide_required=True,
+                lane_fabric_fallback_allowed=False,
+                hybrid_execution_allowed=False,
+                production_mutation_allowed=False,
+            )
+        )
+    pass_plan_serialized = [asdict(item) for item in plan_items]
+    reasons.append("COMPILER_INVOCATION_PASS_PLAN_CANONICAL")
+
+    admission_decision_digests: List[str] = []
+    execution_record_digests: List[str] = []
+    ordered_execution_records: List[Any] = []
+    execution_records_by_digest: Dict[str, Any] = {}
+    trace_entry_digests: List[str] = []
+    trace_entries: List[Any] = []
+    executed_pass_output_payload_digests: List[str] = []
+    rejection_execution_record_digests: List[str] = []
+    handler_ids_used: List[str] = []
+    executed_pass_count = 0
+    rejected_pass_count = 0
+
+    for item in plan_items:
+        pass_name = item.requested_pass
+        step_input = copy.deepcopy(current_payload)
+        input_payloads_by_digest[hash_data(step_input)] = copy.deepcopy(step_input)
+
+        adm_req = build_waveguide_pass_admission_request(
+            rc_id=rc_id,
+            requested_pass=pass_name,
+            requested_profile=compiler_profile,
+        )
+        cert = certificates_by_pass.get(pass_name)
+        dec = evaluate_pcc_waveguide_pass_admission(
+            adm_req, cert, capability_resolution=resolution
+        )
+        admission_decision_digests.append(dec.decision_digest)
+
+        exec_req = build_waveguide_governed_pass_execution_request(
+            rc_id=rc_id,
+            requested_pass=pass_name,
+            requested_profile=compiler_profile,
+            input_payload=step_input,
+            admission_decision_digest=dec.decision_digest,
+            admission_status=dec.admission_status,
+            strict_waveguide_required=bool(req_dict.get("strict_waveguide_required", True)),
+            lane_fabric_fallback_allowed=bool(req_dict.get("lane_fabric_fallback_requested", False)),
+            hybrid_execution_allowed=bool(req_dict.get("hybrid_execution_requested", False)),
+            production_mutation_allowed=bool(req_dict.get("production_mutation_requested", False)),
+            software_validation_caveat_required=bool(req_dict.get("software_validation_caveat_required", True)),
+        )
+        rec, out_payload = execute_pcc_waveguide_governed_pass(
+            request=exec_req,
+            admission_decision=dec,
+            pcc_certificate=cert,
+            pcc_handler_fn=handlers_by_pass.get(pass_name),
+            handler_transform_sha256=str(handler_sha256_by_pass.get(pass_name, "")),
+            input_payload=step_input,
+        )
+        ordered_execution_records.append(rec)
+        execution_records_by_digest[rec.execution_record_digest] = rec
+        execution_record_digests.append(rec.execution_record_digest)
+
+        if rec.pass_executed:
+            executed_pass_count += 1
+            if rec.handler_id:
+                handler_ids_used.append(rec.handler_id)
+            reasons.append("COMPILER_INVOCATION_PASS_EXECUTED")
+            executed_pass_output_payload_digests.append(rec.output_payload_digest)
+            if isinstance(out_payload, dict) and out_payload != {"matched": False}:
+                current_payload = copy.deepcopy(out_payload)
+                input_payloads_by_digest[hash_data(current_payload)] = copy.deepcopy(current_payload)
+        else:
+            rejected_pass_count += 1
+            reasons.append("COMPILER_INVOCATION_PASS_REJECTED")
+            rejection_execution_record_digests.append(rec.execution_record_digest)
+
+        trace_entry = build_waveguide_execution_trace_entry(
+            rec, record_path=f"in_memory://pcc_session/{level}/{pass_name}.json"
+        )
+        trace_entry_digests.append(trace_entry.trace_entry_digest)
+        trace_entries.append(trace_entry)
+
+    trace_ledger = build_waveguide_execution_trace_ledger(trace_entries)
+    ledger_ok, _ = validate_waveguide_execution_trace_ledger(trace_ledger)
+    if ledger_ok:
+        reasons.append("COMPILER_INVOCATION_TRACE_LEDGER_VALID")
+    else:
+        is_valid = False
+        reasons.append("COMPILER_INVOCATION_BLOCKED")
+
+    replay_report = verify_pcc_waveguide_governed_pass_replay(
+        trace_ledger=trace_ledger,
+        execution_records_by_digest=execution_records_by_digest,
+        certificates_by_pass=certificates_by_pass,
+        handlers_by_pass=handlers_by_pass,
+        handler_sha256_by_pass=handler_sha256_by_pass,
+        input_payloads_by_digest=input_payloads_by_digest,
+    )
+    rep_ok, _ = validate_waveguide_governed_pass_replay_report(replay_report)
+    if rep_ok:
+        reasons.append("COMPILER_INVOCATION_REPLAY_REPORT_VALID")
+    else:
+        is_valid = False
+        reasons.append("COMPILER_INVOCATION_BLOCKED")
+
+    if replay_report.failed_replay_count > 0:
+        is_valid = False
+
+    if (
+        req_dict.get("lane_fabric_fallback_requested")
+        or req_dict.get("hybrid_execution_requested")
+        or req_dict.get("production_mutation_requested")
+    ):
+        is_valid = False
+        reasons.append("COMPILER_INVOCATION_BLOCKED")
+
+    if not req_dict.get("strict_waveguide_required"):
+        is_valid = False
+
+    caveat = "Validation is shadow/sandbox software validation, not quantum hardware validation."
+    if req_dict.get("software_validation_caveat_required"):
+        reasons.append("COMPILER_INVOCATION_SOFTWARE_CAVEAT_INCLUDED")
+    else:
+        is_valid = False
+
+    if is_valid:
+        if executed_pass_count > 0 and rejected_pass_count == 0:
+            invocation_status = "invocation_verified"
+            reasons.append("COMPILER_INVOCATION_VERIFIED")
+            reasons.append("COMPILER_INVOCATION_ALL_REPLAYS_VERIFIED")
+        elif executed_pass_count == 0 and rejected_pass_count > 0:
+            invocation_status = "invocation_rejected_verified"
+            reasons.append("COMPILER_INVOCATION_REJECTIONS_VERIFIED")
+        else:
+            invocation_status = "invocation_warning"
+    else:
+        if "COMPILER_INVOCATION_BLOCKED" in reasons or (
+            req_dict.get("lane_fabric_fallback_requested")
+            or req_dict.get("hybrid_execution_requested")
+            or req_dict.get("production_mutation_requested")
+        ):
+            invocation_status = "invocation_blocked"
+            if req_dict.get("lane_fabric_fallback_requested"):
+                reasons.append("COMPILER_INVOCATION_LANEFABRIC_FALLBACK_FORBIDDEN")
+            if req_dict.get("hybrid_execution_requested"):
+                reasons.append("COMPILER_INVOCATION_HYBRID_EXECUTION_FORBIDDEN")
+            if req_dict.get("production_mutation_requested"):
+                reasons.append("COMPILER_INVOCATION_PRODUCTION_MUTATION_FORBIDDEN")
+        else:
+            invocation_status = "invocation_failed"
+            reasons.append("COMPILER_INVOCATION_FAILED")
+
+    if req_dict.get("strict_waveguide_required"):
+        reasons.append("COMPILER_INVOCATION_STRICT_WAVEGUIDE_REQUIRED")
+
+    final_output_payload_digest = recompute_waveguide_invocation_final_output_digest(
+        rc_id=rc_id,
+        compiler_profile=compiler_profile,
+        requested_pass_sequence=requested_pass_sequence,
+        executed_pass_output_payload_digests=executed_pass_output_payload_digests,
+        rejection_execution_record_digests=rejection_execution_record_digests,
+    )
+
+    record = WaveguideGovernedCompilerInvocationRecord(
+        invocation_record_id=f"SOL-WAVEGUIDE-PCC-COMPILER-INVOCATION-RECORD-{level}",
+        invocation_request_id=str(req_dict.get("invocation_request_id", "")),
+        rc_id=rc_id,
+        candidate_level=candidate_level,
+        compiler_profile=compiler_profile,
+        requested_pass_sequence=requested_pass_sequence,
+        pass_plan=pass_plan_serialized,
+        invocation_status=invocation_status,
+        capability_resolution_digest=resolution.get("resolution_digest", "") if resolution else "",
+        admission_decision_digests=sorted(set(admission_decision_digests)),
+        execution_record_digests=sorted(set(execution_record_digests)),
+        trace_entry_digests=sorted(set(trace_entry_digests)),
+        trace_ledger_digest=trace_ledger.ledger_digest,
+        replay_report_digest=replay_report.replay_report_digest,
+        executed_pass_count=executed_pass_count,
+        rejected_pass_count=rejected_pass_count,
+        verified_execution_count=replay_report.verified_execution_count,
+        verified_rejection_count=replay_report.verified_rejection_count,
+        failed_replay_count=replay_report.failed_replay_count,
+        handler_ids_used=sorted(set(handler_ids_used)),
+        input_payload_digest=str(req_dict.get("input_payload_digest", "")),
+        final_output_payload_digest=final_output_payload_digest,
+        reason_codes=sorted(set(reasons)),
+        notes=f"PCC governed compiler session completed with status {invocation_status}.",
+        software_validation_caveat=caveat,
+    )
+    record.invocation_record_digest = hash_waveguide_governed_compiler_invocation_record(record)
+    return record, trace_ledger, replay_report, ordered_execution_records, current_payload
+
+
 if __name__ == "__main__":
     # 1. Self-generate standard RC1 Invocation Record
     req_rc1 = build_waveguide_governed_compiler_invocation_request(

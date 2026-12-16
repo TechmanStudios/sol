@@ -95,23 +95,44 @@ def analyze_compaction_candidates(graph_snapshot: GCSnapshot) -> List[GraphCompa
     return candidates
 
 
+def resolve_transitive_node_remap(node_map: Dict[str, str], node_id: str) -> str:
+    """
+    Follows acyclic linear-chain remappings `curr -> node_map[curr]` transitively
+    to a surviving anchor node (`curr not in node_map`), preventing dangling edges
+    when 2+ consecutive degree-(1, 1) nodes (`A -> B -> C -> D`) are compacted in one pass.
+    Includes a visited-set guard so cyclic maps terminate safely.
+    """
+    visited = {node_id}
+    curr = node_id
+    while curr in node_map:
+        nxt = node_map[curr]
+        if nxt in visited:
+            break
+        visited.add(nxt)
+        curr = nxt
+    return curr
+
+
 def build_compaction_plan(
     candidates: List[GraphCompactionCandidate],
     policy: Any = None
 ) -> GraphCompactionPlan:
     """
-    Constructs a compaction plan from candidates.
+    Constructs a compaction plan from candidates with transitive chain path compression.
     """
     node_mapping = {}
     edge_mapping = {}
     
-    # Process linear merges
+    # First record direct predecessor hops for all linear merge candidates
     for cand in candidates:
-        # Map the candidate node to its predecessor
         node_mapping[cand.candidate_node_id] = cand.predecessor_id
-        # Map the edges: (pred, cand) and (cand, succ) -> (pred, succ)
-        edge_mapping[(cand.predecessor_id, cand.candidate_node_id)] = (cand.predecessor_id, cand.successor_id)
-        edge_mapping[(cand.candidate_node_id, cand.successor_id)] = (cand.predecessor_id, cand.successor_id)
+
+    # Map merged edges transitively to surviving anchor endpoints
+    for cand in candidates:
+        anchor_pred = resolve_transitive_node_remap(node_mapping, cand.predecessor_id)
+        anchor_succ = resolve_transitive_node_remap(node_mapping, cand.successor_id)
+        edge_mapping[(cand.predecessor_id, cand.candidate_node_id)] = (anchor_pred, anchor_succ)
+        edge_mapping[(cand.candidate_node_id, cand.successor_id)] = (anchor_pred, anchor_succ)
         
     plan = GraphCompactionPlan(
         plan_id=f"COMP_PLAN_{len(candidates)}",
@@ -202,9 +223,9 @@ def execute_shadow_compaction(plan: GraphCompactionPlan) -> GraphCompactionResul
         src = e["from"]
         dst = e["to"]
         
-        # Apply node remaps
-        new_src = node_map.get(src, src)
-        new_dst = node_map.get(dst, dst)
+        # Apply transitive path-compressed node remaps so multi-hop chains leave zero dangling edges
+        new_src = resolve_transitive_node_remap(node_map, src)
+        new_dst = resolve_transitive_node_remap(node_map, dst)
         
         # Skip self-loops after merge
         if new_src == new_dst:

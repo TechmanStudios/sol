@@ -62,8 +62,36 @@ def evaluate_burnin_promotion_readiness(
         "no_production_mutation": True
     }
     
-    # 1. Check ledger integrity
-    ledger_ok = extract(ledger_report, "integrity_passed", True) if ledger_report else True
+    def _first_not_none(*vals: Any, default: Any = None) -> Any:
+        for v in vals:
+            if v is not None:
+                return v
+        return default
+
+    # 0. Check burn-in runtime report itself (Seam 48 fix: previously ignored!)
+    if burnin_report is not None:
+        brn_passed = _first_not_none(
+            extract(burnin_report, "passed_audit"),
+            extract(burnin_report, "success"),
+            default=True,
+        )
+        brn_res = extract(burnin_report, "result")
+        res_ok = bool(extract(brn_res, "success", True)) if brn_res is not None else True
+        cyc_cnt = int(extract(brn_res, "cycles_completed", 1)) if brn_res is not None else 1
+        if (not brn_passed) or (not res_ok) or cyc_cnt <= 0:
+            checked["no_critical_gate_failures"] = False
+            errors.append("Burn-in runtime execution failed audit or completed zero cycles.")
+
+    # 1. Check ledger integrity (Seam 48 fix: None-safe check across `integrity_passed` and `valid`)
+    ledger_ok = True
+    if ledger_report is not None:
+        ledger_ok = bool(
+            _first_not_none(
+                extract(ledger_report, "integrity_passed"),
+                extract(ledger_report, "valid"),
+                default=True,
+            )
+        )
     if not ledger_ok:
         checked["ledger_integrity_passed"] = False
         errors.append("Long-horizon stability ledger integrity check failed.")

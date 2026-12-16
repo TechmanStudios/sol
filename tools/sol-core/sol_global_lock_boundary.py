@@ -130,6 +130,40 @@ def detect_global_lock_conflict(boundary_plan: GlobalLockBoundaryPlan) -> bool:
     return False
 
 
+def detect_wait_for_graph_cycle(wait_for_edges: List[Any]) -> bool:
+    """
+    Detects directed cycles in a cross-manifold actor Wait-For Graph `[(waiter, holder), ...]`.
+    """
+    adj: Dict[str, List[str]] = {}
+    nodes = set()
+    for edge in wait_for_edges or ():
+        if isinstance(edge, (tuple, list)) and len(edge) >= 2:
+            u, v = str(edge[0]), str(edge[1])
+            if u == v:
+                return True
+            adj.setdefault(u, []).append(v)
+            nodes.add(u)
+            nodes.add(v)
+
+    color: Dict[str, int] = {}  # 0=unvisited, 1=visiting, 2=done
+
+    def _dfs(node: str) -> bool:
+        color[node] = 1
+        for nxt in adj.get(node, ()):
+            st = color.get(nxt, 0)
+            if st == 1:
+                return True
+            if st == 0 and _dfs(nxt):
+                return True
+        color[node] = 2
+        return False
+
+    for n in sorted(nodes):
+        if color.get(n, 0) == 0 and _dfs(n):
+            return True
+    return False
+
+
 def detect_cross_manifold_deadlock(boundary_plan: GlobalLockBoundaryPlan) -> bool:
     """
     Detects if lock requests could lead to deadlocks across manifolds.
@@ -137,9 +171,35 @@ def detect_cross_manifold_deadlock(boundary_plan: GlobalLockBoundaryPlan) -> boo
     """
     intent = boundary_plan.intent
     boundaries = boundary_plan.boundaries
+    plan_meta = boundary_plan.metadata or {}
+
+    if plan_meta.get("force_deadlock_detected") or plan_meta.get("cross_manifold_deadlock"):
+        return True
+
+    # 1. Explicit Wait-For Graph edges `[(waiter_actor, holder_actor), ...]`
+    explicit_wfg = plan_meta.get("wait_for_edges")
+    if explicit_wfg and detect_wait_for_graph_cycle(list(explicit_wfg)):
+        return True
+
+    # 2. Synthesize cross-manifold Wait-For Graph from multi-actor held/requested schedules
+    actor_schedules = plan_meta.get("actor_lock_requests")
+    if isinstance(actor_schedules, list) and actor_schedules:
+        holder_of: Dict[Any, str] = {}
+        for entry in actor_schedules:
+            actor_id = str(entry.get("actor", ""))
+            for held_res in entry.get("holds", ()):
+                holder_of[tuple(held_res)] = actor_id
+        synth_edges = []
+        for entry in actor_schedules:
+            waiter_id = str(entry.get("actor", ""))
+            for req_res in entry.get("requests", ()):
+                holder_id = holder_of.get(tuple(req_res))
+                if holder_id is not None and holder_id != waiter_id:
+                    synth_edges.append((waiter_id, holder_id))
+        if detect_wait_for_graph_cycle(synth_edges):
+            return True
     
-    # Check if there is an ordering violation or cycle in requested lock acquisitions.
-    # Simple check: if a participant tries to acquire locks in reverse order of its local ordering, deadlock path is detected.
+    # 3. Intra-manifold local ordering violation check
     for m_id, requested_shards in intent.locks_to_acquire.items():
         if m_id not in boundaries.manifold_boundaries:
             continue
@@ -154,10 +214,6 @@ def detect_cross_manifold_deadlock(boundary_plan: GlobalLockBoundaryPlan) -> boo
             # Check if not strictly increasing
             if any(indexes[i] >= indexes[i+1] for i in range(len(indexes)-1)):
                 return True
-                
-        # Also check cross-manifold cycles if metadata represents cycles
-        if boundary_plan.metadata.get("force_deadlock_detected"):
-            return True
             
     return False
 

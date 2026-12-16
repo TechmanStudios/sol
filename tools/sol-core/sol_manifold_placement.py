@@ -199,3 +199,65 @@ def restore_sandbox_placement(snapshot: Any) -> PlacementMap:
         raise ValueError("Missing rollback snapshot placement map.")
     return copy.deepcopy(before_map)
 
+
+
+def verify_placement_domain_totality(
+    placement_map: PlacementMap,
+    valid_cores: List[str],
+) -> bool:
+    """
+    Verifies that every manifold and shard in `placement_map` targets a registered core
+    in `valid_cores` (preventing orphan target-core placements).
+    """
+    if not valid_cores:
+        return False
+    valid_set = set(valid_cores)
+    for core_id in (placement_map.manifold_to_core or {}).values():
+        if core_id not in valid_set:
+            return False
+    for core_id in (placement_map.shard_to_core or {}).values():
+        if core_id not in valid_set:
+            return False
+    return True
+
+
+def compute_load_aware_placement_cost(
+    placement_map: PlacementMap,
+    base_core_loads: Dict[str, float],
+    boundary_pairs: Optional[List[Any]] = None,
+    hop_penalty: float = 0.25,
+) -> PlacementCostEstimate:
+    """
+    Computes quadratic congestion variance + cross-core boundary hop cost for `placement_map`,
+    closing the cardinality-only cost blindness seam in `estimate_placement_cost`.
+    """
+    loads: Dict[str, float] = {str(k): float(v) for k, v in (base_core_loads or {}).items()}
+    for core_id in (placement_map.manifold_to_core or {}).values():
+        loads[core_id] = loads.get(core_id, 0.0) + 1.0
+    for core_id in (placement_map.shard_to_core or {}).values():
+        loads[core_id] = loads.get(core_id, 0.0) + 0.5
+
+    quad_sum = sum(v * v for v in loads.values())
+    norm = max(float(len(loads)) * 4.0, 1.0)
+    congestion_cost = quad_sum / norm
+
+    item_core: Dict[str, str] = {}
+    item_core.update(placement_map.shard_to_core or {})
+    item_core.update(placement_map.manifold_to_core or {})
+    boundary_cost = 0.0
+    for pair in boundary_pairs or ():
+        if isinstance(pair, (tuple, list)) and len(pair) >= 2:
+            ca = item_core.get(str(pair[0]))
+            cb = item_core.get(str(pair[1]))
+            if ca is not None and cb is not None and ca != cb:
+                boundary_cost += float(hop_penalty)
+
+    total = round(congestion_cost + boundary_cost, 6)
+    return PlacementCostEstimate(
+        cost_id=f"EST_LOAD_{placement_map.placement_id}",
+        estimated_cost=total,
+        breakdown={
+            "congestion_cost": round(congestion_cost, 6),
+            "boundary_cost": round(boundary_cost, 6),
+        },
+    )

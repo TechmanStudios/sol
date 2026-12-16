@@ -180,10 +180,20 @@ def rollback_sandbox_relocation(snapshot: SandboxRelocationSnapshot, reason: str
     """
     Rolls back the sandbox placement maps and references to the captured snapshot state.
     """
+    import copy
     from sol_manifold_placement import restore_sandbox_placement
     
-    # Restore original placements on the request rebalance plan reference
+    # Restore original placements on the request rebalance plan reference in-place
     restored_map = restore_sandbox_placement(snapshot)
+    plan = snapshot.request.rebalance_plan if (snapshot is not None and snapshot.request is not None) else None
+    if plan is not None:
+        if hasattr(plan, "placement_map") and plan.placement_map is not None:
+            plan.placement_map = copy.deepcopy(restored_map)
+        elif isinstance(plan, dict) and "placement_map" in plan:
+            plan["placement_map"] = copy.deepcopy(restored_map)
+        plan_meta = getattr(plan, "metadata", None) if not isinstance(plan, dict) else plan.get("metadata")
+        if isinstance(plan_meta, dict) and "placement_map" in plan_meta:
+            plan_meta["placement_map"] = copy.deepcopy(restored_map)
     
     res = SandboxRelocationResult(
         success=False,
@@ -311,3 +321,21 @@ def rollback_multi_manifold_relocation(
         results[m_id] = rollback_sandbox_relocation(snap, reason)
     return results
 
+
+
+def verify_relocation_rollback_exactness(
+    snapshot: SandboxRelocationSnapshot,
+    current_map: Any,
+) -> bool:
+    """
+    Verifies that `current_map` matches `snapshot.before_placement_map` identically across
+    both `manifold_to_core` and `shard_to_core` after an aborted sandbox relocation trial.
+    """
+    before = getattr(snapshot, "before_placement_map", None)
+    if before is None or current_map is None:
+        return False
+    b_m2c = before.get("manifold_to_core") if isinstance(before, dict) else getattr(before, "manifold_to_core", None)
+    c_m2c = current_map.get("manifold_to_core") if isinstance(current_map, dict) else getattr(current_map, "manifold_to_core", None)
+    b_s2c = before.get("shard_to_core") if isinstance(before, dict) else getattr(before, "shard_to_core", None)
+    c_s2c = current_map.get("shard_to_core") if isinstance(current_map, dict) else getattr(current_map, "shard_to_core", None)
+    return (b_m2c == c_m2c) and (b_s2c == c_s2c)

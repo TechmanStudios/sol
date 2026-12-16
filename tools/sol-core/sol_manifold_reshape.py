@@ -255,3 +255,46 @@ def validate_reshape_under_sovereign_policy(plan: ManifoldReshapePlan, policy: A
         return False
     return True
 
+
+
+def verify_positive_manifold_dimensions(shape: ManifoldShape) -> bool:
+    """
+    Rejects empty, zero, or negative manifold axis dimensions (e.g. `[-8, -8]`)
+    whose product would spuriously match positive volume `64` (Seam 32).
+    """
+    if shape is None or not shape.dims:
+        return False
+    return all(isinstance(d, int) and d > 0 for d in shape.dims)
+
+
+def verify_bijective_reshape_roundtrip(mapping: ManifoldReshapeMapping) -> bool:
+    """
+    Verifies full bijective round-trip invertibility across all coordinates of a
+    lossless ManifoldReshapeMapping: positive source/target dimensions, equal volume,
+    exact source coordinate domain coverage, and exact inverse recovery for every slot.
+    """
+    if mapping is None or mapping.intent is None:
+        return False
+    src_shape = mapping.intent.source_shape
+    tgt_shape = mapping.intent.target_shape
+    if not verify_positive_manifold_dimensions(src_shape) or not verify_positive_manifold_dimensions(tgt_shape):
+        return False
+    src_vol = src_shape.total_elements()
+    tgt_vol = tgt_shape.total_elements()
+    if not mapping.intent.lossless or src_vol != tgt_vol:
+        return False
+    cmap = mapping.coordinate_map
+    if len(cmap) != src_vol:
+        return False
+    inv_map: Dict[Tuple[int, ...], Tuple[int, ...]] = {}
+    for src_c, tgt_c in cmap.items():
+        if len(src_c) != len(src_shape.dims) or len(tgt_c) != len(tgt_shape.dims):
+            return False
+        if any(c < 0 or c >= d for c, d in zip(src_c, src_shape.dims)):
+            return False
+        if any(c < 0 or c >= d for c, d in zip(tgt_c, tgt_shape.dims)):
+            return False
+        if tgt_c in inv_map:
+            return False
+        inv_map[tgt_c] = src_c
+    return len(inv_map) == tgt_vol and all(inv_map[cmap[sc]] == sc for sc in cmap)
