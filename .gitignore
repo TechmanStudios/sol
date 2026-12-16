@@ -40,6 +40,8 @@ Desktop.ini
 # Temporary / scratch files
 _*.txt
 _*.py
+!tools/cloud/__init__.py
+!tools/sol-amb/sol_amb/__init__.py
 scratch/archive/
 
 # Generated frames
@@ -52,6 +54,8 @@ solData/testResults/
 sol_diagnostics/
 # Overnight RSI run outputs (large JSON/CSV per run)
 data/overnight_rsi/
+data/sovereign_burnin/
+data/_bq_sync_cursor.json
 # Generated self-train scratch outputs (local runs/smokes)
 data/sol_self_train/
 data/sol_self_train_fast_task_launch_smoke/
