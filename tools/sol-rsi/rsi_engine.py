@@ -205,10 +205,10 @@ def _load_session_cost() -> float:
 # Smart cooldown (rate-limit aware inter-cycle pause)
 # ---------------------------------------------------------------------------
 
-# GPT-5 Chat free tier: 12 calls/day, 2/min
-_DAILY_CALL_LIMIT = 12
-_PER_MINUTE_LIMIT = 2
-_CALLS_PER_CYCLE = 5  # consolidation makes ~5 LLM calls per cortex session
+# Gemini 4 (`Carbon` / `Neon`) default pacing limits
+_DAILY_CALL_LIMIT = 2000
+_PER_MINUTE_LIMIT = 60
+_CALLS_PER_CYCLE = 25  # full consolidation + 3-domain AMB synthesis budget estimate
 
 
 # ---------------------------------------------------------------------------
@@ -1778,16 +1778,22 @@ def rsi_cycle(
                 )
                 if amb_summary:
                     cont_info = amb_summary.get("continuous_physics")
+                    wg_info = amb_summary.get("waveguide_pcc")
                     cont_str = (
                         f" | Continuous steps: {cont_info['raw_engine_steps']} -> {cont_info['post_amb_engine_steps']}"
                         if cont_info
+                        else ""
+                    )
+                    wg_str = (
+                        f" | Waveguide ops: {wg_info['raw_physical_ops']:,} -> {wg_info['post_pcc_physical_ops']:,}"
+                        if wg_info
                         else ""
                     )
                     print(
                         f"    Hydrated passes: {amb_summary['hydrated_from_disk']} | "
                         f"Newly promoted: {amb_summary['newly_promoted_count']} | "
                         f"RK4 steps: {amb_summary['raw_rk4_steps']} -> {amb_summary['post_amb_rk4_steps']}"
-                        f"{cont_str}"
+                        f"{cont_str}{wg_str}"
                     )
                     genome = _load_genome()
                     genome["amb_state"] = {
@@ -1797,6 +1803,7 @@ def rsi_cycle(
                         "post_amb_rk4_steps": amb_summary["post_amb_rk4_steps"],
                         "xi_after_genesis": amb_summary["xi_after_genesis"],
                         "continuous_physics": cont_info,
+                        "waveguide_pcc": wg_info,
                         "ledger_path": amb_summary["ledger_path"],
                     }
                     _save_genome(genome)

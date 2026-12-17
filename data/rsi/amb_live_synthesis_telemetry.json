@@ -1,0 +1,767 @@
+{
+  "session_id": "AMB-3DOM-LIVE-20261216T221732Z",
+  "mode": "live",
+  "completed_at_utc": "2026-12-16T22:27:51.138228+00:00",
+  "wall_time_sec": 618.672,
+  "lean_version": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "sacred_hashes_before": {
+    "sol_engine_sha256": "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f",
+    "default_graph_sha256": "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc"
+  },
+  "sacred_hashes_after": {
+    "sol_engine_sha256": "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f",
+    "default_graph_sha256": "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc"
+  },
+  "llm_session_summary": {
+    "calls": 26,
+    "cost_usd": 0.4093,
+    "tokens_in": 239634,
+    "tokens_out": 21957
+  },
+  "discrete_v0_saturated_rk4_steps": 19960,
+  "discrete_valid_rk4_before": 10645,
+  "discrete_valid_rk4_after": 5725,
+  "discrete_doomed_rk4_before": 9315,
+  "discrete_doomed_rk4_after": 0,
+  "consolidation_summary": {
+    "session_id": "AMB-3DOM-LIVE-20261216T221732Z",
+    "ledger_path": "G:\\docs\\TechmanStudios\\sol\\data\\rsi\\amb_promoted_theorems.json",
+    "include_continuous": true,
+    "include_waveguide": true,
+    "hydrated_from_disk": 0,
+    "discrete_hydrated_from_disk": 0,
+    "hydrated_pass_ids": [],
+    "newly_promoted_count": 24,
+    "discrete_newly_promoted_count": 3,
+    "persisted_new_count": 24,
+    "newly_promoted_theorems": [
+      {
+        "domain": "discrete_circuit",
+        "capsule_id": "CAP_DSL_RW_XOR_SELF_INVERSE_RIGHT",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.RW_xor_self_inverse_right.thm_xor_self_inverse_right",
+        "pass_id": "pass_ast_rw_xor_self_inverse_right",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.377,
+        "axioms_used": [],
+        "score": 0.9611,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.RW_xor_self_inverse_right\n\ntheorem thm_xor_self_inverse_right : \u2200 (a b c : Bool), (xor (xor a b) b) = a := by\n    intro a b c; cases a <;> cases b <;> cases c <;> rfl\n\nend AMB.Synth.RW_xor_self_inverse_right",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "discrete_circuit",
+        "capsule_id": "CAP_DSL_RW_OR_IDEMPOTENCE",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.RW_or_idempotence.thm_or_idempotence",
+        "pass_id": "pass_ast_rw_or_idempotence",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3906,
+        "axioms_used": [],
+        "score": 2.9235,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.RW_or_idempotence\n\ntheorem thm_or_idempotence : \u2200 (a b c : Bool), (a || a) = a := by\n    intro a b c\n    cases a <;> rfl\n\nend AMB.Synth.RW_or_idempotence",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "discrete_circuit",
+        "capsule_id": "GENESIS_DSL_CLONE_MONOTONE_ORDER",
+        "is_genesis": true,
+        "theorem_name": "AMB.Synth.Clone_monotone_order.clone_barrier",
+        "pass_id": "pass_clone_barrier_monotone_order",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4423,
+        "axioms_used": [],
+        "score": 8.4948,
+        "threshold": 0.3,
+        "lean_snippet": "namespace AMB.Synth.Clone_monotone_order\n\ninductive CloneExpr : Type where\n  | varE : Nat \u2192 CloneExpr\n  | andE : CloneExpr \u2192 CloneExpr \u2192 CloneExpr\n  | orE  : CloneExpr \u2192 CloneExpr \u2192 CloneExpr\n  deriving Repr, DecidableEq\n\ndef inhabitant : CloneExpr := .varE 0\n\ndef evalClone (e : CloneExpr) (env : Nat \u2192 Bool) : Bool :=\n  match e with\n  | .varE v => env v\n  | .andE e1 e2 => (evalClone e1 env) && (evalClone e2 env)\n  | .orE e1 e2 => (evalClone e1 env) || (evalClone e2 env)\n\ndef relClone (u1 u2 : Bool) : Bool :=\n  ((u1 == false) && (u2 == false)) || ((u1 == false) && (u2 == true)) || ((u1 == true) && (u2 == true))\n\ntheorem clone_preserves_rel (e : CloneExpr) (env1 env2 : Nat \u2192 Bool)\n    (h_vars : \u2200 v : Nat, relClone (env1 v) (env2 v) = true) :\n    relClone (evalClone e env1) (evalClone e env2) = true := by\n    induction e with\n    | varE v => exact h_vars v\n    | andE e1 e2 ih1 ih2 =>\n      simp only [evalClone]\n      revert ih1 ih2\n      cases evalClone e1 env1 <;> cases evalClone e1 env2 <;> cases evalClone e2 env1 <;> cases evalClone e2 env2 <;> decide\n    | orE e1 e2 ih1 ih2 =>\n      simp only [evalClone]\n      revert ih1 ih2\n      cases evalClone e1 env1 <;> cases evalClone e1 env2 <;> cases evalClone e2 env1 <;> cases evalClone e2 env2 <;> decide\n\ntheorem clone_barrier (e : CloneExpr) (targetFn : (Nat \u2192 Bool) \u2192 Bool)\n    (env1 env2 : Nat \u2192 Bool)\n    (h_in : \u2200 v : Nat, relClone (env1 v) (env2 v) = true)\n    (h_viol : relClone (targetFn env1) (targetFn env2) = false) :\n    \u00ac (\u2200 env : Nat \u2192 Bool, evalClone e env = targetFn env) := by\n    intro h_eq\n    have h_p := clone_preserves_rel e env1 env2 h_in\n    rw [h_eq env1, h_eq env2, h_viol] at h_p\n    cases h_p\n\nend AMB.Synth.Clone_monotone_order",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "continuous_physics",
+        "capsule_id": "CAP_CONT_ISOBARIC_ISOBARIC_EXPONENTIAL_DECAY_FAST_FORWARD",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.Cont_isobaric_exponential_decay_fast_forward.thm_cont",
+        "pass_id": "pass_cont_isobaric_exponential_fast_forward_isobaric_exponential_decay_fast_forward",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3979,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 4.7523,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.Cont_isobaric_exponential_decay_fast_forward\n\ndef stepIso (factor rho : Int) : Int := factor * rho\n\ndef iterIso (factor : Int) : Nat \u2192 Int \u2192 Int\n  | 0,     rho => rho\n  | n + 1, rho => stepIso factor (iterIso factor n rho)\n\ndef powIso (base : Int) : Nat \u2192 Int\n  | 0     => 1\n  | n + 1 => base * powIso base n\n\ntheorem thm_cont (factor : Int) (N : Nat) (rho0 : Int) :\n    iterIso factor N rho0 = powIso factor N * rho0 := by\n    induction N with\n    | zero => simp [iterIso, powIso]\n    | succ n ih =>\n      simp only [iterIso, stepIso, powIso]\n      rw [ih, Int.mul_assoc]\n\nend AMB.Synth.Cont_isobaric_exponential_decay_fast_forward",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "continuous_physics",
+        "capsule_id": "CAP_CONT_LIGHTCONE_CAUSAL_GEODESIC_LIGHTCONE_ZERO",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.Cont_causal_geodesic_lightcone_zero.thm_cont",
+        "pass_id": "pass_cont_causal_lightcone_barrier_causal_geodesic_lightcone_zero",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.394,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.7597,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.Cont_causal_geodesic_lightcone_zero\n\ndef iterRho (stepFn : (Nat \u2192 Int) \u2192 (Nat \u2192 Int)) : Nat \u2192 (Nat \u2192 Int) \u2192 (Nat \u2192 Int)\n  | 0,     r0 => r0\n  | n + 1, r0 => stepFn (iterRho stepFn n r0)\n\ntheorem lightcone_zero\n    (adj : Nat \u2192 Nat \u2192 Bool) (dist : Nat \u2192 Nat)\n    (stepFn : (Nat \u2192 Int) \u2192 (Nat \u2192 Int)) (rho0 : Nat \u2192 Int)\n    (h_seed : \u2200 v : Nat, 0 < dist v \u2192 rho0 v = 0)\n    (h_lip  : \u2200 u v : Nat, adj u v = true \u2192 dist v \u2264 dist u + 1)\n    (h_loc  : \u2200 (rho : Nat \u2192 Int) (v : Nat),\n                rho v = 0 \u2192 (\u2200 u : Nat, adj u v = true \u2192 rho u = 0) \u2192 stepFn rho v = 0) :\n    \u2200 (N v : Nat), N < dist v \u2192 iterRho stepFn N rho0 v = 0 := by\n    intro N\n    induction N with\n    | zero =>\n      intro v hv\n      change rho0 v = 0\n      exact h_seed v hv\n    | succ n ih =>\n      intro v hv\n      change stepFn (iterRho stepFn n rho0) v = 0\n      apply h_loc\n      \u00b7 apply ih v\n        omega\n      \u00b7 intro u hadj\n        have hd := h_lip u v hadj\n        apply ih u\n        omega\n\ntheorem thm_cont\n    (adj : Nat \u2192 Nat \u2192 Bool) (dist : Nat \u2192 Nat)\n    (stepFn : (Nat \u2192 Int) \u2192 (Nat \u2192 Int)) (rho0 : Nat \u2192 Int)\n    (h_seed : \u2200 v : Nat, 0 < dist v \u2192 rho0 v = 0)\n    (h_lip  : \u2200 u v : Nat, adj u v = true \u2192 dist v \u2264 dist u + 1)\n    (h_loc  : \u2200 (rho : Nat \u2192 Int) (v : Nat),\n                rho v = 0 \u2192 (\u2200 u : Nat, adj u v = true \u2192 rho u = 0) \u2192 stepFn rho v = 0)\n    (N targetNode : Nat) (thresh : Int)\n    (h_outside : N < dist targetNode) (h_pos : 0 < thresh) :\n    \u00ac (thresh \u2264 iterRho stepFn N rho0 targetNode) := by\n    have h_zero : iterRho stepFn N rho0 targetNode = 0 :=\n      lightcone_zero adj dist stepFn rho0 h_seed h_lip h_loc N targetNode h_outside\n    rw [h_zero]\n    omega\n\nend AMB.Synth.Cont_causal_geodesic_lightcone_zero",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "continuous_physics",
+        "capsule_id": "GENESIS_CONT_CONE_PERRON_FROBENIUS_THREE_BUCKET_CONE_ENCLOSURE",
+        "is_genesis": true,
+        "theorem_name": "AMB.Synth.Cont_perron_frobenius_three_bucket_cone_enclosure.cone_barrier",
+        "pass_id": "pass_cont_contractive_mass_flux_enclosure_perron_frobenius_three_bucket_cone_enclosure",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4166,
+        "axioms_used": [],
+        "score": 7.9232,
+        "threshold": 0.3,
+        "lean_snippet": "namespace AMB.Synth.Cont_perron_frobenius_three_bucket_cone_enclosure\n\nstructure ConeBox where\n  uM    : Nat\n  uFAlw : Nat\n  uFSs  : Nat\n  deriving Repr, DecidableEq\n\ndef inhabitant : ConeBox := { uM := 0, uFAlw := 0, uFSs := 0 }\n\ndef Dominates (u s : ConeBox) : Prop :=\n  s.uM \u2264 u.uM \u2227 s.uFAlw \u2264 u.uFAlw \u2227 s.uFSs \u2264 u.uFSs\n\ndef iterCone (stepOp : Nat \u2192 ConeBox \u2192 ConeBox) : Nat \u2192 ConeBox \u2192 ConeBox\n  | 0,     u0 => u0\n  | n + 1, u0 => stepOp n (iterCone stepOp n u0)\n\ntheorem cone_enclosure\n    (stepOp : Nat \u2192 ConeBox \u2192 ConeBox)\n    (realTraj : Nat \u2192 ConeBox) (u0 : ConeBox)\n    (h_mono : \u2200 (n : Nat) (a b : ConeBox), Dominates a b \u2192 Dominates (stepOp n a) (stepOp n b))\n    (h_init : Dominates u0 (realTraj 0))\n    (h_step : \u2200 n : Nat, Dominates (stepOp n (realTraj n)) (realTraj (n + 1))) :\n    \u2200 N : Nat, Dominates (iterCone stepOp N u0) (realTraj N) := by\n    intro N\n    induction N with\n    | zero =>\n      simp only [iterCone]\n      exact h_init\n    | succ n ih =>\n      simp only [iterCone]\n      have h1 := h_mono n (iterCone stepOp n u0) (realTraj n) ih\n      have h2 := h_step n\n      dsimp only [Dominates] at h1 h2 \u22a2\n      exact \u27e8Nat.le_trans h2.1 h1.1, Nat.le_trans h2.2.1 h1.2.1, Nat.le_trans h2.2.2 h1.2.2\u27e9\n\ntheorem cone_barrier\n    (stepOp : Nat \u2192 ConeBox \u2192 ConeBox)\n    (realTraj : Nat \u2192 ConeBox) (u0 : ConeBox)\n    (h_mono : \u2200 (n : Nat) (a b : ConeBox), Dominates a b \u2192 Dominates (stepOp n a) (stepOp n b))\n    (h_init : Dominates u0 (realTraj 0))\n    (h_step : \u2200 n : Nat, Dominates (stepOp n (realTraj n)) (realTraj (n + 1)))\n    (N targetMass : Nat)\n    (h_prune : (iterCone stepOp N u0).uM < targetMass) :\n    \u00ac (targetMass \u2264 (realTraj N).uM) := by\n    intro h_le\n    have h_enc := cone_enclosure stepOp realTraj u0 h_mono h_init h_step N\n    dsimp only [Dominates] at h_enc\n    exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h_prune (Nat.le_trans h_le h_enc.1))\n\nend AMB.Synth.Cont_perron_frobenius_three_bucket_cone_enclosure",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "CAP_WG_COMPACT_FLAG_SAFE_WIDEWORD_XOR_COMPACTION",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_flag_safe_wideword_xor_compaction.thm_wg",
+        "pass_id": "amb_pcc_wideword_algebraic_compaction_flag_safe_wideword_xor_compaction",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.408,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 1.4389,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_flag_safe_wideword_xor_compaction\n\ndef wvXor : List Bool \u2192 List Bool \u2192 List Bool\n  | a :: as, b :: bs => (xor a b) :: wvXor as bs\n  | _,       _       => []\n\ndef isZeroWord : List Bool \u2192 Bool\n  | []      => true\n  | b :: bs => (!b) && isZeroWord bs\n\nstructure ALUState where\n  acc   : List Bool\n  zFlag : Bool\n  cFlag : Bool\n  deriving Repr, DecidableEq\n\ndef execXorPair (x y : List Bool) (_prevC : Bool) : ALUState :=\n  let r := wvXor (wvXor x y) y\n  { acc := r, zFlag := isZeroWord r, cFlag := false }\n\ndef execFlagSafeId (x : List Bool) : ALUState :=\n  { acc := x, zFlag := isZeroWord x, cFlag := false }\n\ntheorem thm_wg (x y : List Bool) (prevC : Bool) (h_len : y.length = x.length) :\n    execXorPair x y prevC = execFlagSafeId x := by\n    have h_xor : \u2200 (u v : List Bool), v.length = u.length \u2192 wvXor (wvXor u v) v = u := by\n      intro u\n      induction u with\n      | nil =>\n        intro v _\n        cases v with\n        | nil => rfl\n        | cons b bs => rfl\n      | cons a as ih =>\n        intro v hv\n        cases v with\n        | nil =>\n          simp only [List.length_cons, List.length_nil] at hv\n          omega\n        | cons b bs =>\n          have hv' : bs.length = as.length := by\n            simp only [List.length_cons] at hv\n            omega\n          dsimp only [wvXor]\n          have hb : xor (xor a b) b = a := by cases a <;> cases b <;> rfl\n          rw [hb, ih bs hv']\n    dsimp only [execXorPair, execFlagSafeId]\n    rw [h_xor x y h_len]\n\nend AMB.Synth.WG_flag_safe_wideword_xor_compaction",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "CAP_WG_PREFIX_KOGGE_STONE_GP_SEMIGROUP_ASSOCIATIVITY",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_kogge_stone_gp_semigroup_associativity.thm_wg",
+        "pass_id": "amb_pcc_prefix_carry_tree_associativity_kogge_stone_gp_semigroup_associativity",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4158,
+        "axioms_used": [],
+        "score": 1.3283,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_kogge_stone_gp_semigroup_associativity\n\nstructure GPSig where\n  g : Bool\n  p : Bool\n  deriving Repr, DecidableEq\n\ndef gpComp (hi lo : GPSig) : GPSig :=\n  { g := hi.g || (hi.p && lo.g), p := hi.p && lo.p }\n\ndef evalGP (s : GPSig) (cIn : Bool) : Bool :=\n  s.g || (s.p && cIn)\n\ntheorem gp_assoc (hi mid lo : GPSig) :\n    gpComp hi (gpComp mid lo) = gpComp (gpComp hi mid) lo := by\n    cases hi with | mk gh ph => cases mid with | mk gm pm => cases lo with | mk gl pl => cases gh <;> cases ph <;> cases gm <;> cases pm <;> cases gl <;> cases pl <;> rfl\n\ntheorem thm_wg (hi lo : GPSig) (cIn : Bool) :\n    evalGP (gpComp hi lo) cIn = evalGP hi (evalGP lo cIn) := by\n    cases hi with | mk gh ph => cases lo with | mk gl pl => cases gh <;> cases ph <;> cases gl <;> cases pl <;> cases cIn <;> rfl\n\nend AMB.Synth.WG_kogge_stone_gp_semigroup_associativity",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "CAP_WG_PRED_BRANCH_DIAMOND_SELECT_LOWERING",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_branch_diamond_select_lowering.thm_wg",
+        "pass_id": "amb_pcc_branch_diamond_predication_lowering_branch_diamond_select_lowering",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.383,
+        "axioms_used": [],
+        "score": 1.359,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_branch_diamond_select_lowering\n\ndef updR (f : Nat \u2192 Int) (idx : Nat) (v : Int) (q : Nat) : Int :=\n  if q == idx then v else f q\n\nstructure DState where\n  regs : Nat \u2192 Int\n  flag : Bool\n  mem  : Nat \u2192 Int\n\ndef execBranched (cond : Bool) (dst : Nat) (vT vE : Int) (_fT _fE postFlag : Bool) (st : DState) : DState :=\n  { regs := if cond then updR st.regs dst vT else updR st.regs dst vE, flag := postFlag, mem := st.mem }\n\ndef execPredicated (cond : Bool) (dst : Nat) (vT vE : Int) (postFlag : Bool) (st : DState) : DState :=\n  { regs := updR st.regs dst (if cond then vT else vE), flag := postFlag, mem := st.mem }\n\ntheorem thm_wg (cond : Bool) (dst : Nat) (vT vE : Int) (fT fE postFlag : Bool) (st : DState) :\n    execPredicated cond dst vT vE postFlag st =\n    execBranched cond dst vT vE fT fE postFlag st := by\n    cases cond <;> rfl\n\nend AMB.Synth.WG_branch_diamond_select_lowering",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "CAP_WG_SCHED_SUPERBLOCK_DISJOINT_SHARD_WAVEFRONT_COMM",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_superblock_disjoint_shard_wavefront_comm.thm_wg",
+        "pass_id": "amb_pcc_superblock_wavefront_hazard_commutativity_superblock_disjoint_shard_wavefront_comm",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3848,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 1.314,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_superblock_disjoint_shard_wavefront_comm\n\ndef updS (f : Nat \u2192 Int) (idx : Nat) (v : Int) (q : Nat) : Int :=\n  if q == idx then v else f q\n\nstructure WFState where\n  regs : Nat \u2192 Int\n  mem  : Nat \u2192 Int\n\ndef execStore (slotW srcR : Nat) (st : WFState) : WFState :=\n  { st with mem := updS st.mem slotW (st.regs srcR) }\n\ndef execLoad (dstR slotR : Nat) (st : WFState) : WFState :=\n  { st with regs := updS st.regs dstR (st.mem slotR) }\n\ndef execParallelStoreLoad (slotW srcR dstR slotR : Nat) (st : WFState) : WFState :=\n  { regs := updS st.regs dstR (st.mem slotR), mem := updS st.mem slotW (st.regs srcR) }\n\ntheorem thm_wg (slotW srcR dstR slotR : Nat) (st : WFState)\n    (h_disj : (slotR == slotW) = false) :\n    execLoad dstR slotR (execStore slotW srcR st) =\n    execParallelStoreLoad slotW srcR dstR slotR st := by\n    dsimp only [execLoad, execStore, execParallelStoreLoad, updS]\n    simp [h_disj]\n\nend AMB.Synth.WG_superblock_disjoint_shard_wavefront_comm",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "CAP_WG_CHAN_V1_CHAN_SEND_ROUTE_RECV_FUSION",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_v1_chan_send_route_recv_fusion.thm_wg",
+        "pass_id": "amb_pcc_v1_channel_kernel_fusion_v1_chan_send_route_recv_fusion",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3994,
+        "axioms_used": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "score": 1.3183,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_v1_chan_send_route_recv_fusion\n\ndef updC {\u03b1 : Type} (f : Nat \u2192 \u03b1) (idx : Nat) (v : \u03b1) (q : Nat) : \u03b1 :=\n  if q == idx then v else f q\n\nstructure CSlot where\n  valid : Bool\n  val   : Nat\n  deriving Repr, DecidableEq\n\nstructure CState where\n  regs  : Nat \u2192 Nat\n  chans : Nat \u2192 CSlot\n\ndef cSend (ch srcR : Nat) (st : CState) : CState :=\n  { st with chans := updC st.chans ch { valid := true, val := st.regs srcR } }\n\ndef cRoute (dstCh srcCh mask : Nat) (st : CState) : CState :=\n  if mask != 0 then { st with chans := updC st.chans dstCh (st.chans srcCh) } else st\n\ndef cRecvKeep (dstR ch : Nat) (st : CState) : CState :=\n  let s := st.chans ch\n  if s.valid then { st with regs := updC st.regs dstR s.val } else { st with regs := updC st.regs dstR 0 }\n\ndef fusedSendRouteRecv (cSrc cDst rIn rOut : Nat) (st : CState) : CState :=\n  let v := st.regs rIn\n  let sl : CSlot := { valid := true, val := v }\n  { regs := updC st.regs rOut v, chans := updC (updC st.chans cSrc sl) cDst sl }\n\ntheorem thm_wg (cSrc cDst rIn rOut mask : Nat) (st : CState)\n    (h_mask : (mask != 0) = true) :\n    cRecvKeep rOut cDst (cRoute cDst cSrc mask (cSend cSrc rIn st)) =\n    fusedSendRouteRecv cSrc cDst rIn rOut st := by\n    simp [cSend, cRoute, cRecvKeep, fusedSendRouteRecv, updC, h_mask]\n\nend AMB.Synth.WG_v1_chan_send_route_recv_fusion",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_MULTILANE_SCALE_MULTILANE_CARRY_SELECT_64B_SPINE_SCALING",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_multilane_carry_select_64b_spine_scaling.thm_wg",
+        "pass_id": "amb_pcc_multilane_carry_select_wideword_scaling_multilane_carry_select_64b_spine_scaling",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4176,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 1.8722,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_multilane_carry_select_64b_spine_scaling\n\ndef bitV (b : Bool) : Nat := if b then 1 else 0\n\ndef selLane256 (a b : Nat) (c : Bool) : Nat :=\n  if c then (a + b + 1) % 256 else (a + b) % 256\n\ndef gpStep256 (a b : Nat) (c : Bool) : Bool :=\n  decide (a + b \u2265 256) || (decide (a + b = 255) && c)\n\ntheorem thm_wg (a b : Nat) (c : Bool) (ha : a < 256) (hb : b < 256) :\n    selLane256 a b c + bitV (gpStep256 a b c) * 256 = a + b + bitV c := by\n    cases c <;> dsimp only [selLane256, gpStep256, bitV] <;> by_cases h1 : a + b \u2265 256 <;> by_cases h2 : a + b = 255 <;> simp [h1, h2] <;> omega\n\nend AMB.Synth.WG_multilane_carry_select_64b_spine_scaling",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_SIMD_HCAM_SIMD_SWAR_GEODESIC_HCAM_LAW",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_simd_swar_geodesic_hcam_law.thm_wg",
+        "pass_id": "amb_pcc_simd_swar_geodesic_hcam_scaling_simd_swar_geodesic_hcam_law",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 2,
+        "verification_latency_sec": 0.4144,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.0111,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_simd_swar_geodesic_hcam_law\n\nstructure GPSig where\n  g : Bool\n  p : Bool\n  deriving Repr, DecidableEq\n\ndef maskSubwordGP (killOut : Bool) (s : GPSig) : GPSig :=\n  if killOut then { g := false, p := false } else s\n\ndef evalGP (s : GPSig) (c : Bool) : Bool :=\n  s.g || (s.p && c)\n\ndef modAdd256 (x y : Nat) : Nat := (x + y) % 256\n\ntheorem thm_wg (s : GPSig) (c : Bool) (a b d e : Nat) :\n    evalGP (maskSubwordGP true s) c = false \u2227\n    modAdd256 (modAdd256 a b) (modAdd256 d e) =\n      modAdd256 (modAdd256 (modAdd256 a b) d) e := by\n    dsimp only [maskSubwordGP, evalGP, modAdd256]; exact \u27e8rfl, by omega\u27e9\n\nend AMB.Synth.WG_simd_swar_geodesic_hcam_law",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "LEAN_KERNEL_TYPECHECK_FAILED; ILLEGAL_AXIOMS_DETECTED:['sorryAx']",
+            "lean_diagnostics": "_amb_k0_check.lean:22:71: error: No goals to be solved\n_amb_k0_check.lean:21:51: error: unsolved goals\ncase right\ns : GPSig\nc : Bool\na b d e : Nat\n\u22a2 ((a + b) % 256 + (d + e) % 256) % 256 = (((a + b) % 256 + d) % 256 + e) % 256\nAMB.Synth.WG_simd_swar_geodesic_hcam_law.thm_wg : \u2200 (s : AMB.Synth.WG_simd_swar_geodesic_hcam_law.GPSig) (c : Bool)\n  (a b d e : Nat),\n  AMB.Synth.WG_simd_swar_geodesic_hcam_law.evalGP (AMB.Synth.WG_simd_swar_geodesic_hcam_law.maskSubwordGP true s) c =\n      false \u2227\n    AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256 (AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256 a b)\n        (AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256 d e) =\n      AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256\n        (AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256 (AMB.Synth.WG_simd_swar_geodesic_hcam_law.modAdd256 a b) d)\n        e\n'AMB.Synth.WG_simd_swar_geodesic_hcam_law.thm_wg' depends on axioms: [sorryAx]",
+            "approved": false
+          },
+          {
+            "round_idx": 2,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_ENTANGLED_2PC_ENTANGLED_QUORUM_2PC_ATOMIC_COMMIT",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_entangled_quorum_2pc_atomic_commit.thm_wg",
+        "pass_id": "amb_pcc_entangled_quorum_atomic_commit_scaling_entangled_quorum_2pc_atomic_commit",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4623,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 2.1493,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_entangled_quorum_2pc_atomic_commit\n\ndef maj3 (a b c : Bool) : Bool :=\n  decide ((if a then 1 else 0) + (if b then 1 else 0) + (if c then 1 else 0) > 1)\n\ndef exec2PC2 (prep0 prep1 snapOk : Bool) (init0 init1 vNew : Nat) : Nat \u00d7 Nat :=\n  if prep0 && prep1 && snapOk then (vNew, vNew) else (init0, init1)\n\ntheorem thm_wg (a1 b1 c1 a2 b2 c2 p0 p1 : Bool) (i0 i1 v : Nat)\n    (hq1 : maj3 a1 b1 c1 = true) (hq2 : maj3 a2 b2 c2 = true) :\n    ((a1 && a2) || (b1 && b2) || (c1 && c2)) = true \u2227\n    (exec2PC2 p0 p1 true i0 i1 v = (v, v) \u2228\n     exec2PC2 p0 p1 true i0 i1 v = (i0, i1)) := by\n    constructor\n    \u00b7 revert hq1 hq2\n      cases a1 <;> cases b1 <;> cases c1 <;> cases a2 <;> cases b2 <;> cases c2 <;> decide\n    \u00b7 cases p0 <;> cases p1 <;> simp [exec2PC2]\n\nend AMB.Synth.WG_entangled_quorum_2pc_atomic_commit",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_SHARDED_S2PL_GC_SHARDED_S2PL_TRANSITIVE_GC_V1",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.thm_wg",
+        "pass_id": "amb_pcc_sharded_s2pl_transitive_gc_scaling_sharded_s2pl_transitive_gc_v1",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 2,
+        "verification_latency_sec": 0.383,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.2598,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_sharded_s2pl_transitive_gc_v1\n\ndef asc2 (s0 s1 : Nat) : Bool := decide (s0 < s1)\n\ndef stepRemap2 (v : Nat) : Option Nat :=\n  if v == 1 then some 0 else if v == 2 then some 1 else none\n\ndef transRemap2 (fuel v : Nat) : Nat :=\n  match fuel with\n  | 0 => v\n  | f + 1 =>\n    match stepRemap2 v with\n    | none => v\n    | some p => transRemap2 f p\n\ntheorem thm_wg (s0 s1 : Nat) (h_ord : asc2 s0 s1 = true) :\n    asc2 s1 s0 = false \u2227 stepRemap2 (transRemap2 2 2) = none := by\n    simp only [asc2, decide_eq_true_eq] at h_ord\n    exact \u27e8by simp [asc2]; omega, by decide\u27e9\n\nend AMB.Synth.WG_sharded_s2pl_transitive_gc_v1",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "LEAN_KERNEL_TYPECHECK_FAILED; ILLEGAL_AXIOMS_DETECTED:['sorryAx']",
+            "lean_diagnostics": "_amb_k0_check.lean:20:85: error: No goals to be solved\n_amb_k0_check.lean:19:64: error: unsolved goals\ncase right\ns0 s1 : Nat\nh_ord : s0 < s1\n\u22a2 stepRemap2 (transRemap2 2 2) = none\nAMB.Synth.WG_sharded_s2pl_transitive_gc_v1.thm_wg : \u2200 (s0 s1 : Nat),\n  AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.asc2 s0 s1 = true \u2192\n    AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.asc2 s1 s0 = false \u2227\n      AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.stepRemap2\n          (AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.transRemap2 2 2) =\n        none\n'AMB.Synth.WG_sharded_s2pl_transitive_gc_v1.thm_wg' depends on axioms: [sorryAx]",
+            "approved": false
+          },
+          {
+            "round_idx": 2,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_WAVEFRONT_TENSOR_PIPE_WAVEFRONT_TENSOR_PIPELINE_BYPASS_L21_24",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_wavefront_tensor_pipeline_bypass_l21_24.thm_wg",
+        "pass_id": "amb_pcc_wavefront_tensor_pipeline_bypass_scaling_wavefront_tensor_pipeline_bypass_l21_24",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3758,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 2.3683,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_wavefront_tensor_pipeline_bypass_l21_24\n\ndef shardEnd4 (i n : Nat) : Nat :=\n  (i + 1) * (n / 4) + Nat.min (i + 1) (n % 4)\n\ndef allowCausalBypass (isConsensus isExclusive hasPrematureRAW : Bool) : Bool :=\n  (!isConsensus) && (!isExclusive) && (!hasPrematureRAW)\n\ntheorem thm_wg (n : Nat) (b1 b2 : Bool) :\n    shardEnd4 3 n = n \u2227\n    allowCausalBypass true b1 b2 = false \u2227\n    allowCausalBypass b1 true b2 = false \u2227\n    allowCausalBypass b1 b2 true = false := by\n    refine \u27e8?_, ?_\u27e9\n    \u00b7 dsimp only [shardEnd4]\n      have h_mod : n % 4 < 4 := Nat.mod_lt n (by decide)\n      have h_min : Nat.min 4 (n % 4) = n % 4 := Nat.min_eq_right (Nat.le_of_lt h_mod)\n      rw [h_min]\n      exact Nat.div_add_mod n 4\n    \u00b7 cases b1 <;> cases b2 <;> decide\n\nend AMB.Synth.WG_wavefront_tensor_pipeline_bypass_l21_24",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_REBALANCE_RELOC_SYNC_REBALANCE_RELOCATION_MULTIMANIFOLD_SYNC",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_rebalance_relocation_multimanifold_sync.thm_wg",
+        "pass_id": "amb_pcc_rebalance_relocation_multimanifold_sync_scaling_rebalance_relocation_multimanifold_sync",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4007,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.4671,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_rebalance_relocation_multimanifold_sync\n\ndef quadLoad (a b : Nat) : Nat :=\n  a * a + b * b\n\ndef rollbackOnAbort (aborted : Bool) (snap0 mutated : Nat) : Nat :=\n  if aborted then snap0 else mutated\n\ndef uniformHash2 (c0 c1 : Bool) (h0 h1 expected : Nat) : Bool :=\n  c0 && c1 && decide (h0 = expected) && decide (h1 = expected)\n\ntheorem thm_wg (snap0 mutated h0 h1 exp : Nat) :\n    quadLoad 5 2 < quadLoad 6 1 \u2227\n    rollbackOnAbort true snap0 mutated = snap0 \u2227\n    (uniformHash2 true true h0 h1 exp = true \u2192 h0 = h1) := by\n    refine \u27e8by decide, rfl, ?_\u27e9\n    intro h_u\n    dsimp only [uniformHash2] at h_u\n    simp only [Bool.and_eq_true, decide_eq_true_eq] at h_u\n    omega\n\nend AMB.Synth.WG_rebalance_relocation_multimanifold_sync",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_COURT_CAL_SYNTH_RESHAPE_COURT_CALIBRATION_FABRIC_RESHAPE_V1",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_court_calibration_fabric_reshape_v1.thm_wg",
+        "pass_id": "amb_pcc_court_calibration_fabric_reshape_scaling_court_calibration_fabric_reshape_v1",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3819,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.666,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_court_calibration_fabric_reshape_v1\n\ndef levelAligned (mLvl vLvl : Nat) : Bool :=\n  decide (29 \u2264 mLvl) && decide (vLvl = mLvl)\n\ndef candIsolated (candLane actLane : Int) : Bool :=\n  decide (candLane < 0) && decide (0 \u2264 actLane)\n\ndef flat2D (cols r c : Nat) : Nat :=\n  r * cols + c\n\ndef unflat2D (cols k : Nat) : Nat \u00d7 Nat :=\n  (k / cols, k % cols)\n\ntheorem thm_wg (candLane actLane : Int) (k : Nat)\n    (h_iso : candIsolated candLane actLane = true) :\n    levelAligned 32 29 = false \u2227\n    candLane \u2260 actLane \u2227\n    flat2D 8 (unflat2D 8 k).1 (unflat2D 8 k).2 = k := by\n    exact And.intro (by decide) (And.intro (by dsimp only [candIsolated] at h_iso; simp only [Bool.and_eq_true, decide_eq_true_eq] at h_iso; omega) (by dsimp only [flat2D, unflat2D]; rw [Nat.mul_comm (k / 8) 8]; exact Nat.div_add_mod k 8))\n\nend AMB.Synth.WG_court_calibration_fabric_reshape_v1",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_CADENCE_ENTANGLED_FEEDBACK_GOV_CADENCE_ENTANGLED_FEEDBACK_GOV_L36",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_cadence_entangled_feedback_gov_l36.thm_wg",
+        "pass_id": "amb_pcc_cadence_entangled_feedback_governance_scaling_cadence_entangled_feedback_gov_l36",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3744,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 2.6649,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_cadence_entangled_feedback_gov_l36\n\ndef tickAligned2 (t0 t1 : Nat) : Bool :=\n  decide (t0 = t1)\n\ndef passivePML (gammaNew gammaMin unitScale : Nat) : Bool :=\n  decide (gammaMin \u2264 gammaNew) && decide (gammaNew \u2264 unitScale)\n\ndef scopeMatch (tokScope reqScope : Nat) (allowProd : Bool) : Bool :=\n  (!allowProd) && decide (tokScope = reqScope)\n\ntheorem thm_wg (t0 t1 g : Nat)\n    (h_t : tickAligned2 t0 t1 = true)\n    (h_p : passivePML g 5 100 = true) :\n    t0 = t1 \u2227 (5 \u2264 g \u2227 g \u2264 100) \u2227 scopeMatch 1 2 false = false := by\n    dsimp only [tickAligned2] at h_t; dsimp only [passivePML] at h_p; simp only [decide_eq_true_eq] at h_t; simp only [Bool.and_eq_true, decide_eq_true_eq] at h_p; exact \u27e8h_t, h_p, by decide\u27e9\n\nend AMB.Synth.WG_cadence_entangled_feedback_gov_l36",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_ARITH_ATOMIC_RELOC_FAULT_REBAL_LEVEL37_41_ARITHMETIC_ATOMIC_RELOCATION_FAULT_REBALANCE",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_level37_41_arithmetic_atomic_relocation_fault_rebalance.thm_wg",
+        "pass_id": "amb_pcc_arithmetic_atomic_relocation_fault_rebalance_scaling_level37_41_arithmetic_atomic_relocation_fault_rebalance",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4143,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 2.6599,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_level37_41_arithmetic_atomic_relocation_fault_rebalance\n\ndef prepared2PC (p0 p1 snap0 snap1 : Bool) : Bool := p0 && p1 && snap0 && snap1\n\ndef totalHashEq (presentA presentB : Bool) (hA hB : Nat) : Bool :=\n  presentA && presentB && decide (hA = hB)\n\ndef failClosedOracle (hasFault : Bool) : Bool := !hasFault\n\ndef verifiedRebalanceCommit (routeOk rebalOk costImproved : Bool) : Bool :=\n  routeOk && rebalOk && costImproved\n\ntheorem thm_wg (hA hB : Nat)\n    (h_tot : totalHashEq true true hA hB = true) :\n    hA = hB \u2227\n    prepared2PC true false true true = false \u2227\n    totalHashEq false false 0 0 = false \u2227\n    failClosedOracle true = false \u2227\n    verifiedRebalanceCommit false true true = false := by\n    dsimp only [totalHashEq] at h_tot\n    simp [decide_eq_true_eq] at h_tot\n    exact \u27e8h_tot, by decide, by decide, by decide, by decide\u27e9\n\nend AMB.Synth.WG_level37_41_arithmetic_atomic_relocation_fault_rebalance",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_ROUTE_FAULT_TOPO_RESONANT_CORE_ASM_LEVEL42_45_ROUTE_FAULT_TOPOLOGY_RESONANT_CORE_ASSEMBLY",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_level42_45_route_fault_topology_resonant_core_assembly.thm_wg",
+        "pass_id": "amb_pcc_route_fault_topology_resonant_core_assembly_scaling_level42_45_route_fault_topology_resonant_core_assembly",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3869,
+        "axioms_used": [
+          "propext"
+        ],
+        "score": 2.6599,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_level42_45_route_fault_topology_resonant_core_assembly\n\ndef nonemptyMatrixReady (total failed : Nat) (wgOk : Bool) : Bool :=\n  decide (0 < total) && decide (failed = 0) && wgOk\n\ndef losslessTopoReady (n0 n1 e0 e1 : Nat) (aborted : Bool) : Bool :=\n  decide (n0 = n1) && decide (e0 = e1) && decide (aborted = false)\n\ndef noneSafeSync (inner : Option Bool) : Bool :=\n  match inner with | some b => b | none => true\n\ndef disjointCoreBind (cores lanes : Nat) (lat maxLat : Nat) : Bool :=\n  decide (0 < cores) && decide (cores \u2264 lanes) && decide (lat \u2264 maxLat)\n\ntheorem thm_wg (e0 e1 : Nat)\n    (h_topo : losslessTopoReady 64 64 e0 e1 false = true) :\n    e0 = e1 \u2227\n    nonemptyMatrixReady 0 0 true = false \u2227\n    losslessTopoReady 64 64 28 0 false = false \u2227\n    noneSafeSync (some false) = false \u2227\n    disjointCoreBind 8 4 3 10 = false \u2227\n    disjointCoreBind 8 16 28 10 = false := by\n    dsimp only [losslessTopoReady] at h_topo; simp [decide_eq_true_eq] at h_topo; exact \u27e8h_topo, by decide, by decide, by decide, by decide, by decide\u27e9\n\nend AMB.Synth.WG_level42_45_route_fault_topology_resonant_core_assembly",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "WG_PIPELINE_WF_BURNIN_RC_FINALIZATION_LVL46_50_PIPELINE_WAVEFRONT_BURNIN_FINALIZATION",
+        "is_genesis": false,
+        "theorem_name": "AMB.Synth.WG_lvl46_50_pipeline_wavefront_burnin_finalization.thm_wg",
+        "pass_id": "amb_pcc_pipeline_wavefront_burnin_release_finalization_scaling_lvl46_50_pipeline_wavefront_burnin_finalization",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.383,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 2.6545,
+        "threshold": 0.15,
+        "lean_snippet": "namespace AMB.Synth.WG_lvl46_50_pipeline_wavefront_burnin_finalization\n\ndef enclosedInterval (v lo hi : Int) : Bool :=\n  decide (lo \u2264 hi) && decide (lo \u2264 v) && decide (v \u2264 hi)\n\ndef monotonicChain2 (c0 c1 : Nat) (chkOk : Bool) : Bool :=\n  decide (c0 \u2264 c1) && chkOk\n\ndef orderedFields2 (e0 e1 a0 a1 : Nat) : Bool :=\n  decide (e0 = a0) && decide (e1 = a1)\n\ndef sealedFinalReady (isProd gateFalse : Bool) (verdictCode : Nat) : Bool :=\n  (!isProd) && (!gateFalse) && decide (verdictCode = 1)\n\ntheorem thm_wg (v lo hi : Int)\n    (h_enc : enclosedInterval v lo hi = true) :\n    (lo \u2264 v \u2227 v \u2264 hi) \u2227\n    enclosedInterval 95 20 80 = false \u2227\n    monotonicChain2 2 1 true = false \u2227\n    orderedFields2 1 2 2 1 = false \u2227\n    sealedFinalReady true false 1 = false \u2227\n    sealedFinalReady false true 1 = false \u2227\n    sealedFinalReady false false 0 = false := by\n    dsimp only [enclosedInterval] at h_enc; simp only [Bool.and_eq_true, decide_eq_true_eq] at h_enc; exact \u27e8\u27e8by omega, by omega\u27e9, by decide, by decide, by decide, by decide, by decide, by decide\u27e9\n\nend AMB.Synth.WG_lvl46_50_pipeline_wavefront_burnin_finalization",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "GENESIS_WG_PDM_PDM_ORTHOGONAL_CARRIER_CLOSURE_V1",
+        "is_genesis": true,
+        "theorem_name": "AMB.Synth.WG_pdm_orthogonal_carrier_closure_v1.pdm_collision_barrier",
+        "pass_id": "amb_pcc_pdm_orthogonal_carrier_closure_pdm_orthogonal_carrier_closure_v1",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.3989,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 8.1901,
+        "threshold": 0.3,
+        "lean_snippet": "namespace AMB.Synth.WG_pdm_orthogonal_carrier_closure_v1\n\nstructure CarrierPair where\n  modeA : Nat\n  modeB : Nat\n  deriving Repr, DecidableEq\n\ndef inhabitant : CarrierPair := { modeA := 0, modeB := 1 }\n\ndef spec2 (p : CarrierPair) (b0 b1 : Bool) (amp : Int) (m : Nat) : Int :=\n  (if m == p.modeA then (if b0 then amp else 0) else 0) +\n  (if m == p.modeB then (if b1 then amp else 0) else 0)\n\ntheorem orthogonal_proj_exact (p : CarrierPair) (b0 b1 : Bool) (amp : Int)\n    (h_orth : (p.modeA == p.modeB) = false) :\n    spec2 p b0 b1 amp p.modeA = (if b0 then amp else 0) := by\n    have hs : (p.modeA == p.modeA) = true := by simp\n    cases b0 <;> cases b1 <;> simp [spec2, hs, h_orth]\n\ntheorem pdm_collision_barrier (p : CarrierPair) (amp : Int)\n    (h_coll : p.modeA = p.modeB)\n    (demod : (Nat \u2192 Int) \u2192 Bool \u00d7 Bool) :\n    \u00ac (\u2200 b0 b1 : Bool, demod (spec2 p b0 b1 amp) = (b0, b1)) := by\n    intro h_all\n    have h1 := h_all true false\n    have h2 := h_all false true\n    have h_eq : spec2 p true false amp = spec2 p false true amp := by\n      funext m\n      simp only [spec2, h_coll]\n      cases (m == p.modeB) <;> simp\n    rw [h_eq, h2] at h1\n    injection h1 with h_tf\n    cases h_tf\n\nend AMB.Synth.WG_pdm_orthogonal_carrier_closure_v1",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      },
+      {
+        "domain": "waveguide_pcc",
+        "capsule_id": "GENESIS_OMEGA_CSM_OMEGA_CSM_PML_CARRIER_RELOCATION_V1",
+        "is_genesis": true,
+        "theorem_name": "AMB.Synth.WG_omega_csm_pml_carrier_relocation_v1.omega_pml_lyapunov_bridge",
+        "pass_id": "amb_pcc_omega_csm_pml_carrier_relocation_genesis_omega_csm_pml_carrier_relocation_v1",
+        "models_used": [
+          "gemini-4-carbon"
+        ],
+        "repair_rounds": 1,
+        "verification_latency_sec": 0.4111,
+        "axioms_used": [
+          "propext",
+          "Quot.sound"
+        ],
+        "score": 6.8194,
+        "threshold": 0.3,
+        "lean_snippet": "namespace AMB.Synth.WG_omega_csm_pml_carrier_relocation_v1\n\nstructure OmegaResonatorPMLSpec where\n  mass    : Int\n  omegaSq : Int\n  w0      : Int\n  scale   : Int\n  gamma   : Int\n  deriving Repr, DecidableEq\n\ndef inhabitant : OmegaResonatorPMLSpec :=\n  { mass := 20, omegaSq := 9, w0 := 90, scale := 100, gamma := 15 }\n\ndef diffForce (s : OmegaResonatorPMLSpec) (psiH psiB : Int) : Int :=\n  (-s.w0 * (psiH - psiB)) - (-s.w0 * (psiB - psiH))\n\ntheorem reduced_mass_resonance (s : OmegaResonatorPMLSpec) (psiH psiB : Int)\n    (h_tune : 2 * s.w0 = s.mass * s.omegaSq) :\n    diffForce s psiH psiB = -(s.mass * s.omegaSq * (psiH - psiB)) := by\n    dsimp only [diffForce]\n    have hd : psiB - psiH = -(psiH - psiB) := by omega\n    rw [hd]\n    generalize psiH - psiB = d\n    rw [Int.mul_neg, Int.sub_eq_add_neg, Int.neg_neg, \u2190 Int.add_mul]\n    have hw : -s.w0 + -s.w0 = -(2 * s.w0) := by omega\n    rw [hw, Int.neg_mul, h_tune]\n\ndef absorbedFactor (s : OmegaResonatorPMLSpec) : Int :=\n  s.gamma * (2 * s.scale - s.gamma)\n\ntheorem omega_pml_lyapunov_bridge (s : OmegaResonatorPMLSpec) (vSq : Int)\n    (h_m : 0 \u2264 s.mass) (h_v : 0 \u2264 vSq)\n    (h_glo : 0 \u2264 s.gamma) (h_ghi : s.gamma \u2264 s.scale) :\n    0 \u2264 (s.mass * vSq) * absorbedFactor s := by\n    dsimp only [absorbedFactor]\n    have h2s : 0 \u2264 2 * s.scale - s.gamma := by omega\n    exact Int.mul_nonneg (Int.mul_nonneg h_m h_v) (Int.mul_nonneg h_glo h2s)\n\nend AMB.Synth.WG_omega_csm_pml_carrier_relocation_v1",
+        "turn_history": [
+          {
+            "round_idx": 1,
+            "model_used": "gemini-4-carbon",
+            "lakatos_feedback": "",
+            "lean_rejection": "",
+            "lean_diagnostics": "",
+            "approved": true
+          }
+        ]
+      }
+    ],
+    "raw_rk4_steps": 23350,
+    "post_amb_rk4_steps": 5725,
+    "xi_before_genesis": 9.6,
+    "xi_after_genesis": 0.0,
+    "verdict_equivalence_100pct": true,
+    "continuous_physics": {
+      "hydrated_from_disk": 0,
+      "hydrated_pass_ids": [],
+      "newly_promoted_count": 3,
+      "persisted_new_count": 3,
+      "raw_engine_steps": 957,
+      "post_amb_engine_steps": 5,
+      "raw_work_ops": 942645,
+      "post_amb_work_ops": 6175,
+      "xi_before_genesis": 6.8,
+      "xi_after_genesis": 0.0,
+      "verdict_equivalence_100pct": true,
+      "max_metric_abs_error": 1.734723475976807e-17
+    },
+    "waveguide_pcc": {
+      "hydrated_from_disk": 0,
+      "hydrated_pass_ids": [],
+      "newly_promoted_count": 18,
+      "persisted_new_count": 18,
+      "raw_physical_ops": 17307855,
+      "post_pcc_physical_ops": 1728614,
+      "raw_total_work_ops": 17307855,
+      "post_pcc_total_work_ops": 1728888,
+      "xi_before_genesis": 6.6,
+      "xi_mid_after_pdm_genesis": 2.2,
+      "xi_after_genesis": 0.0,
+      "verdict_equivalence_100pct": true,
+      "value_equivalence_100pct": true,
+      "rc2_all_decisions_valid": true,
+      "rc2_session_verified": true,
+      "rc2_replay_verified": true,
+      "autotuner_selected_form": "channel_kernelized"
+    }
+  },
+  "ledger_entry_count": 24
+}

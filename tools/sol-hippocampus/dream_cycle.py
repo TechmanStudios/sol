@@ -413,11 +413,24 @@ class DreamCycle:
             ledger_path=self._amb_ledger_path,
             backend=self._amb_backend,
         )
+
+        existing_by_pass: dict[str, dict] = {}
+        for mn in self._overlay.memory_nodes:
+            for tag in mn.get("tags", []):
+                if isinstance(tag, str) and tag.startswith("pass:"):
+                    existing_by_pass[tag[len("pass:"):]] = mn
+
+        handled_pass_ids: set[str] = set()
         for thm_entry in summary.get("newly_promoted_theorems", []):
+            pid = str(thm_entry["pass_id"])
+            handled_pass_ids.add(pid)
+            if pid in existing_by_pass:
+                self._overlay.reinforce(existing_by_pass[pid]["id"], dream_session_id, 0.1)
+                continue
             kind_tag = "genesis" if thm_entry.get("is_genesis") else "supercompilation"
             domain_tag = thm_entry.get("domain", "discrete_circuit")
             self._overlay.add_finding(
-                label=f"amb_theorem:{thm_entry['pass_id']}",
+                label=f"amb_theorem:{pid}",
                 session_id=dream_session_id,
                 hypothesis_id=thm_entry["capsule_id"],
                 tags=[
@@ -425,7 +438,7 @@ class DreamCycle:
                     f"amb_domain:{domain_tag}",
                     f"amb_kind:{kind_tag}",
                     f"theorem:{thm_entry['theorem_name']}",
-                    f"pass:{thm_entry['pass_id']}",
+                    f"pass:{pid}",
                 ],
                 confidence=1.0,
                 connected_core_ids=[],
@@ -434,6 +447,54 @@ class DreamCycle:
                     f"(court_score={thm_entry.get('score')})"
                 ),
             )
+
+        # Also synchronize any K_0-verified theorems hydrated from AMBPersistentTheoremStore
+        hydrated_ids = [str(p) for p in summary.get("hydrated_pass_ids", []) if str(p) not in handled_pass_ids]
+        if hydrated_ids:
+            from sol_amb.persistent_store import AMBPersistentTheoremStore
+
+            store = AMBPersistentTheoremStore(self._amb_ledger_path)
+            store_by_pid = {str(e.get("pass_id", "")): e for e in store.list_entries()}
+            for pid in hydrated_ids:
+                handled_pass_ids.add(pid)
+                if pid in existing_by_pass:
+                    self._overlay.reinforce(existing_by_pass[pid]["id"], dream_session_id, 0.1)
+                    continue
+                raw_e = store_by_pid.get(pid)
+                if raw_e is None:
+                    continue
+                e_kind = str(raw_e.get("kind", ""))
+                if e_kind == "continuous_physics":
+                    domain_tag = "continuous_physics"
+                elif e_kind == "waveguide_pcc":
+                    domain_tag = "waveguide_pcc"
+                else:
+                    domain_tag = "discrete_circuit"
+                u_rec = raw_e.get("utility_receipt") or {}
+                is_gen = bool(u_rec.get("is_genesis", e_kind == "gate_clone_barrier"))
+                kind_tag = "genesis" if is_gen else "supercompilation"
+                thm_name = str(raw_e.get("theorem_full_name", ""))
+                score_val = u_rec.get("total_score")
+                self._overlay.add_finding(
+                    label=f"amb_theorem:{pid}",
+                    session_id=dream_session_id,
+                    hypothesis_id=str(raw_e.get("capsule_id", pid)),
+                    tags=[
+                        "amb_theorem",
+                        f"amb_domain:{domain_tag}",
+                        f"amb_kind:{kind_tag}",
+                        f"theorem:{thm_name}",
+                        f"pass:{pid}",
+                    ],
+                    confidence=1.0,
+                    connected_core_ids=[],
+                    rationale=(
+                        f"Hydrated Lean 4.36.0 K_0 certified {domain_tag} {kind_tag} theorem {thm_name} "
+                        f"(court_score={score_val})"
+                    ),
+                )
+
+        summary["memory_overlay_amb_theorems_synced"] = len(handled_pass_ids)
         return summary
 
     def _replay(self, protocol: dict, hypothesis: dict, dream_session_id: str) -> list[dict]:

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -385,15 +386,26 @@ class SolLLM:
         if daily_cost >= self.budget["max_cost_per_day_usd"]:
             return False, f"daily cost cap reached (${daily_cost:.2f})"
 
-        max_min_calls = self.budget.get("max_calls_per_minute", 10)
+        max_min_calls = self.budget.get("max_calls_per_minute", 60)
         recent_calls = load_recent_calls_count(60)
+        if recent_calls >= max_min_calls and self.budget.get("wait_on_rate_limit", True):
+            waited = 0.0
+            if self.verbose:
+                print(
+                    f"    [LLM] Sliding-window rate limit ({recent_calls}/{max_min_calls} calls/60s); "
+                    "pacing briefly..."
+                )
+            while recent_calls >= max_min_calls and waited < 62.0:
+                time.sleep(2.0)
+                waited += 2.0
+                recent_calls = load_recent_calls_count(60)
         if recent_calls >= max_min_calls:
             return (
                 False,
                 f"rate limit: too many calls in the last minute ({recent_calls}/{max_min_calls})",
             )
 
-        max_day_calls = self.budget.get("max_calls_per_day", 100)
+        max_day_calls = self.budget.get("max_calls_per_day", 2000)
         daily_calls = load_daily_calls_count()
         if daily_calls >= max_day_calls:
             return (
@@ -541,8 +553,27 @@ class SolLLM:
             text = text.strip()
         try:
             return json.loads(text), None
-        except json.JSONDecodeError as e:
-            return None, f"JSON parse failed: {e}"
+        except json.JSONDecodeError as first_err:
+            # Fallback 1: fenced ```json ... ``` block preceded or followed by reasoning prose
+            fenced = re.findall(r"```(?:json)?\s*([\s\S]*?)```", raw_content, flags=re.IGNORECASE)
+            for block in fenced:
+                cand = block.strip()
+                if cand:
+                    try:
+                        return json.loads(cand), None
+                    except json.JSONDecodeError:
+                        pass
+            # Fallback 2: outermost JSON object/array via raw_decode
+            decoder = json.JSONDecoder()
+            for idx, ch in enumerate(raw_content):
+                if ch in ("{", "["):
+                    try:
+                        obj, _ = decoder.raw_decode(raw_content[idx:])
+                        if isinstance(obj, (dict, list)):
+                            return obj, None
+                    except json.JSONDecodeError:
+                        continue
+            return None, f"JSON parse failed: {first_err}"
 
     def complete_json(
         self,

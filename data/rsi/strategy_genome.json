@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created": "2026-02-09T05:17:20.475980+00:00",
-  "last_cycle": 294,
+  "last_cycle": 999,
   "fitness_weights": {
     "claim_density": 0.14277412011425156,
     "question_ratio": 0.49999999999989797,
@@ -9,15 +9,15 @@
     "productivity": 0.21445175977159883
   },
   "template_preferences": {
-    "parameter_sweep": 0.1541115908334732,
-    "replication": 0.2321412265443155,
-    "topology_surgery": 1.9454024271143222,
-    "injection_protocol": 0.8928580478039313,
-    "logic_gate": 0.3695070357819917,
-    "clock_signal": 0.4697131505909761,
-    "cascade_pipeline": 1.802805693314159,
-    "isa_program": 0.44565636031419587,
-    "analog_fidelity": 0.6569547383076704
+    "parameter_sweep": 0.6541115908334733,
+    "replication": 0.3319402697578273,
+    "topology_surgery": 0.1,
+    "injection_protocol": 1.7684771589628183,
+    "logic_gate": 0.1,
+    "clock_signal": 1.619713150590976,
+    "cascade_pipeline": 0.32982936110730077,
+    "isa_program": 0.1,
+    "analog_fidelity": 0.3069547383076704
   },
   "parameter_focus": {
     "damping_range": [
@@ -102,38 +102,9 @@
     ],
     "scope_frontier": []
   },
-  "mutation_rate": 0.5,
-  "exploration_rate": 0.8,
+  "mutation_rate": 0.45,
+  "exploration_rate": 0.55,
   "history": [
-    {
-      "cycle": 245,
-      "timestamp": "2026-02-17T01:41:36.567548+00:00",
-      "mutations": [
-        "REWARD template_pref[replication]: 0.49 -> 0.46 (avg_reward=+0.00)",
-        "REWARD template_pref[topology_surgery]: 1.93 -> 1.90 (avg_reward=+0.00)",
-        "REWARD template_pref[injection_protocol]: 1.00 -> 0.96 (avg_reward=+0.00)",
-        "REWARD template_pref[cascade_pipeline]: 1.86 -> 1.91 (avg_reward=+0.00)",
-        "REWARD template_pref[isa_program]: 0.54 -> 0.56 (avg_reward=+0.00)",
-        "REWARD template_pref[analog_fidelity]: 0.52 -> 0.54 (avg_reward=+0.00)",
-        "PLATEAU RESPONSE: exploration_rate 0.80->0.80, mutation_rate 0.50->0.50",
-        "FITNESS_WEIGHT boosted 'question_ratio': 0.50 -> 0.50"
-      ],
-      "fitness_delta": 0.0
-    },
-    {
-      "cycle": 246,
-      "timestamp": "2026-02-17T01:41:36.623556+00:00",
-      "mutations": [
-        "REWARD template_pref[parameter_sweep]: 0.17 -> 0.21 (avg_reward=+0.00)",
-        "REWARD template_pref[replication]: 0.46 -> 0.41 (avg_reward=+0.00)",
-        "REWARD template_pref[injection_protocol]: 0.96 -> 0.95 (avg_reward=+0.00)",
-        "REWARD template_pref[clock_signal]: 0.53 -> 0.50 (avg_reward=+0.00)",
-        "REWARD template_pref[isa_program]: 0.56 -> 0.57 (avg_reward=+0.00)",
-        "PLATEAU RESPONSE: exploration_rate 0.80->0.80, mutation_rate 0.50->0.50",
-        "FITNESS_WEIGHT boosted 'question_ratio': 0.50 -> 0.50"
-      ],
-      "fitness_delta": -8.91463842833673e-06
-    },
     {
       "cycle": 247,
       "timestamp": "2026-02-17T01:41:36.675413+00:00",
@@ -715,6 +686,47 @@
         "PLATEAU RESPONSE: exploration_rate 0.80->0.80, mutation_rate 0.50->0.50"
       ],
       "fitness_delta": -4.277467269275803e-12
+    },
+    {
+      "cycle": 295,
+      "timestamp": "2026-12-11T19:28:41.267427+00:00",
+      "mutations": [
+        "template_pref[replication]: 0.23 -> 0.28",
+        "template_pref[topology_surgery]: 1.95 -> 2.00",
+        "template_pref[injection_protocol]: 0.89 -> 0.82",
+        "template_pref[cascade_pipeline]: 1.80 -> 1.89",
+        "PLATEAU RESPONSE: exploration_rate 0.80->0.80, mutation_rate 0.50->0.50",
+        "LLM_BOOST template_pref[parameter_sweep]: 0.15 -> 1.50",
+        "LLM_BOOST template_pref[injection_protocol]: 0.82 -> 1.57",
+        "LLM_BOOST template_pref[clock_signal]: 0.47 -> 1.37",
+        "LLM_BOOST template_pref[replication]: 0.28 -> 1.13",
+        "LLM_DIM template_pref[topology_surgery]: 2.00 -> 0.10",
+        "LLM_DIM template_pref[cascade_pipeline]: 1.89 -> 0.39",
+        "LLM_DIM template_pref[isa_program]: 0.45 -> 0.10",
+        "LLM_DIM template_pref[logic_gate]: 0.37 -> 0.12",
+        "LLM_RATE mutation_rate: 0.50 -> 0.15",
+        "LLM_RATE exploration_rate: 0.80 -> 0.25"
+      ],
+      "fitness_delta": 0.0
+    },
+    {
+      "cycle": 999,
+      "timestamp": "2026-12-16T22:32:17.954348+00:00",
+      "mutations": [
+        "template_pref[cascade_pipeline]: 0.39 -> 0.33",
+        "PLATEAU RESPONSE: exploration_rate 0.25->0.35, mutation_rate 0.15->0.20",
+        "LLM_BOOST template_pref[clock_signal]: 1.37 -> 1.62",
+        "LLM_BOOST template_pref[injection_protocol]: 1.57 -> 1.77",
+        "LLM_DIM template_pref[parameter_sweep]: 1.50 -> 0.65",
+        "LLM_DIM template_pref[replication]: 1.13 -> 0.33",
+        "LLM_DIM template_pref[analog_fidelity]: 0.66 -> 0.31",
+        "LLM_DIM template_pref[topology_surgery]: 0.10 -> 0.10",
+        "LLM_DIM template_pref[isa_program]: 0.10 -> 0.10",
+        "LLM_DIM template_pref[logic_gate]: 0.12 -> 0.10",
+        "LLM_RATE mutation_rate: 0.20 -> 0.45",
+        "LLM_RATE exploration_rate: 0.35 -> 0.55"
+      ],
+      "fitness_delta": 0.0
     }
   ],
   "synthesis_insights": {
@@ -788,5 +800,69 @@
         "evidence": "Experiment 3 and 4 demonstrate insensitivity of key metrics to dt variations."
       }
     ]
+  },
+  "amb_state": {
+    "last_cycle": 999,
+    "hydrated_from_disk": 24,
+    "newly_promoted_count": 0,
+    "post_amb_rk4_steps": 5725,
+    "xi_after_genesis": 0.0,
+    "continuous_physics": {
+      "hydrated_from_disk": 3,
+      "hydrated_pass_ids": [
+        "pass_cont_isobaric_exponential_fast_forward_isobaric_exponential_decay_fast_forward",
+        "pass_cont_causal_lightcone_barrier_causal_geodesic_lightcone_zero",
+        "pass_cont_contractive_mass_flux_enclosure_perron_frobenius_three_bucket_cone_enclosure"
+      ],
+      "newly_promoted_count": 0,
+      "persisted_new_count": 0,
+      "raw_engine_steps": 957,
+      "post_amb_engine_steps": 5,
+      "raw_work_ops": 942645,
+      "post_amb_work_ops": 6175,
+      "xi_before_genesis": 0.0,
+      "xi_after_genesis": 0.0,
+      "verdict_equivalence_100pct": true,
+      "max_metric_abs_error": 1.734723475976807e-17
+    },
+    "waveguide_pcc": {
+      "hydrated_from_disk": 18,
+      "hydrated_pass_ids": [
+        "amb_pcc_wideword_algebraic_compaction_flag_safe_wideword_xor_compaction",
+        "amb_pcc_prefix_carry_tree_associativity_kogge_stone_gp_semigroup_associativity",
+        "amb_pcc_branch_diamond_predication_lowering_branch_diamond_select_lowering",
+        "amb_pcc_superblock_wavefront_hazard_commutativity_superblock_disjoint_shard_wavefront_comm",
+        "amb_pcc_v1_channel_kernel_fusion_v1_chan_send_route_recv_fusion",
+        "amb_pcc_multilane_carry_select_wideword_scaling_multilane_carry_select_64b_spine_scaling",
+        "amb_pcc_simd_swar_geodesic_hcam_scaling_simd_swar_geodesic_hcam_law",
+        "amb_pcc_entangled_quorum_atomic_commit_scaling_entangled_quorum_2pc_atomic_commit",
+        "amb_pcc_sharded_s2pl_transitive_gc_scaling_sharded_s2pl_transitive_gc_v1",
+        "amb_pcc_wavefront_tensor_pipeline_bypass_scaling_wavefront_tensor_pipeline_bypass_l21_24",
+        "amb_pcc_rebalance_relocation_multimanifold_sync_scaling_rebalance_relocation_multimanifold_sync",
+        "amb_pcc_court_calibration_fabric_reshape_scaling_court_calibration_fabric_reshape_v1",
+        "amb_pcc_cadence_entangled_feedback_governance_scaling_cadence_entangled_feedback_gov_l36",
+        "amb_pcc_arithmetic_atomic_relocation_fault_rebalance_scaling_level37_41_arithmetic_atomic_relocation_fault_rebalance",
+        "amb_pcc_route_fault_topology_resonant_core_assembly_scaling_level42_45_route_fault_topology_resonant_core_assembly",
+        "amb_pcc_pipeline_wavefront_burnin_release_finalization_scaling_lvl46_50_pipeline_wavefront_burnin_finalization",
+        "amb_pcc_pdm_orthogonal_carrier_closure_pdm_orthogonal_carrier_closure_v1",
+        "amb_pcc_omega_csm_pml_carrier_relocation_genesis_omega_csm_pml_carrier_relocation_v1"
+      ],
+      "newly_promoted_count": 0,
+      "persisted_new_count": 0,
+      "raw_physical_ops": 17307855,
+      "post_pcc_physical_ops": 1728614,
+      "raw_total_work_ops": 17307855,
+      "post_pcc_total_work_ops": 1728888,
+      "xi_before_genesis": 0.0,
+      "xi_mid_after_pdm_genesis": 0.0,
+      "xi_after_genesis": 0.0,
+      "verdict_equivalence_100pct": true,
+      "value_equivalence_100pct": true,
+      "rc2_all_decisions_valid": true,
+      "rc2_session_verified": true,
+      "rc2_replay_verified": true,
+      "autotuner_selected_form": "channel_kernelized"
+    },
+    "ledger_path": "G:\\docs\\TechmanStudios\\sol\\data\\rsi\\amb_promoted_theorems.json"
   }
 }

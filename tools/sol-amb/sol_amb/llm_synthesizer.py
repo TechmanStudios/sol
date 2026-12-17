@@ -82,13 +82,16 @@ class SolLLMBackend:
         verbose: bool = True,
     ) -> None:
         default_overrides = {
-            "max_tokens_per_call": 16384,
-            "max_calls_per_cycle": 16,
-            "max_cost_per_cycle_usd": 0.75,
+            "max_tokens_per_call": 32768,
+            "max_calls_per_cycle": 250,
+            "max_cost_per_cycle_usd": 25.0,
+            "max_calls_per_minute": 60,
+            "max_calls_per_day": 2000,
         }
         if budget_overrides:
             default_overrides.update(budget_overrides)
         self.llm = llm or SolLLM(budget=default_overrides, verbose=verbose)
+        self.last_response_meta: Dict[str, Any] = {}
 
     def complete_json_proposal(
         self,
@@ -105,6 +108,16 @@ class SolLLMBackend:
             task=task,
             slot=slot,
         )
+        self.last_response_meta = {
+            "model": resp.model,
+            "role": resp.role,
+            "input_tokens": resp.input_tokens,
+            "output_tokens": resp.output_tokens,
+            "cost_usd": resp.cost_usd,
+            "latency_sec": resp.latency_sec,
+            "success": resp.success,
+            "error": resp.error,
+        }
         if resp.success and resp.model:
             if not any(tag in resp.model for tag in ALLOWED_GEMINI4_MODELS):
                 raise RuntimeError(
@@ -148,6 +161,30 @@ class ScriptedReplayLLMBackend:
                 return None, f"Replay script exhausted at turn {idx}", self.model_label
             payload = dict(self._responses[idx])
         return payload, json.dumps(payload), self.model_label
+
+
+class ZeroLLMGuardBackend:
+    """
+    Cold-boot guard backend permitting ZERO LLM calls (`call_count == 0`).
+    Raises an AssertionError immediately if any synthesis or repair call is attempted.
+    """
+
+    def __init__(self) -> None:
+        self.call_count: int = 0
+
+    def complete_json_proposal(
+        self,
+        prompt: str,
+        system: str,
+        schema: Dict[str, Any],
+        task: str = "theorem_synthesis",
+        slot: str = "reasoning",
+    ) -> Tuple[Optional[Dict[str, Any]], str, str]:
+        self.call_count += 1
+        raise AssertionError(
+            f"ZeroLLMGuardBackend violation: unexpected LLM call #{self.call_count} "
+            f"(task={task}, slot={slot}) during zero-LLM cold-boot hydration!"
+        )
 
 
 @dataclass
@@ -323,7 +360,12 @@ and write pure Core Lean 4.36.0 inductive proofs (NO Mathlib, NO `sorry`, NO `ax
        `    (h_loc  : ∀ (rho : Nat → Int) (v : Nat), rho v = 0 → (∀ u : Nat, adj u v = true → rho u = 0) → stepFn rho v = 0) :`
        `    ∀ (N v : Nat), N < dist v → iterRho stepFn N rho0 v = 0 := by`
        Theorem B (`lean_bridge_tactics`):
-       `theorem thm_cont ... (N targetNode : Nat) (thresh : Int) (h_outside : N < dist targetNode) (h_pos : 0 < thresh) :`
+       `theorem thm_cont (adj : Nat → Nat → Bool) (dist : Nat → Nat)`
+       `    (stepFn : (Nat → Int) → (Nat → Int)) (rho0 : Nat → Int)`
+       `    (h_seed : ∀ v : Nat, 0 < dist v → rho0 v = 0)`
+       `    (h_lip  : ∀ u v : Nat, adj u v = true → dist v ≤ dist u + 1)`
+       `    (h_loc  : ∀ (rho : Nat → Int) (v : Nat), rho v = 0 → (∀ u : Nat, adj u v = true → rho u = 0) → stepFn rho v = 0)`
+       `    (N targetNode : Nat) (thresh : Int) (h_outside : N < dist targetNode) (h_pos : 0 < thresh) :`
        `    ¬ (thresh ≤ iterRho stepFn N rho0 targetNode) := by`
 
 3. `"contractive_mass_flux_enclosure"` (Phase 3 `ΔL` Genesis 3-bucket Mass + Awake/Sleeping-Spirit Flux Cone):
@@ -673,7 +715,7 @@ class LLMConjectureSynthesizer:
         self,
         kernel_ranger: LeanKernelRanger,
         backend: Optional[LLMJsonBackend] = None,
-        max_repair_rounds: int = 3,
+        max_repair_rounds: int = 4,
     ) -> None:
         self.kernel_ranger = kernel_ranger
         self.backend: LLMJsonBackend = backend or SolLLMBackend()

@@ -190,7 +190,7 @@ class MemoryOverlay:
         to merge it into the canonical memory graph.
         """
         now = datetime.now(timezone.utc).isoformat()
-        nid = next_node_id()
+        nid = max(int(self._memory.get("id_counter", 1000)), next_node_id())
 
         node = MemoryNode(
             id=nid,

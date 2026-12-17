@@ -296,7 +296,7 @@ class AMBRSISession:
     def __init__(
         self,
         backend: Optional[LLMJsonBackend] = None,
-        max_repair_rounds: int = 3,
+        max_repair_rounds: int = 4,
         num_rewrite_discoveries: int = 2,
         xi_crit: float = 2.0,
         eps_floor: float = 0.05,
@@ -580,6 +580,20 @@ class AMBRSISession:
         )
 
 
+def _serialize_turn_history(history: Sequence[Any]) -> List[Dict[str, Any]]:
+    return [
+        {
+            "round_idx": int(tr.round_idx),
+            "model_used": str(tr.model_used),
+            "lakatos_feedback": str(tr.lakatos_feedback),
+            "lean_rejection": str(tr.lean_rejection),
+            "lean_diagnostics": str(tr.lean_diagnostics),
+            "approved": bool(tr.approved),
+        }
+        for tr in history
+    ]
+
+
 def run_amb_consolidation_cycle(
     session_id: str,
     ledger_path: Optional[Path] = None,
@@ -587,6 +601,7 @@ def run_amb_consolidation_cycle(
     verify_persisted_in_lean: bool = True,
     include_continuous: bool = True,
     include_waveguide: bool = True,
+    max_repair_rounds: int = 4,
 ) -> Tuple[AMBRSISessionReport, Dict[str, Any]]:
     """
     Entrypoint invoked by `sol-hippocampus` DreamCycle consolidation and `rsi_engine.py`
@@ -598,6 +613,7 @@ def run_amb_consolidation_cycle(
     """
     session = AMBRSISession(
         backend=backend,
+        max_repair_rounds=max_repair_rounds,
         persist_ledger_path=ledger_path,
         enable_persistence=True,
         verify_persisted_in_lean=verify_persisted_in_lean,
@@ -605,6 +621,15 @@ def run_amb_consolidation_cycle(
     )
     report = session.run()
     promoted_admissions = [a for a in report.admissions if a.promoted]
+    disc_histories: Dict[str, List[Dict[str, Any]]] = {}
+    for rw_r in report.rewrite_results:
+        if rw_r.capsule is not None:
+            disc_histories[rw_r.capsule.capsule_id] = _serialize_turn_history(rw_r.history)
+    if report.genesis_result is not None and report.genesis_result.capsule is not None:
+        disc_histories[report.genesis_result.capsule.capsule_id] = _serialize_turn_history(
+            report.genesis_result.history
+        )
+
     newly_promoted_entries: List[Dict[str, Any]] = [
         {
             "domain": "discrete_circuit",
@@ -613,7 +638,13 @@ def run_amb_consolidation_cycle(
             "theorem_name": a.theorem_name,
             "pass_id": a.pass_id,
             "models_used": list(a.models_used),
+            "repair_rounds": int(a.repair_rounds),
+            "verification_latency_sec": round(a.kernel_receipt.verification_latency_sec, 4),
+            "axioms_used": list(a.kernel_receipt.axioms_used),
             "score": round(a.utility_receipt.total_score, 4) if a.utility_receipt else None,
+            "threshold": round(a.utility_receipt.threshold, 4) if a.utility_receipt else None,
+            "lean_snippet": a.lean_snippet,
+            "turn_history": disc_histories.get(a.capsule_id, []),
         }
         for a in promoted_admissions
     ]
@@ -630,12 +661,17 @@ def run_amb_consolidation_cycle(
 
         cont_session = AMBContinuousRSISession(
             backend=backend,
+            max_repair_rounds=max_repair_rounds,
             persist_ledger_path=ledger_path,
             enable_persistence=True,
             verify_persisted_in_lean=verify_persisted_in_lean,
             session_id=f"{session_id}_CONT",
         )
         cont_report = cont_session.run()
+        cont_histories: Dict[str, List[Dict[str, Any]]] = {}
+        for cs_r in cont_report.synthesis_results:
+            if cs_r.capsule is not None:
+                cont_histories[cs_r.capsule.capsule_id] = _serialize_turn_history(cs_r.history)
         cont_promoted = [a for a in cont_report.admissions if a.promoted]
         for a in cont_promoted:
             newly_promoted_entries.append(
@@ -646,7 +682,13 @@ def run_amb_consolidation_cycle(
                     "theorem_name": a.theorem_name,
                     "pass_id": a.pass_id,
                     "models_used": list(a.models_used),
+                    "repair_rounds": int(a.repair_rounds),
+                    "verification_latency_sec": round(a.kernel_receipt.verification_latency_sec, 4),
+                    "axioms_used": list(a.kernel_receipt.axioms_used),
                     "score": round(a.utility_receipt.total_score, 4) if a.utility_receipt else None,
+                    "threshold": round(a.utility_receipt.threshold, 4) if a.utility_receipt else None,
+                    "lean_snippet": a.lean_snippet,
+                    "turn_history": cont_histories.get(a.capsule_id, []),
                 }
             )
         total_hydrated += cont_report.hydrated_from_disk
@@ -662,6 +704,8 @@ def run_amb_consolidation_cycle(
             "persisted_new_count": cont_report.persisted_new_count,
             "raw_engine_steps": cont_report.raw_engine_steps,
             "post_amb_engine_steps": cont_report.post_amb_engine_steps,
+            "raw_work_ops": cont_report.raw_work_ops,
+            "post_amb_work_ops": cont_report.post_amb_work_ops,
             "xi_before_genesis": round(cont_report.xi_before_genesis, 3),
             "xi_after_genesis": round(cont_report.xi_after_genesis, 3),
             "verdict_equivalence_100pct": cont_report.verdict_equivalence_100pct,
@@ -673,6 +717,7 @@ def run_amb_consolidation_cycle(
 
         wg_session = AMBWaveguideRSISession(
             backend=backend,
+            max_repair_rounds=max_repair_rounds,
             persist_ledger_path=ledger_path,
             enable_persistence=True,
             verify_persisted_in_lean=verify_persisted_in_lean,
@@ -691,6 +736,10 @@ def run_amb_consolidation_cycle(
             include_pipeline_wavefront_burnin_release_finalization=True,
         )
         wg_report = wg_session.run()
+        wg_histories: Dict[str, List[Dict[str, Any]]] = {}
+        for ws_r in wg_report.synthesis_results:
+            if ws_r.capsule is not None:
+                wg_histories[ws_r.capsule.capsule_id] = _serialize_turn_history(ws_r.history)
         wg_promoted = [a for a in wg_report.admissions if a.promoted]
         for a in wg_promoted:
             newly_promoted_entries.append(
@@ -701,7 +750,13 @@ def run_amb_consolidation_cycle(
                     "theorem_name": a.theorem_name,
                     "pass_id": a.pass_id,
                     "models_used": list(a.models_used),
+                    "repair_rounds": int(a.repair_rounds),
+                    "verification_latency_sec": round(a.kernel_receipt.verification_latency_sec, 4),
+                    "axioms_used": list(a.kernel_receipt.axioms_used),
                     "score": round(a.utility_receipt.total_score, 4) if a.utility_receipt else None,
+                    "threshold": round(a.utility_receipt.threshold, 4) if a.utility_receipt else None,
+                    "lean_snippet": a.lean_snippet,
+                    "turn_history": wg_histories.get(a.capsule_id, []),
                 }
             )
         total_hydrated += wg_report.hydrated_from_disk
@@ -717,6 +772,8 @@ def run_amb_consolidation_cycle(
             "persisted_new_count": wg_report.persisted_new_count,
             "raw_physical_ops": wg_report.raw_physical_ops,
             "post_pcc_physical_ops": wg_report.post_pcc_physical_ops,
+            "raw_total_work_ops": wg_report.raw_total_work_ops,
+            "post_pcc_total_work_ops": wg_report.post_pcc_total_work_ops,
             "xi_before_genesis": round(wg_report.xi_before_genesis, 3),
             "xi_mid_after_pdm_genesis": round(wg_report.xi_mid_after_pdm_genesis, 3),
             "xi_after_genesis": round(wg_report.xi_after_genesis, 3),

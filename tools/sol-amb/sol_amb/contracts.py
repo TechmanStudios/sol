@@ -87,6 +87,7 @@ class KernelVerificationReceipt:
     genesis_positivity_and_inhabitation_ok: bool
     rejection_reason: str = ""
     compiler_diagnostics: str = ""
+    verification_latency_sec: float = 0.0
 
     @property
     def approved(self) -> bool:

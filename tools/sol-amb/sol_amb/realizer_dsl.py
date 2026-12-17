@@ -90,6 +90,7 @@ def sanitize_confined_tactics(raw_tactics: str) -> str:
     """
     Confines an LLM-supplied Lean 4 tactic script strictly inside a `by` block:
       - Strips markdown code fences if present.
+      - Rejects block comments (`/-`, `-/`) and strips single-line `--` comments before scanning.
       - Rejects top-level declaration / escape tokens (`axiom`, `theorem`, `unsafe`, etc.).
       - Normalizes indentation uniformly under `by` (4 spaces minimum).
     """
@@ -101,6 +102,13 @@ def sanitize_confined_tactics(raw_tactics: str) -> str:
         if lines and lines[-1].strip().startswith("```"):
             lines = lines[:-1]
         text = "\n".join(lines).strip()
+
+    if "/-" in text or "-/" in text:
+        raise ValueError("Block comments ('/-' or '-/') are forbidden in confined Lean tactic blocks.")
+
+    # Strip single-line `--` comments so prose comments cannot spoof or false-trigger keyword scans
+    uncommented_lines = [ln.split("--", 1)[0].rstrip() for ln in text.splitlines()]
+    text = "\n".join(ln for ln in uncommented_lines if ln.strip()).strip()
 
     # Strip leading `by` if the LLM included `by` at the start of its tactic snippet
     if text == "by":

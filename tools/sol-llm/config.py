@@ -177,15 +177,15 @@ else:
 DEFAULT_BUDGET = _CFG.get(
     "budget",
     {
-        "max_tokens_per_call": 16384,
-        "max_calls_per_cycle": 20,
-        "max_cost_per_cycle_usd": 2.00,
-        "max_cost_per_day_usd": 10.00,
-        "max_calls_per_minute": 15,
-        "max_calls_per_day": 200,
-        "max_retries": 2,
+        "max_tokens_per_call": 32768,
+        "max_calls_per_cycle": 250,
+        "max_cost_per_cycle_usd": 25.00,
+        "max_cost_per_day_usd": 100.00,
+        "max_calls_per_minute": 60,
+        "max_calls_per_day": 2000,
+        "max_retries": 3,
         "retry_delay_sec": 5.0,
-        "timeout_sec": 120,
+        "timeout_sec": 180,
     },
 )
 

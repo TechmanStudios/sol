@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple, Union
 
@@ -170,6 +171,7 @@ class LeanKernelRanger:
             tmp.write(audit_src)
             tmp_path = Path(tmp.name)
 
+        t_k0_start = time.perf_counter()
         try:
             proc = subprocess.run(
                 [self.lake_exe, "env", "lean", str(tmp_path)],
@@ -180,6 +182,7 @@ class LeanKernelRanger:
                 timeout=60,
             )
         finally:
+            k0_latency_sec = round(time.perf_counter() - t_k0_start, 4)
             try:
                 tmp_path.unlink(missing_ok=True)
             except OSError:
@@ -228,6 +231,7 @@ class LeanKernelRanger:
             genesis_positivity_and_inhabitation_ok=genesis_wf_ok,
             rejection_reason="; ".join(reasons) if reasons else "APPROVED",
             compiler_diagnostics=clean_diag if not (exit_ok and no_illegal and genesis_wf_ok) else "",
+            verification_latency_sec=k0_latency_sec,
         )
 
         evidence = {
@@ -238,6 +242,7 @@ class LeanKernelRanger:
             "axioms_used": list(receipt.axioms_used),
             "binds_transform_verified": receipt.binds_transform_verified,
             "rejection_reason": receipt.rejection_reason,
+            "verification_latency_sec": k0_latency_sec,
         }
         repro_hash = sha256_text(f"{capsule.capsule_id}:{thm_name}:{receipt.approved}:{receipt.axioms_used}")
 
