@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,475 across 3 experiment suites
-**Claims:** 12 (C135–C146)
+**Total trials:** ~1,563 across 3 experiment suites
+**Claims:** 15 (C135–C149)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -38,6 +38,9 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C144 | Hippocampal Autopoiesis | Sub-critical Hippocampal trace capacitance (mass_base=0.15, span=0.2) enforces p_mem > p_core, curing id>=1000 rhoMax self-hallucination loops with 24/24 cortical non-interference. | `AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_sound` / `AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_witness` (`amb_validation/lean/AMB/SOLHippocampalDreams.lean`) | Hardens Hippocampal MemoryOverlay & DreamCycle | 87 trials — Challenge H1: 30 legacy hallucinations quarantined, 0/24 hijacks, 3/3 Neon survival |
 | C145 | Hippocampal Autopoiesis | A 8-fiber phase-locked (tech) threshold-gated id>=1000 Hippocampal Relay routes (33, 34) -> 23 across d=20.0 (4/4 truth table) while leaving all 140 core nodes and 845 core edges 100% unmodified in RAM and on disk. | `AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_sound` / `AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_witness` (`amb_validation/lean/AMB/SOLHippocampalDreams.lean`) | Pure-overlay realization of C140 (0 core edits) | 52 trials — Challenge H2: 4/4 OR truth table + 4/4 non-interference + 0-LLM cold-boot persistence |
 | C146 | Hippocampal Autopoiesis | Dual-population ('memory' x4 + 'spirit' x6) threshold-gated id>=1000 CA3 Hubs achieve 8/8 (100%) 4-of-4 constellation pattern completion ([4,8,10,12] & [31,37,41,46]) at d=25.0 with 0% cross-talk and 0-LLM cold-boot persistence. | `AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_sound` / `AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_witness` (`amb_validation/lean/AMB/SOLHippocampalDreams.lean`) | Establishes persistent CA3 associative memory on SOL | 68 trials — Challenge H3: 8/8 cues -> exact 4/4 constellation recall, coexisting with H1+H2 on cold boot |
+| C147 | Autonomous RSI Discovery | Setting omega=0.0 locks phase=cos(0)=1.0>=0.2 (is_deep_active=False), clamping spirit transport inflow to exact 0.0 across d=2-35 while nominal omega=0.8 sustains deep exchange. | `AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_sound` / `AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Formalizes & extends C82, C83 | 28 trials — Autonomous Cortex->AMB Two-Stage proof of C83 (3/3 Neon survival) |
+| C148 | Autonomous RSI Discovery | Partitioning E=300.0 across k=5 low-degree stellar basins ignites 5 0.18x-damped stars simultaneously, retaining 1.2432x mass over single-hub mega-blast at d=5.0. | `AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_sound` / `AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Formalizes & extends C108, C110 | 36 trials — Autonomous Cortex->AMB Two-Stage proof of C110 (3/3 Neon survival) |
+| C149 | Proof-Carrying Self-Train | Neuro-symbolic Self-Train policy policy-g001 (damping=0.55, c_press=0.056) improves anchor score by +0.0413 and full score by +0.0395 on MemoryOverlay with 0% hijack and Lean 4.36.0 envelope certification. | `AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_sound` / `AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Governs sol-evolve Self-Train policy promotion | 24 trials — 4-Gate ProofCarryingGatekeeper promotion (policy-g001) |
 
 ---
 
@@ -62,4 +65,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,475 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,563 independent engine runs, ~28 minutes of compute.*

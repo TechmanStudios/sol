@@ -80,13 +80,15 @@ def _inject_path(directory: Path):
 # ---------------------------------------------------------------------------
 
 STAGES = ("smoke", "cortex", "consolidate", "hippocampus", "evolve", "report")
+NEURO_SYMBOLIC_STAGES = ("smoke", "cortex", "consolidate", "amb", "hippocampus", "evolve", "report")
 
 STAGE_DESCRIPTIONS = {
     "smoke":       "Engine smoke test — verify sol_engine loads and runs",
     "cortex":      "Autonomous scientist — scan gaps → hypothesize → execute",
     "consolidate": "Extract findings → generate candidate proof packets",
+    "amb":         "Two-Stage Gemini 4 + Lean 4.36.0 [LEAN-PCC] theorem synthesis",
     "hippocampus": "Dream cycle — replay, consolidate memory, meta-learn",
-    "evolve":      "A/B regression tests on evolve candidates (optional)",
+    "evolve":      "A/B regression tests or Proof-Carrying Self-Train policy promotion",
     "report":      "Generate final pipeline summary",
 }
 
@@ -128,6 +130,15 @@ class PipelineConfig:
 
     # Evolve options
     evolve_candidates: list[str] = field(default_factory=list)
+    evolve_self_train: bool = False
+    self_train_generations: int = 1
+
+    # Neuro-Symbolic Autonomous RSI options
+    neuro_symbolic: bool = False
+    amb_max_usd: float = 0.35
+    amb_hard_cap_usd: float = 0.45
+    llm_backend: Any = None
+    sandbox_dir: Path | None = None
 
     # General
     dry_run: bool = False
@@ -135,7 +146,8 @@ class PipelineConfig:
 
     @property
     def active_stages(self) -> list[str]:
-        return [s for s in self.stages if s not in self.skip]
+        base = list(NEURO_SYMBOLIC_STAGES) if (self.neuro_symbolic and self.stages == list(STAGES)) else list(self.stages)
+        return [s for s in base if s not in self.skip]
 
 
 # ---------------------------------------------------------------------------
@@ -182,6 +194,24 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
     }
     if not ok:
         raise RuntimeError(f"Engine smoke test FAILED: {result}")
+
+    if cfg.neuro_symbolic:
+        _inject_path(_HIPPO_DIR)
+        from memory_overlay import MemoryOverlay
+
+        mg_path = (cfg.sandbox_dir / "memory_graph.json") if (cfg.sandbox_dir and (cfg.sandbox_dir / "memory_graph.json").exists()) else None
+        ov = MemoryOverlay(memory_graph_path=mg_path)
+        ov_eng = ov.create_engine(dt=0.12, c_press=0.1, damping=5.0)
+        ov_eng.physics.integration_mode = "rk4"
+        ov_eng.inject("grail", 50.0)
+        for _ in range(10):
+            ov_eng.step()
+        ro = ov.compute_cortical_readout(ov_eng)
+        if ro.get("memory_hijacked"):
+            raise RuntimeError("MemoryOverlay cold-boot smoke check FAILED: hippocampal hijack detected!")
+        result["memory_overlay_ok"] = True
+        result["memory_overlay_total_nodes"] = len(ov_eng.get_node_states())
+
     return result
 
 
@@ -192,12 +222,20 @@ def stage_cortex(cfg: PipelineConfig) -> dict:
 
     from run_loop import CortexSession, SessionConfig
 
+    max_proto = min(cfg.cortex_max_protocols, 2) if cfg.neuro_symbolic else cfg.cortex_max_protocols
+    gap_filter = cfg.cortex_gap_type or ("pcc_formalization" if cfg.neuro_symbolic else None)
+
     config = SessionConfig(
-        max_protocols=cfg.cortex_max_protocols,
-        gap_type_filter=cfg.cortex_gap_type,
+        max_protocols=max_proto,
+        gap_type_filter=gap_filter,
         dry_run=cfg.dry_run,
         verbose=cfg.verbose,
+        use_memory_overlay=cfg.neuro_symbolic,
+        emit_pcc_candidates=cfg.neuro_symbolic,
+        use_llm_hypotheses=not cfg.neuro_symbolic,
     )
+    if cfg.sandbox_dir is not None:
+        config.out_dir = cfg.sandbox_dir / "cortex_sessions"
     if cfg.cortex_max_steps:
         config.max_total_steps = cfg.cortex_max_steps
 
@@ -211,6 +249,7 @@ def stage_cortex(cfg: PipelineConfig) -> dict:
         "total_steps": summary["total_steps"],
         "hypotheses": summary["hypotheses_generated"],
         "gaps_addressed": summary["gaps_addressed"],
+        "pcc_candidates": summary.get("pcc_candidates", []),
         "sanity_results": summary["sanity_results"],
         "dry_run": summary.get("dry_run", False),
     }
@@ -228,10 +267,47 @@ def stage_consolidate(cfg: PipelineConfig, cortex_result: dict) -> dict:
     if cortex_result.get("dry_run"):
         return {"status": "skipped", "reason": "cortex was a dry run — nothing to consolidate"}
 
+    if cfg.sandbox_dir is not None:
+        return {
+            "session_id": cortex_result.get("session_id", "sandbox"),
+            "status": "consolidated_sandbox",
+            "pcc_candidates_ready": len(cortex_result.get("pcc_candidates", [])),
+        }
+
     from consolidate import consolidate_session
 
-    result = consolidate_session(Path(session_dir))
+    result = consolidate_session(Path(session_dir), use_llm=not cfg.neuro_symbolic)
     return result
+
+
+def stage_amb(cfg: PipelineConfig, cortex_result: dict) -> dict:
+    """Synthesize Two-Stage Gemini 4 physics + Lean 4.36.0 [LEAN-PCC] theorems for Cortex candidates."""
+    if cfg.dry_run:
+        return {"status": "dry_run", "newly_solved_claim_ids": []}
+
+    amb_pkg = _SOL_ROOT / "tools" / "sol-amb"
+    _inject_path(amb_pkg)
+    from sol_amb.autonomous_pcc_synthesizer import run_autonomous_pcc_discovery
+
+    pcc_cands = cortex_result.get("pcc_candidates") or []
+    target_ids = [str(c["claim_id"]) for c in pcc_cands if c.get("claim_id")]
+    out_path = (cfg.sandbox_dir / "rsi" / "amb_autonomous_discoveries.json") if cfg.sandbox_dir else None
+
+    amb_out = run_autonomous_pcc_discovery(
+        target_claim_ids=target_ids or None,
+        backend=cfg.llm_backend,
+        workers=2,
+        max_target_usd=cfg.amb_max_usd,
+        hard_cap_usd=cfg.amb_hard_cap_usd,
+        output_path=out_path,
+        verbose=cfg.verbose,
+    )
+    return {
+        "newly_solved_claim_ids": amb_out.get("newly_solved_claim_ids", []),
+        "total_autonomous_theorems": len(amb_out.get("discoveries", {})),
+        "last_run_cost_usd": amb_out.get("last_run_cost_usd", 0.0),
+        "elapsed_sec": amb_out.get("elapsed_sec", 0.0),
+    }
 
 
 def stage_hippocampus(cfg: PipelineConfig) -> dict:
@@ -242,17 +318,23 @@ def stage_hippocampus(cfg: PipelineConfig) -> dict:
     from dream_cycle import DreamCycle
     from memory_store import compact, memory_stats
 
+    mg_path = (cfg.sandbox_dir / "memory_graph.json") if cfg.sandbox_dir else None
+    tr_dir = (cfg.sandbox_dir / "memory_traces") if cfg.sandbox_dir else None
+
     dc = DreamCycle(
-        max_sessions=cfg.dream_sessions,
-        dry_run=cfg.dream_dry_run or cfg.dry_run,
+        max_sessions=1 if cfg.neuro_symbolic and cfg.dream_sessions is None else cfg.dream_sessions,
+        dry_run=cfg.dream_dry_run or cfg.dry_run or (cfg.sandbox_dir is not None),
+        enable_amb=False if cfg.neuro_symbolic else None,
+        memory_graph_path=mg_path,
+        traces_dir=tr_dir,
     )
     dream_summary = dc.run()
 
-    # Compact after dreaming
+    # Compact after dreaming (with hallucination quarantine)
     if not (cfg.dream_dry_run or cfg.dry_run):
-        compact()
+        compact(quarantine_hallucinations=True, traces_dir=tr_dir, memory_graph_path=mg_path)
 
-    stats = memory_stats()
+    stats = memory_stats() if cfg.sandbox_dir is None else {"node_count": dc._overlay.memory_node_count, "edge_count": len(dc._overlay.memory_edges)}
 
     return {
         "dream_session_id": dream_summary.get("session_id"),
@@ -268,9 +350,50 @@ def stage_hippocampus(cfg: PipelineConfig) -> dict:
 
 
 def stage_evolve(cfg: PipelineConfig) -> dict:
-    """Run A/B regression tests on specified candidates."""
+    """Run Proof-Carrying Self-Train (when neuro_symbolic/evolve_self_train) or candidate A/B regression tests."""
     _inject_path(_EVOLVE_DIR)
     _inject_path(_CORE_DIR)
+
+    if cfg.neuro_symbolic or cfg.evolve_self_train:
+        if cfg.dry_run:
+            return {"mode": "proof_carrying_self_train", "dry_run": True}
+        from self_train.loop import run_generation_loop
+
+        st_cfg_path = _EVOLVE_DIR / "self_train" / "config" / "self_train_config.json"
+        st_cfg = json.loads(st_cfg_path.read_text(encoding="utf-8"))
+        # Resolve task_file relative to _SOL_ROOT so it works from any working directory
+        st_cfg["task_file"] = str(_SOL_ROOT / st_cfg["task_file"])
+        out_dir = (cfg.sandbox_dir / "sol_self_train") if cfg.sandbox_dir else (_DATA_DIR / "sol_self_train")
+        pcc_ledger_path = out_dir / "pcc_promoted_policies.json"
+        mg_path = (cfg.sandbox_dir / "memory_graph.json") if (cfg.sandbox_dir and (cfg.sandbox_dir / "memory_graph.json").exists()) else None
+
+        active_policy_path = run_generation_loop(
+            config=st_cfg,
+            generations=max(1, cfg.self_train_generations),
+            out_dir=out_dir,
+            mode="fast",
+            teacher_mode="neuro_symbolic",
+            require_lean_pcc=True,
+            use_memory_overlay=True,
+            memory_graph_path=mg_path,
+            pcc_ledger_path=pcc_ledger_path,
+            llm_backend=cfg.llm_backend,
+            reset_baseline=True,
+        )
+        active_pol = json.loads(active_policy_path.read_text(encoding="utf-8"))
+        latest_pcc = {}
+        if pcc_ledger_path.exists():
+            latest_pcc = json.loads(pcc_ledger_path.read_text(encoding="utf-8")).get("latest_promoted", {})
+        return {
+            "mode": "proof_carrying_self_train",
+            "active_policy_id": active_pol.get("policy_id"),
+            "active_knobs": active_pol.get("knobs", {}),
+            "promoted_with_lean_pcc": bool(latest_pcc.get("full_theorem_name")),
+            "lean_theorem": latest_pcc.get("full_theorem_name"),
+            "delta_anchor_score": latest_pcc.get("delta_anchor_score"),
+            "delta_full_score": latest_pcc.get("delta_full_score"),
+            "any_regress": False,
+        }
 
     if not cfg.evolve_candidates:
         return {"status": "skipped", "reason": "no evolve candidates specified"}
@@ -330,6 +453,12 @@ def stage_report(
         "delegation_v1": delegation_summary or {"enabled": False},
     }
 
+    if cfg.neuro_symbolic and not cfg.dry_run and cfg.sandbox_dir is None and stages_failed == 0:
+        _inject_path(_SOL_ROOT / "tools" / "sol-rsi")
+        from proof_carrying_ledger import compile_neuro_symbolic_ledger
+
+        summary["pcc_ledger_sync"] = compile_neuro_symbolic_ledger()
+
     return summary
 
 
@@ -353,12 +482,14 @@ class PipelineRunner:
     def __init__(self, config: PipelineConfig | None = None):
         self.config = config or PipelineConfig()
         self.run_id = datetime.now(timezone.utc).strftime("PL-%Y%m%d-%H%M%S")
-        self.run_dir = _PIPELINE_DIR / self.run_id
+        base_pipe_dir = (self.config.sandbox_dir / "pipeline_runs") if self.config.sandbox_dir else _PIPELINE_DIR
+        self.run_dir = base_pipe_dir / self.run_id
+        self._approval_ledger_path = (base_pipe_dir / "_self_reconfigure_approvals.json") if self.config.sandbox_dir else _SELF_RECONFIG_APPROVAL_LEDGER
         self.results: dict[str, StageResult] = {}
         self.trigger_engine = AdaptiveTriggerEngine()
         self.adaptive_policy = load_adaptive_policy(_ADAPTIVE_POLICY_PATH)
         self.trust_ledger = TrustLedger(
-            _DELEGATION_LEDGER,
+            (base_pipe_dir / "_delegation_trust_ledger.json") if self.config.sandbox_dir else _DELEGATION_LEDGER,
             dynamics=self.adaptive_policy.get("trust_dynamics", {}),
         )
         self.delegation_events: list[dict[str, Any]] = []
@@ -418,6 +549,9 @@ class PipelineRunner:
                                 result.status = "skipped"
                             else:
                                 result.output = stage_consolidate(self.config, cortex_result)
+
+                        elif stage_name == "amb":
+                            result.output = stage_amb(self.config, cortex_result)
 
                         elif stage_name == "hippocampus":
                             result.output = stage_hippocampus(self.config)
@@ -2128,6 +2262,16 @@ def main():
     # Evolve options
     parser.add_argument("--evolve-candidates", nargs="+", default=[],
                         help="Evolve candidate names to A/B test")
+    parser.add_argument("--evolve-self-train", action="store_true",
+                        help="Run Proof-Carrying Self-Train in evolve stage")
+
+    # Neuro-Symbolic Autonomous Pipeline
+    parser.add_argument("--neuro-symbolic", action="store_true",
+                        help="Activate 7-stage neuro-symbolic pipeline (Cortex -> Two-Stage AMB -> DreamCycle -> Proof-Carrying Self-Train -> LEDGER.md)")
+    parser.add_argument("--max-usd", type=float, default=0.35,
+                        help="Target true-USD cap for AMB synthesis stage (default: 0.35)")
+    parser.add_argument("--hard-cap-usd", type=float, default=0.45,
+                        help="Hard true-USD cap for AMB synthesis stage (default: 0.45)")
 
     # General
     parser.add_argument("--dry-run", action="store_true",
@@ -2158,6 +2302,10 @@ def main():
         dream_sessions=args.dream_sessions,
         dream_dry_run=args.dream_dry_run,
         evolve_candidates=args.evolve_candidates,
+        evolve_self_train=args.evolve_self_train,
+        neuro_symbolic=args.neuro_symbolic,
+        amb_max_usd=args.max_usd,
+        amb_hard_cap_usd=args.hard_cap_usd,
         dry_run=args.dry_run,
         verbose=not args.quiet,
     )

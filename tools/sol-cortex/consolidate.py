@@ -255,7 +255,11 @@ def _llm_enhance_proof_packet(
             domain_packet_summary=domain_summary,
         )
         response = llm.complete_json(
-            user_prompt, system=sys_prompt, task="consolidation"
+            user_prompt,
+            system=sys_prompt,
+            task="consolidation",
+            reasoning_effort="low",
+            max_tokens=2048,
         )
         if not response.parsed:
             return pp_content
@@ -337,7 +341,7 @@ def _llm_enhance_proof_packet(
 # Session Consolidation
 # ---------------------------------------------------------------------------
 
-def consolidate_session(session_dir: Path) -> dict:
+def consolidate_session(session_dir: Path, *, use_llm: bool = True) -> dict:
     """
     Consolidate a single cortex session.
 
@@ -395,10 +399,11 @@ def consolidate_session(session_dir: Path) -> dict:
         # Generate candidate proof packet
         pp_content, pp_name = _generate_proof_packet(session_id, hyp, run_bundle_md, sanity)
 
-        # LLM-enhance the proof packet (additive — skips if unavailable)
-        pp_content = _llm_enhance_proof_packet(
-            pp_content, hyp, run_bundle_md, sanity, session_id
-        )
+        # LLM-enhance the proof packet (additive — skips if unavailable or disabled in frugal mode)
+        if use_llm:
+            pp_content = _llm_enhance_proof_packet(
+                pp_content, hyp, run_bundle_md, sanity, session_id
+            )
 
         pp_path = _PROOF_PACKETS_DIR / f"{pp_name}.md"
         _write_markdown(pp_path, pp_content)

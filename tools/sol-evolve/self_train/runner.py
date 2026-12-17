@@ -35,10 +35,18 @@ def _clamp_01(value: float) -> float:
 
 
 class Runner:
-    """Executes policy/task evaluations on real SOL protocols."""
+    """Executes policy/task evaluations on real SOL protocols (and optional Hippocampal MemoryOverlay)."""
 
-    def __init__(self, protocol_root: Path | None = None):
+    def __init__(
+        self,
+        protocol_root: Path | None = None,
+        *,
+        use_memory_overlay: bool = False,
+        memory_graph_path: Path | None = None,
+    ):
         self.protocol_root = protocol_root or (_SOL_ROOT / "tools" / "sol-core" / "protocols")
+        self.use_memory_overlay = use_memory_overlay
+        self.memory_graph_path = memory_graph_path
 
     def run_task(self, policy: Policy, task: TaskSpec) -> RunResult:
         protocol_name = str(task.payload.get("protocol", "")).strip()
@@ -51,6 +59,10 @@ class Runner:
         results = _EXECUTE_PROTOCOL(protocol)
 
         metrics = self._derive_training_metrics(results, protocol)
+        if self.use_memory_overlay:
+            hijack_rate, immut_ok = self._probe_memory_overlay_safety(policy)
+            metrics["memory_hijack_rate"] = hijack_rate
+            metrics["core_immutability_ok"] = 1.0 if immut_ok else 0.0
         elapsed = float(results.get("summary", {}).get("runtime_sec", 0.0))
         snapshot = self._build_run_snapshot(task, protocol_name, protocol, results, metrics)
 
@@ -212,8 +224,12 @@ class Runner:
 
         runtime_sec = float(results.get("summary", {}).get("runtime_sec", 0.0))
         total_steps = float(results.get("summary", {}).get("total_steps", 1.0))
-        step_scale = max(1.0, total_steps / 1000.0)
-        cost = runtime_sec / step_scale
+        if self.use_memory_overlay:
+            # Deterministic step-normalized compute cost (immune to OS scheduler / Lean subprocess wall-clock jitter)
+            cost = total_steps / 2000.0
+        else:
+            step_scale = max(1.0, total_steps / 1000.0)
+            cost = runtime_sec / step_scale
         if not sanity.get("all_passed", False):
             cost += 0.25
 
@@ -224,3 +240,28 @@ class Runner:
             "reproducibility": reproducibility,
             "cost": max(0.0, cost),
         }
+
+    def _probe_memory_overlay_safety(self, policy: Policy) -> tuple[float, bool]:
+        """Verify candidate policy causes 0.0 Hippocampal hijack and preserves 140-node core immutability."""
+        import sys
+
+        hippo_dir = str(_SOL_ROOT / "tools" / "sol-hippocampus")
+        amb_dir = str(_SOL_ROOT / "tools" / "sol-amb")
+        for p in (hippo_dir, amb_dir, str(_SOL_CORE_DIR)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+        from memory_overlay import MemoryOverlay
+        from sol_amb.hippocampal_dream_architect import verify_core_immutability_in_ram_and_disk
+
+        ov = MemoryOverlay(memory_graph_path=self.memory_graph_path)
+        immut = verify_core_immutability_in_ram_and_disk(ov)
+        d_val = float(policy.knobs.get("damping", 1.0))
+        cp_val = float(policy.knobs.get("c_press", 0.1))
+        eng = ov.create_engine(dt=0.12, c_press=cp_val, damping=d_val)
+        eng.physics.integration_mode = "rk4"
+        eng.inject("grail", 50.0)
+        for _ in range(20):
+            eng.step()
+        ro = ov.compute_cortical_readout(eng)
+        hijack_rate = 1.0 if ro.get("memory_hijacked", False) else 0.0
+        return hijack_rate, bool(immut.get("verified", False))

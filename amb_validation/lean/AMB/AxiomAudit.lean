@@ -220,3 +220,11 @@ import AMB
 #print axioms AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_witness
 #print axioms AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_sound
 #print axioms AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_witness
+
+-- SOL-AMB Full Autonomous Neuro-Symbolic RSI Pipeline Live Gemini 4 Theorems & Witnesses (C147-C149)
+#print axioms AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_sound
+#print axioms AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_witness
+#print axioms AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_sound
+#print axioms AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_witness
+#print axioms AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_sound
+#print axioms AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_witness

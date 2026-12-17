@@ -194,7 +194,7 @@ def _link_claims_to_packets(claims: list[Claim],
     return cl_to_pp
 
 
-def scan_knowledge() -> list[Gap]:
+def scan_knowledge(include_pcc_gaps: bool = True) -> list[Gap]:
     """Main entry point: scan the full knowledge base and return detected gaps."""
     claims = parse_claim_ledger()
     packets = scan_proof_packets()
@@ -283,7 +283,97 @@ def scan_knowledge() -> list[Gap]:
     oq_gaps = _scan_open_questions()
     gaps.extend(oq_gaps)
 
+    # --- Gap Type 8: Unproved empirical LEDGER.md claims ready for [LEAN-PCC] formalization ---
+    if include_pcc_gaps:
+        gaps.extend(scan_unproved_ledger_claims())
+
     return gaps
+
+
+_HIGH_LEVERAGE_PCC_TARGETS: dict[str, dict[str, Any]] = {
+    "C83": {
+        "physics_family": "heartbeat_phase_knockout",
+        "lean_namespace": "AMB.Autonomous.HeartbeatPhaseKnockout",
+        "param": "damping",
+        "range": [0.5, 5.0, 20.0, 50.0],
+        "priority_rank": 0,
+    },
+    "C110": {
+        "physics_family": "cluster_spray_mass_retention",
+        "lean_namespace": "AMB.Autonomous.ClusterSprayRetention",
+        "param": "damping",
+        "range": [0.5, 2.0, 5.0],
+        "priority_rank": 1,
+    },
+    "C13": {
+        "physics_family": "spirit_highway_not_gate",
+        "lean_namespace": "AMB.Autonomous.SpiritHighwayNotGate",
+        "param": "damping",
+        "range": [0.2, 2.0, 5.0],
+        "priority_rank": 2,
+    },
+}
+
+
+def scan_unproved_ledger_claims(
+    ledger_path: Path | None = None,
+    amb_packet_path: Path | None = None,
+) -> list[Gap]:
+    """
+    Scan `solKnowledge/proof_packets/LEDGER.md` for empirical claims (`C1`–`C134`)
+    that are not yet formally proved or superseded in `domains/amb_neuro_symbolic.md`.
+    """
+    l_path = ledger_path or (_PROOF_PACKETS / "LEDGER.md")
+    a_path = amb_packet_path or (_PROOF_PACKETS / "domains" / "amb_neuro_symbolic.md")
+    if not l_path.exists():
+        return []
+
+    covered_claims: set[str] = set()
+    if a_path.exists():
+        amb_txt = a_path.read_text(encoding="utf-8", errors="replace")
+        for m_cov in re.finditer(r"\b(C\d+)\b", amb_txt):
+            covered_claims.add(m_cov.group(1))
+        # Also expand hyphenated ranges like C30-C33
+        for m_rng in re.finditer(r"\bC(\d+)\s*[-–]\s*C(\d+)\b", amb_txt):
+            lo, hi = int(m_rng.group(1)), int(m_rng.group(2))
+            for idx in range(lo, hi + 1):
+                covered_claims.add(f"C{idx}")
+
+    ledger_txt = l_path.read_text(encoding="utf-8", errors="replace")
+    raw_candidates: list[tuple[int, int, Gap]] = []
+    row_re = re.compile(r"^\|\s*(C\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|$")
+
+    for ln in ledger_txt.splitlines():
+        m = row_re.match(ln.strip())
+        if not m:
+            continue
+        cid, domain, summary = m.group(1), m.group(2).strip(), m.group(3).strip()
+        if domain == "amb_neuro_symbolic" or "[LEAN-PCC]" in summary or cid in covered_claims:
+            continue
+        c_num = int(cid[1:])
+        spec = _HIGH_LEVERAGE_PCC_TARGETS.get(cid)
+        prio = 1 if spec is not None else 2
+        rank_ord = int(spec["priority_rank"]) if spec is not None else (100 + c_num)
+        gap = Gap(
+            gap_type="pcc_formalization",
+            priority=prio,
+            claim_id=cid,
+            description=f"{cid} ({domain}): empirical claim lacks Lean 4.36.0 [LEAN-PCC] proof — {summary}",
+            suggested_action=f"Synthesize Two-Stage physics verification + Lean 4.36.0 theorem & witness for {cid}",
+            metadata={
+                "target_claim_id": cid,
+                "domain": domain,
+                "summary": summary,
+                "physics_family": spec["physics_family"] if spec else "empirical_claim_formalization",
+                "lean_namespace": spec["lean_namespace"] if spec else f"AMB.Autonomous.Claim_{cid}",
+                "param": spec["param"] if spec else "damping",
+                "range": spec["range"] if spec else [0.5, 5.0, 20.0],
+            },
+        )
+        raw_candidates.append((prio, rank_ord, gap))
+
+    raw_candidates.sort(key=lambda item: (item[0], item[1]))
+    return [g for _, _, g in raw_candidates]
 
 
 def _scan_open_questions() -> list[Gap]:
@@ -367,6 +457,7 @@ def rank_gaps(gaps: list[Gap]) -> list[Gap]:
     """
     type_order = {
         "open_question": 0,
+        "pcc_formalization": 0,
         "unpromoted": 1,
         "headless_baseline": 2,
         "weak_evidence": 3,

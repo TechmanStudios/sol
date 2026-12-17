@@ -126,27 +126,68 @@ def _write_task_diagnostics(gen_dir: Path, results: list[RunResult], prefix: str
 
 def _load_or_init_policy(path: Path, baseline_knobs: dict[str, float]) -> Policy:
     if path.exists():
-        return Policy(**json.loads(path.read_text(encoding="utf-8")))
+        raw_p = json.loads(path.read_text(encoding="utf-8"))
+        known = {f.name for f in Policy.__dataclass_fields__.values()}
+        return Policy(**{k: v for k, v in raw_p.items() if k in known})
     policy = Policy(policy_id="policy-g000", generation=0, knobs=baseline_knobs)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(asdict(policy), indent=2), encoding="utf-8")
     return policy
 
 
-def run_generation_loop(config: dict, generations: int, out_dir: Path, mode: str = "default") -> Path:
+def run_generation_loop(
+    config: dict,
+    generations: int,
+    out_dir: Path,
+    mode: str = "default",
+    *,
+    teacher_mode: str = "random",
+    require_lean_pcc: bool = False,
+    use_memory_overlay: bool = False,
+    memory_graph_path: Path | None = None,
+    pcc_ledger_path: Path | None = None,
+    llm_backend: Any = None,
+    reset_baseline: bool = False,
+) -> Path:
+    from typing import Any as _Any  # local safety
+
     out_dir.mkdir(parents=True, exist_ok=True)
     active_policy_path = out_dir / "policy_current.json"
+    if reset_baseline and active_policy_path.exists():
+        active_policy_path.unlink()
 
     tasks = _apply_runtime_mode(_load_tasks(Path(config["task_file"])), mode)
     baseline_knobs = config["baseline_knobs"]
+    knob_bounds = {k: tuple(v) for k, v in config["knob_bounds"].items()}
 
-    runner = Runner()
+    runner = Runner(use_memory_overlay=use_memory_overlay, memory_graph_path=memory_graph_path)
     judge = Judge(config["judge_weights"])
-    teacher = Teacher({k: tuple(v) for k, v in config["knob_bounds"].items()}, config.get("teacher_step_scale", 0.15))
-    gatekeeper = Gatekeeper(
-        min_anchor_delta=config.get("min_anchor_delta", 0.01),
-        max_full_regression=config.get("max_full_regression", 0.0),
-    )
+    if teacher_mode == "neuro_symbolic":
+        from .pcc_teacher import NeuroSymbolicTeacher
+
+        ns_teacher = NeuroSymbolicTeacher(knob_bounds, backend=llm_backend)
+        teacher = None
+    else:
+        ns_teacher = None
+        teacher = Teacher(knob_bounds, config.get("teacher_step_scale", 0.15))
+
+    if require_lean_pcc:
+        from .pcc_gatekeeper import ProofCarryingGatekeeper
+
+        pcc_gatekeeper = ProofCarryingGatekeeper(
+            min_anchor_delta=config.get("min_anchor_delta", 0.01),
+            max_full_regression=config.get("max_full_regression", 0.0),
+            knob_bounds=knob_bounds,
+            backend=llm_backend,
+            pcc_ledger_path=pcc_ledger_path,
+        )
+        gatekeeper = pcc_gatekeeper
+    else:
+        pcc_gatekeeper = None
+        gatekeeper = Gatekeeper(
+            min_anchor_delta=config.get("min_anchor_delta", 0.01),
+            max_full_regression=config.get("max_full_regression", 0.0),
+        )
 
     policy = _load_or_init_policy(active_policy_path, baseline_knobs)
 
@@ -160,7 +201,15 @@ def run_generation_loop(config: dict, generations: int, out_dir: Path, mode: str
         baseline_full = judge.score(policy.policy_id, baseline_results)
         baseline_anchor = judge.score(policy.policy_id, _subset(baseline_results, tasks, anchor=True))
 
-        proposal = teacher.propose(policy, generation)
+        if ns_teacher is not None:
+            proposal = ns_teacher.propose(
+                policy,
+                generation,
+                baseline_full=baseline_full,
+                baseline_anchor=baseline_anchor,
+            )
+        else:
+            proposal = teacher.propose(policy, generation)
         candidate_results = _eval_policy(proposal.candidate, tasks, runner)
         candidate_full = judge.score(proposal.candidate.policy_id, candidate_results)
         candidate_anchor = judge.score(proposal.candidate.policy_id, _subset(candidate_results, tasks, anchor=True))
@@ -168,7 +217,18 @@ def run_generation_loop(config: dict, generations: int, out_dir: Path, mode: str
         baseline_diag_files = _write_task_diagnostics(gen_dir, baseline_results, "baseline")
         candidate_diag_files = _write_task_diagnostics(gen_dir, candidate_results, "candidate")
 
-        decision = gatekeeper.decide(baseline_full, candidate_full, baseline_anchor, candidate_anchor)
+        if pcc_gatekeeper is not None:
+            decision = pcc_gatekeeper.decide_with_pcc(
+                baseline_policy=policy,
+                candidate_policy=proposal.candidate,
+                baseline_full=baseline_full,
+                candidate_full=candidate_full,
+                baseline_anchor=baseline_anchor,
+                candidate_anchor=candidate_anchor,
+                candidate_results=candidate_results,
+            )
+        else:
+            decision = gatekeeper.decide(baseline_full, candidate_full, baseline_anchor, candidate_anchor)
 
         memory.append_event("baseline_policy", asdict(policy))
         memory.append_event("run_mode", {
@@ -196,12 +256,16 @@ def run_generation_loop(config: dict, generations: int, out_dir: Path, mode: str
         summary = {
             "generation": generation,
             "mode": mode,
+            "teacher_mode": teacher_mode,
+            "require_lean_pcc": require_lean_pcc,
+            "use_memory_overlay": use_memory_overlay,
             "baseline_policy_id": policy.policy_id,
             "candidate_policy_id": proposal.candidate.policy_id,
             "accepted": decision.accepted,
             "reason": decision.reason,
             "delta_anchor": decision.delta_anchor_score,
             "delta_full": decision.delta_full_score,
+            "lean_theorem": (decision.pcc_receipt or {}).get("full_theorem_name") if decision.pcc_receipt else None,
         }
         (gen_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 

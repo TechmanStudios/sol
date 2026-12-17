@@ -27,3 +27,4 @@ import AMB.PipelineWavefrontBurnInReleaseFinalization
 import AMB.SOLFrontierDiscoveries
 import AMB.SOLManifoldMorphisms
 import AMB.SOLHippocampalDreams
+import AMB.SOLAutonomousRSI

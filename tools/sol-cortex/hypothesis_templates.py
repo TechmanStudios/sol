@@ -216,6 +216,7 @@ def select_template(gap: dict) -> str:
     gap_type = gap.get("gap_type", "")
     
     mapping = {
+        "pcc_formalization": "pcc_formalization_probe",
         "unexplored_param": "parameter_sweep",
         "replication": "replication",
         "headless_baseline": "baseline_golden",
@@ -236,27 +237,43 @@ def select_template(gap: dict) -> str:
     return mapping.get(gap_type, "parameter_sweep")
 
 
+@register("pcc_formalization_probe")
+def pcc_formalization_probe(gap: dict, **kwargs) -> Hypothesis:
+    """Fast deterministic verification probe preparing an empirical LEDGER.md claim for Lean 4.36.0 PCC synthesis."""
+    meta = gap.get("metadata") or {}
+    cid = gap.get("claim_id") or meta.get("target_claim_id") or "C_unknown"
+    param = meta.get("param", "damping")
+    values = meta.get("range", [0.5, 5.0, 20.0])
+    summary = meta.get("summary", gap.get("description", ""))
+    return Hypothesis(
+        id=kwargs.get("id", f"H-pcc-{cid}"),
+        template="pcc_formalization_probe",
+        question=f"Does headless RK4/Euler execution confirm {cid} ({summary[:90]}) across {param}={values}?",
+        knob=param,
+        knob_values=values,
+        steps=60,
+        reps=1,
+        falsifiers=[
+            f"{cid} fails deterministic reproducibility across {param}={values}",
+            "MemoryOverlay introduces parasitic id>=1000 basin hijack during probe",
+        ],
+        notes=f"PCC formalization candidate for {cid}",
+        source_gap=gap,
+    )
+
+
 def generate_hypothesis(
     gap: dict,
     hypothesis_id: str = "H-auto",
     prior_hypotheses: list[dict] | None = None,
+    *,
+    use_llm: bool = True,
 ) -> Hypothesis:
-    """Generate a hypothesis from a gap using the best-matching template.
-
-    If the LLM is available, uses LLM-powered generation for richer,
-    more creative hypotheses grounded in existing knowledge.  Falls back
-    to static templates when the LLM is unavailable or fails.
-
-    Args:
-        gap: Knowledge gap dict.
-        hypothesis_id: ID to assign (e.g. "H-001").
-        prior_hypotheses: Previously generated hypotheses this session,
-            passed to the LLM to enforce diversity.
-    """
-    # Try LLM-augmented path first
-    llm_hyp = _try_llm_hypothesis(gap, hypothesis_id, prior_hypotheses)
-    if llm_hyp is not None:
-        return llm_hyp
+    """Generate a hypothesis from a gap using the best-matching template."""
+    if use_llm:
+        llm_hyp = _try_llm_hypothesis(gap, hypothesis_id, prior_hypotheses)
+        if llm_hyp is not None:
+            return llm_hyp
 
     # Fallback: static template — pick one that hasn't been used yet
     template_name = _select_diverse_template(gap, prior_hypotheses)

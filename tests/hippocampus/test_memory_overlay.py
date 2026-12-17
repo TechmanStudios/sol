@@ -123,8 +123,9 @@ class TestOverlayWithMemory:
         )
         merged = overlay.merged_nodes()
         mem_node = [n for n in merged if n.get("group") == "memory"][0]
-        # conf=0.8 → semanticMass = 0.5 + 0.8*1.5 = 1.7
-        assert mem_node["semanticMass"] == pytest.approx(1.7, abs=0.01)
+        # conf=0.8 → sub-critical homeostatic semanticMass = 0.15 + 0.8*0.25 = 0.35 (< 1.0, C144 anti-hijack law)
+        assert mem_node["semanticMass"] == pytest.approx(0.35, abs=0.01)
+        assert mem_node["semanticMass"] < 1.0
 
     def test_merged_edges_adds_memory(self, tmp_data, core_graph_path):
         self._seed_memory(tmp_data)

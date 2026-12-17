@@ -1,0 +1,140 @@
+{
+  "updated_utc": "2026-12-17T18:56:23.323996+00:00",
+  "last_run_cost_usd": 0.073258,
+  "elapsed_sec": 63.797,
+  "newly_solved_claim_ids": [
+    "C83",
+    "C110"
+  ],
+  "discoveries": {
+    "C83": {
+      "source_claim_id": "C83",
+      "category": "Autonomous Cortex->AMB PCC",
+      "title": "C83 Formalization: Heartbeat Knockout (`omega = 0`) Deep-Phase Freeze & Asymmetric Phase-Valve Bleed",
+      "solved": true,
+      "timestamp_utc": "2026-12-17T18:55:46.608652+00:00",
+      "lean_namespace": "AMB.Autonomous.HeartbeatPhaseKnockout",
+      "full_theorem_name": "AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_sound",
+      "full_witness_name": "AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "defined_symbols": [
+        "phaseCosZero",
+        "deepThresh",
+        "isDeepActive",
+        "spiritTransportInflow",
+        "bridgeTransportOutflow",
+        "netPhaseValveStep"
+      ],
+      "lean_code": "namespace AMB.Autonomous.HeartbeatPhaseKnockout\n\n-- Scaled cosine phase at omega = 0 knockout (1.00 scaled by 100)\ndef phaseCosZero : Nat := 100\n\n-- Scaled deep-phase activation threshold (0.20 scaled by 100)\ndef deepThresh : Nat := 20\n\n-- Deep-phase valve predicate: active strictly below threshold 20\ndef isDeepActive (phaseScaled : Nat) : Bool :=\n  decide (phaseScaled < deepThresh)\n\n-- Spirit transport inflow gated by deep-phase activation\ndef spiritTransportInflow (phaseScaled edgeFlux : Nat) : Nat :=\n  if isDeepActive phaseScaled then edgeFlux else 0\n\n-- Bridge transport one-way bleed outflow (active when phase >= deepThresh)\ndef bridgeTransportOutflow (phaseScaled bleedFlux : Nat) : Nat :=\n  if isDeepActive phaseScaled then 0 else bleedFlux\n\n-- Net spirit balance shift under inflow vs asymmetric bridge bleed\ndef netPhaseValveStep (store phaseScaled edgeFlux bleedFlux : Nat) : Nat :=\n  (store + spiritTransportInflow phaseScaled edgeFlux) - bridgeTransportOutflow phaseScaled bleedFlux\n\n-- Main soundness theorem: Heartbeat knockout freezes deep inflow to 0 while allowing bleed,\n-- whereas nominal deep-phase oscillation permits strictly positive spirit inflow.\ntheorem heartbeat_knockout_phase_sink_sound :\n    \u2200 (phaseScaled edgeFlux bleedFlux store : Nat),\n      (spiritTransportInflow phaseCosZero edgeFlux = 0) \u2227\n      (bridgeTransportOutflow phaseCosZero bleedFlux = bleedFlux) \u2227\n      (bleedFlux > 0 \u2192 store \u2265 bleedFlux \u2192 netPhaseValveStep store phaseCosZero edgeFlux bleedFlux < store) \u2227\n      (phaseScaled < deepThresh \u2192 edgeFlux > 0 \u2192 spiritTransportInflow phaseScaled edgeFlux > 0) := by\n  intro phaseScaled edgeFlux bleedFlux store\n  refine \u27e8?_, ?_, ?_, ?_\u27e9\n  \u00b7 simp [spiritTransportInflow, isDeepActive, phaseCosZero, deepThresh]\n  \u00b7 simp [bridgeTransportOutflow, isDeepActive, phaseCosZero, deepThresh]\n  \u00b7 intro hBleed hStore\n    have hIn : spiritTransportInflow phaseCosZero edgeFlux = 0 := by\n      simp [spiritTransportInflow, isDeepActive, phaseCosZero, deepThresh]\n    have hOut : bridgeTransportOutflow phaseCosZero bleedFlux = bleedFlux := by\n      simp [bridgeTransportOutflow, isDeepActive, phaseCosZero, deepThresh]\n    unfold netPhaseValveStep\n    rw [hIn, hOut]\n    omega\n  \u00b7 intro hDeep hFlux\n    unfold spiritTransportInflow isDeepActive deepThresh at *\n    simp [hDeep]\n    omega\n\n-- Existential witness theorem confirming verified Stage-A probe regime (probe_rho = 60)\ntheorem heartbeat_knockout_phase_sink_witness :\n    \u2203 (deepPhase probeFlux bleedFlux initStore : Nat),\n      deepPhase < deepThresh \u2227\n      spiritTransportInflow phaseCosZero probeFlux = 0 \u2227\n      spiritTransportInflow deepPhase probeFlux = 60 \u2227\n      netPhaseValveStep initStore phaseCosZero probeFlux bleedFlux < initStore := by\n  refine \u27e810, 60, 5, 60, ?_, ?_, ?_, ?_\u27e9\n  \u00b7 decide\n  \u00b7 decide\n  \u00b7 decide\n  \u00b7 decide\n\nend AMB.Autonomous.HeartbeatPhaseKnockout",
+      "mathematical_insight": "Law C83 formalizes the asymmetric phase-valve mechanism under heartbeat frequency knockout (omega = 0). Fixing omega = 0 pins the carrier phase at cos(0) = 1.00 (scaled to phaseCosZero = 100), permanently above the deep-phase activation gate (deepThresh = 20). Consequently, spiritTransportInflow identically vanishes for all edge fluxes while one-way bridgeTransportOutflow remains unblocked, inducing a strict monotonic sink on stored density unless omega > 0 restores periodic excursions into phaseScaled < 20.",
+      "supersedes_or_extends": "Formalizes & extends C82, C83",
+      "winning_physics": {
+        "passed": true,
+        "score": 195.0,
+        "ko_exact_zero_spirit_inflow": "4/4",
+        "nom_active_spirit_inflow": "4/4",
+        "neon_survived": 3,
+        "neon_total": 3,
+        "records": {
+          "2.0": {
+            "ko_spirit_mass": 0.0,
+            "nom_spirit_mass": 0.934869
+          },
+          "15.0": {
+            "ko_spirit_mass": 0.0,
+            "nom_spirit_mass": 0.038882
+          },
+          "20.0": {
+            "ko_spirit_mass": 0.0,
+            "nom_spirit_mass": 0.014954
+          },
+          "35.0": {
+            "ko_spirit_mass": 0.0,
+            "nom_spirit_mass": 0.001026
+          }
+        },
+        "params": {
+          "omega_knockout": 0.0,
+          "omega_nominal": 0.8,
+          "probe_rho": 60.0,
+          "rk4_steps": 70
+        },
+        "worker": 1,
+        "stage_a_model": "gemini-4-neon",
+        "physical_rationale": "Setting omega_knockout=0.0 locks phase(t)=cos(0)=1.0>=0.2 for all t, permanently disabling is_deep_active and forcing zero transport inflow to spirit nodes. In contrast, omega_nominal=0.8 oscillates phase(t) below 0.2, activating deep transport across the 70-step RK4 integration with a 60.0 probe density."
+      }
+    },
+    "C110": {
+      "source_claim_id": "C110",
+      "category": "Autonomous Cortex->AMB PCC",
+      "title": "C110 Formalization: Distributed Multi-Star Cluster-Spray Mass-Retention Dominance",
+      "solved": true,
+      "timestamp_utc": "2026-12-17T18:56:23.323996+00:00",
+      "lean_namespace": "AMB.Autonomous.ClusterSprayRetention",
+      "full_theorem_name": "AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_sound",
+      "full_witness_name": "AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "defined_symbols": [
+        "singleHubRetained",
+        "clusterSprayRetained",
+        "AdmissibleClusterSpray"
+      ],
+      "lean_code": "-- C110 Formalization: Distributed Multi-Star Cluster-Spray Mass-Retention Dominance\n-- Core Lean 4.36.0 stdlib only (no Mathlib, no block comments)\n\nnamespace AMB.Autonomous.ClusterSprayRetention\n\n-- Retained stellar core energy for a single centralized mega-hub\ndef singleHubRetained (totalE hubBleed : Nat) : Nat :=\n  totalE - hubBleed\n\n-- Retained stellar core energy across a distributed k-star cluster spray\ndef clusterSprayRetained (k eStar starBleed : Nat) : Nat :=\n  k * eStar - k * starBleed\n\n-- Admissibility predicate encoding equal total energy E = k * eStar and strict superlinear hub bleed\ndef AdmissibleClusterSpray (k eStar hubBleed starBleed : Nat) : Prop :=\n  0 < k \u2227 k * starBleed < hubBleed \u2227 hubBleed \u2264 k * eStar\n\n-- Helper inequality over Nat subtraction\ntheorem sub_lt_sub_of_lt_of_le (E a b : Nat) (hab : a < b) (hbE : b \u2264 E) :\n    E - b < E - a := by\n  omega\n\n-- Main Soundness Theorem: Distributed k-star cluster spray strictly dominates single mega-hub mass retention\ntheorem cluster_spray_mass_retention_sound\n    (k eStar hubBleed starBleed : Nat)\n    (hAdm : AdmissibleClusterSpray k eStar hubBleed starBleed) :\n    singleHubRetained (k * eStar) hubBleed < clusterSprayRetained k eStar starBleed := by\n  unfold AdmissibleClusterSpray at hAdm\n  unfold singleHubRetained clusterSprayRetained\n  exact sub_lt_sub_of_lt_of_le (k * eStar) (k * starBleed) hubBleed hAdm.2.1 hAdm.2.2\n\n-- Concrete Witness Theorem matching verified Stage-A parameters: k = 5 stars, eStar = 60, totalE = 300\ntheorem cluster_spray_mass_retention_witness :\n    \u2203 (k eStar hubBleed starBleed : Nat),\n      k = 5 \u2227\n      eStar = 60 \u2227\n      k * eStar = 300 \u2227\n      AdmissibleClusterSpray k eStar hubBleed starBleed \u2227\n      singleHubRetained (k * eStar) hubBleed < clusterSprayRetained k eStar starBleed := by\n  refine \u27e85, 60, 120, 15, rfl, rfl, rfl, ?_, ?_\u27e9\n  \u00b7 unfold AdmissibleClusterSpray\n    omega\n  \u00b7 apply cluster_spray_mass_retention_sound\n    unfold AdmissibleClusterSpray\n    omega\n\nend AMB.Autonomous.ClusterSprayRetention",
+      "mathematical_insight": "Law C110 establishes that partitioning a fixed total energy budget E = k * eStar across k distributed stellar centers strictly dominates concentrating E into a single mega-hub whenever non-stellar dissipative bleed scales superlinearly with local energy density (k * starBleed < hubBleed <= E). In exact natural-number arithmetic without truncated-subtraction collapse, hubBleed <= k * eStar ensures non-degenerate retention bounds so k * starBleed < hubBleed strictly implies (k * eStar - hubBleed) < (k * eStar - k * starBleed), constructively witnessed at the Stage-A empirical configuration (k = 5, eStar = 60, E = 300).",
+      "supersedes_or_extends": "Formalizes & extends C108, C110",
+      "winning_physics": {
+        "passed": true,
+        "score": 178.648,
+        "regimes_dominated": "3/3",
+        "d5_retention_gain_ratio": 1.2432,
+        "max_retention_gain_ratio": 1.8025,
+        "neon_survived": 3,
+        "neon_total": 3,
+        "records": {
+          "2.0": {
+            "hub_retained_mass": 161.69,
+            "cluster_retained_mass": 183.042,
+            "retention_gain_ratio": 1.1321,
+            "hub_stars": 1,
+            "cluster_stars": 5
+          },
+          "5.0": {
+            "hub_retained_mass": 67.464,
+            "cluster_retained_mass": 83.875,
+            "retention_gain_ratio": 1.2432,
+            "hub_stars": 1,
+            "cluster_stars": 5
+          },
+          "10.0": {
+            "hub_retained_mass": 12.328,
+            "cluster_retained_mass": 22.221,
+            "retention_gain_ratio": 1.8025,
+            "hub_stars": 1,
+            "cluster_stars": 5
+          }
+        },
+        "params": {
+          "k_stars": 5,
+          "total_energy": 300.0,
+          "per_star_rho": 60.0,
+          "rk4_steps": 100
+        },
+        "worker": 1,
+        "stage_a_model": "gemini-4-neon",
+        "physical_rationale": "Partitioning E=300.0 across k_stars=5 low-degree candidates allocates 60.0 energy per node, well above the J>=18.0 stellar threshold, simultaneously locking all five basins into the 0.18x low-damping regime while minimizing logarithmic edge-pressure export compared to a single degree-35 mega-hub blast. Running 100 RK4 steps cleanly resolves the divergent dec"
+      }
+    }
+  }
+}

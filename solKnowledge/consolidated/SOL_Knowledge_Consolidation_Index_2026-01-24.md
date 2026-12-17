@@ -894,3 +894,15 @@ Additional proof packets were promoted by tying claim-ledger items to on-disk CS
   - Question: Does dt compress time-to-failure in headless sol-core as it does in the dashboard?
   - Claim: CL-3 | Sanity: PASS
   - Gap: CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins — no proof packet found
+
+## Cortex Session: CX-20261217-185509 (consolidated 2026-12-17)
+
+- [PP-2026-12-17-cortex-CX-20261217-185509-h-001-None.md](solKnowledge/proof_packets/PP-2026-12-17-cortex-CX-20261217-185509-h-001-None.md)
+  - Question: Can headless sol-core reproduce: ?
+  - Claim: C4 | Sanity: PASS
+  - Gap: C4 (phonon_faraday): empirical claim lacks Lean 4.36.0 [LEAN-PCC] proof — All transitions are 100% deterministic — zero RNG sensitivity
+
+- [PP-2026-12-17-cortex-CX-20261217-185509-h-002-damping.md](solKnowledge/proof_packets/PP-2026-12-17-cortex-CX-20261217-185509-h-002-damping.md)
+  - Question: At what value of damping does the system behavior qualitatively change?
+  - Claim: C5 | Sanity: PASS
+  - Gap: C5 (phonon_faraday): empirical claim lacks Lean 4.36.0 [LEAN-PCC] proof — Coherence collapse, deepening, and resurrection in the critical zone

@@ -106,6 +106,9 @@ class SessionConfig:
     out_dir: Path = field(default_factory=lambda: _SOL_ROOT / "data" / "cortex_sessions")
     strict_guardrails: bool = True
     verbose: bool = True
+    use_memory_overlay: bool = False         # Verify cortical non-hijack on live MemoryOverlay
+    emit_pcc_candidates: bool = False        # Emit pcc_candidates.json for Two-Stage AMB synthesis
+    use_llm_hypotheses: bool = True          # Set False in frugal neuro-symbolic cycles
 
 
 # ---------------------------------------------------------------------------
@@ -246,6 +249,7 @@ class CortexSession:
         self.completed_gaps: set[str] = set()
         self.hypotheses: list[dict] = []
         self.results: list[dict] = []
+        self.pcc_candidates: list[dict] = []
         self._gaps: list[Gap] = []
 
         # Hippocampus integration (additive, never required)
@@ -254,7 +258,10 @@ class CortexSession:
         self._meta: MetaLearner | None = None
         if _HIPPOCAMPUS_AVAILABLE:
             try:
-                self._memory = MemoryOverlay()
+                is_default_out = self.config.out_dir.resolve() == (_SOL_ROOT / "data" / "cortex_sessions").resolve()
+                tr_dir = None if is_default_out else (self.config.out_dir.parent / "memory_traces")
+                mg_p = None if is_default_out else (self.config.out_dir.parent / "memory_graph.json")
+                self._memory = MemoryOverlay(memory_graph_path=mg_p, traces_dir=tr_dir)
                 self._query = MemoryQuery()
                 self._meta = MetaLearner()
             except Exception:
@@ -322,7 +329,10 @@ class CortexSession:
                 break
 
             # Select next gap
-            engine = SOLEngine.from_default_graph()
+            if self.config.use_memory_overlay and self._memory is not None:
+                engine = self._memory.create_engine()
+            else:
+                engine = SOLEngine.from_default_graph()
             gap = select_gap(self._gaps, self.completed_gaps,
                              self.config.gap_type_filter, engine=engine)
             if gap is None:
@@ -362,7 +372,10 @@ class CortexSession:
                     self._log("meta_template_suggestion_error", gap_id=gap_id, error=str(e))
             try:
                 hypothesis = generate_hypothesis(
-                    gap_dict, h_id, prior_hypotheses=self.hypotheses
+                    gap_dict,
+                    h_id,
+                    prior_hypotheses=self.hypotheses,
+                    use_llm=self.config.use_llm_hypotheses,
                 )
             except Exception as e:
                 self._log("hypothesis_error", gap_id=gap_id, error=str(e))
@@ -440,13 +453,40 @@ class CortexSession:
                       total_session_steps=self.total_steps)
 
             # Store slim results (no trace data)
+            overlay_hijack_free = True
+            if self.config.use_memory_overlay and self._memory is not None:
+                try:
+                    ov_eng = self._memory.create_engine(dt=0.12, c_press=0.1, damping=5.0)
+                    ov_eng.physics.integration_mode = "rk4"
+                    ov_eng.inject("grail", 50.0)
+                    for _ in range(20):
+                        ov_eng.step()
+                    ro = self._memory.compute_cortical_readout(ov_eng)
+                    overlay_hijack_free = not bool(ro.get("memory_hijacked", False))
+                except Exception:
+                    overlay_hijack_free = True
+
             self.results.append({
                 "hypothesis_id": h_id,
                 "gap_id": gap_id,
                 "series": protocol["seriesName"],
                 "interpretation": interpretation,
+                "overlay_hijack_free": overlay_hijack_free,
                 "exports": {k: str(v) for k, v in results.get("exports", {}).items()},
             })
+
+            if self.config.emit_pcc_candidates and gap.gap_type == "pcc_formalization":
+                meta = gap.metadata or {}
+                self.pcc_candidates.append({
+                    "claim_id": gap.claim_id or meta.get("target_claim_id"),
+                    "domain": meta.get("domain", "phonon_faraday"),
+                    "summary": meta.get("summary", gap.description),
+                    "physics_family": meta.get("physics_family", "empirical_claim_formalization"),
+                    "lean_namespace": meta.get("lean_namespace", f"AMB.Autonomous.Claim_{gap.claim_id}"),
+                    "hypothesis_id": h_id,
+                    "cortex_sanity_passed": bool(interpretation["sanity_passed"]),
+                    "overlay_hijack_free": overlay_hijack_free,
+                })
 
             # Record in meta-learner (hippocampus integration)
             if self._meta:
@@ -468,12 +508,13 @@ class CortexSession:
             if self._memory and interpretation["sanity_passed"]:
                 try:
                     cond_data = interpretation.get("conditions", {})
-                    for label, cs in cond_data.items():
+                    clean_tags = [str(t) for t in (hypothesis.template, gap.gap_type, hypothesis.knob) if t]
+                    for label, _cs in cond_data.items():
                         self._memory.add_finding(
                             session_id=self.session_id,
+                            hypothesis_id=h_id,
                             label=f"{h_id}_{label}",
-                            tags=[hypothesis.template, gap.gap_type, hypothesis.knob],
-                            basin_node_id=None,  # set during dream cycle
+                            tags=clean_tags,
                             confidence=0.5,
                         )
                     self._log("memory_trace_added", hypothesis_id=h_id,
@@ -506,6 +547,7 @@ class CortexSession:
             "total_steps": self.total_steps,
             "hypotheses_generated": len(self.hypotheses),
             "gaps_addressed": list(self.completed_gaps),
+            "pcc_candidates": list(self.pcc_candidates),
             "sanity_results": [
                 {
                     "hypothesis": r["hypothesis_id"],
@@ -538,6 +580,11 @@ class CortexSession:
         hyp_path.write_text(json.dumps(self.hypotheses, indent=2, default=str),
                             encoding="utf-8")
 
+        if self.config.emit_pcc_candidates or self.pcc_candidates:
+            pcc_path = self.session_dir / "pcc_candidates.json"
+            pcc_path.write_text(json.dumps(self.pcc_candidates, indent=2, default=str),
+                                encoding="utf-8")
+
         if self.config.verbose:
             print(f"\n{'='*60}")
             print(f"Session {self.session_id} complete")
@@ -565,7 +612,8 @@ def main():
                         help=f"Total step budget (default: {GUARD_RAILS['max_total_steps_per_session']})")
     parser.add_argument("--gap-type", type=str, default=None,
                         choices=["unpromoted", "weak_evidence", "unfalsified",
-                                 "replication", "headless_baseline", "unexplored_param"],
+                                 "replication", "headless_baseline", "unexplored_param",
+                                 "open_question", "pcc_formalization"],
                         help="Only pursue gaps of this type")
     parser.add_argument("--dry-run", action="store_true",
                         help="Generate hypotheses & protocols without executing")

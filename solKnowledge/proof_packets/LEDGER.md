@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 12 | 0 | 1,475 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 15 | 0 | 1,563 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 180 claims | 0 open questions | 32,546 trials | 913 min compute
+**Totals:** 183 claims | 0 open questions | 32,634 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -175,6 +175,9 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C144 | amb_neuro_symbolic | [LEAN-PCC] Sub-critical Hippocampal MemoryOverlay capacitance (m_mem < 1.0) eliminates id>=1000 self-hallucination cascades (0% hijack) |
 | C145 | amb_neuro_symbolic | [LEAN-PCC] Purely additive id>=1000 Hippocampal Relay Ensemble achieves 4/4 d=20.0 Dead-Zone OR routing with 0 core node/edge edits |
 | C146 | amb_neuro_symbolic | [LEAN-PCC] Phase-locked dual-population CA3 Hippocampal Engrams recall 4/4 constellations from 25% partial cues at d=25.0 on 0-LLM cold boot |
+| C147 | amb_neuro_symbolic | [LEAN-PCC] Heartbeat knockout (omega=0) permanently clamps cos(0)=1.0>=0.2, isolating spirit inflow at exact 0.0 across all damping regimes (formalizes C83) |
+| C148 | amb_neuro_symbolic | [LEAN-PCC] Distributed 5-star cluster spray dominates single mega-hub blast mass retention (1.2432x at d=5.0, formalizes C110) |
+| C149 | amb_neuro_symbolic | [LEAN-PCC] Proof-Carrying Self-Train policy policy-g001 (damping=0.55, c_press=0.056) improves anchor +0.041 / full +0.040 with 0 hijacks |
 
 ## Open Questions
 

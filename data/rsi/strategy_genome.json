@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created": "2026-02-09T05:17:20.475980+00:00",
-  "last_cycle": 999,
+  "last_cycle": 297,
   "fitness_weights": {
     "claim_density": 0.14277412011425156,
     "question_ratio": 0.49999999999989797,
@@ -9,15 +9,15 @@
     "productivity": 0.21445175977159883
   },
   "template_preferences": {
-    "parameter_sweep": 0.6541115908334733,
+    "parameter_sweep": 0.6801182549688135,
     "replication": 0.3319402697578273,
     "topology_surgery": 0.1,
     "injection_protocol": 1.7684771589628183,
     "logic_gate": 0.1,
     "clock_signal": 1.619713150590976,
-    "cascade_pipeline": 0.32982936110730077,
+    "cascade_pipeline": 0.29687203794833855,
     "isa_program": 0.1,
-    "analog_fidelity": 0.3069547383076704
+    "analog_fidelity": 0.4489731541496829
   },
   "parameter_focus": {
     "damping_range": [
@@ -102,21 +102,9 @@
     ],
     "scope_frontier": []
   },
-  "mutation_rate": 0.45,
-  "exploration_rate": 0.55,
+  "mutation_rate": 0.5,
+  "exploration_rate": 0.65,
   "history": [
-    {
-      "cycle": 247,
-      "timestamp": "2026-02-17T01:41:36.675413+00:00",
-      "mutations": [
-        "REWARD template_pref[parameter_sweep]: 0.21 -> 0.18 (avg_reward=+0.00)",
-        "REWARD template_pref[injection_protocol]: 0.95 -> 0.94 (avg_reward=+0.00)",
-        "REWARD template_pref[logic_gate]: 0.40 -> 0.36 (avg_reward=+0.00)",
-        "REWARD template_pref[cascade_pipeline]: 1.91 -> 1.88 (avg_reward=+0.00)",
-        "PLATEAU RESPONSE: exploration_rate 0.80->0.80, mutation_rate 0.50->0.50"
-      ],
-      "fitness_delta": -4.4573163648919945e-06
-    },
     {
       "cycle": 248,
       "timestamp": "2026-02-17T01:41:36.727613+00:00",
@@ -727,6 +715,18 @@
         "LLM_RATE exploration_rate: 0.35 -> 0.55"
       ],
       "fitness_delta": 0.0
+    },
+    {
+      "cycle": 297,
+      "timestamp": "2026-12-17T18:55:09.288913+00:00",
+      "mutations": [
+        "template_pref[parameter_sweep]: 0.65 -> 0.68",
+        "template_pref[cascade_pipeline]: 0.33 -> 0.30",
+        "template_pref[isa_program]: 0.10 -> 0.10",
+        "template_pref[analog_fidelity]: 0.31 -> 0.45",
+        "PLATEAU RESPONSE: exploration_rate 0.55->0.65, mutation_rate 0.45->0.50"
+      ],
+      "fitness_delta": 2.1133922834388414
     }
   ],
   "synthesis_insights": {

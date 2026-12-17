@@ -47,6 +47,7 @@ class Proposal:
     parent_policy_id: str
     candidate: Policy
     rationale: str
+    pcc_metadata: dict[str, Any] | None = None
 
 
 @dataclass
@@ -55,3 +56,4 @@ class GateDecision:
     reason: str
     delta_anchor_score: float
     delta_full_score: float
+    pcc_receipt: dict[str, Any] | None = None

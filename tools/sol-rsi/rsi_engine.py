@@ -363,6 +363,11 @@ class FitnessScore:
     coverage_score: float = 0.0      # parameter space coverage
     productivity: float = 0.0        # claims per compute-minute
 
+    # Neuro-symbolic formalization telemetry (backward-compatible)
+    lean_pcc_claims: int = 0
+    pcc_formalization_ratio: float = 0.0
+    pcc_policies_promoted: int = 0
+
     # Composite fitness (weighted sum, 0-100 scale)
     fitness: float = 0.0
 
@@ -452,14 +457,36 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         raw_prod = score.claim_count / score.compute_minutes
         score.productivity = min(1.0, raw_prod / 0.5)  # 0.5 claims/min = perfect
 
+    # --- Neuro-symbolic [LEAN-PCC] formalization & Proof-Carrying Self-Train telemetry ---
+    amb_domain_file = _DOMAINS_DIR / "amb_neuro_symbolic.md"
+    if amb_domain_file.exists():
+        try:
+            score.lean_pcc_claims = _count_claims(amb_domain_file.read_text(encoding="utf-8"))
+        except OSError:
+            score.lean_pcc_claims = 0
+    if score.claim_count > 0:
+        score.pcc_formalization_ratio = round(min(1.0, score.lean_pcc_claims / score.claim_count), 4)
+
+    pcc_pol_file = _DATA_DIR / "sol_self_train" / "pcc_promoted_policies.json"
+    if not pcc_pol_file.exists():
+        pcc_pol_file = _DATA_DIR / "rsi" / "pcc_promoted_policies.json"
+    if pcc_pol_file.exists():
+        try:
+            pcc_pol_data = json.loads(pcc_pol_file.read_text(encoding="utf-8"))
+            score.pcc_policies_promoted = len(pcc_pol_data.get("promoted_policies", []))
+        except (OSError, json.JSONDecodeError):
+            score.pcc_policies_promoted = 0
+
     # --- Composite fitness (0-100 scale) ---
     weights = _load_genome().get("fitness_weights", DEFAULT_FITNESS_WEIGHTS)
-    score.fitness = 100.0 * (
+    base_fitness = 100.0 * (
         weights.get("claim_density", 0.25) * score.claim_density +
         weights.get("question_ratio", 0.25) * score.question_ratio +
         weights.get("coverage_score", 0.25) * score.coverage_score +
         weights.get("productivity", 0.25) * score.productivity
     )
+    pcc_bonus = 15.0 * score.pcc_formalization_ratio + min(3.0, 0.75 * score.pcc_policies_promoted)
+    score.fitness = min(100.0, base_fitness + pcc_bonus)
 
     return score
 
@@ -814,7 +841,13 @@ def _try_llm_reflection(
         )
 
         llm = SolLLM(verbose=True)
-        response = llm.complete_json(user, system=system, task="reflection")
+        response = llm.complete_json(
+            user,
+            system=system,
+            task="reflection",
+            reasoning_effort="low",
+            max_tokens=2048,
+        )
 
         if response.success and response.parsed:
             return response.parsed
@@ -1388,7 +1421,13 @@ def execute_amb_parameter_sweep(
     )
 
 
-def execute_plan(plan: RSIPlan, dry_run: bool = False) -> dict:
+def execute_plan(
+    plan: RSIPlan,
+    dry_run: bool = False,
+    *,
+    neuro_symbolic: bool = False,
+    budget_dollars: float = 0.0,
+) -> dict:
     """
     Execute the RSI plan via the inner loop.
 
@@ -1406,7 +1445,7 @@ def execute_plan(plan: RSIPlan, dry_run: bool = False) -> dict:
         print("\n  [DRY RUN] Plan generated but not executed.")
         return results
 
-    if plan.mode == "interactive":
+    if plan.mode == "interactive" and not neuro_symbolic:
         print("\n  [INTERACTIVE] Plan generated. Execute via human guidance.")
         print("  The following experiments are recommended:")
         for i, exp in enumerate(plan.experiments, 1):
@@ -1422,9 +1461,14 @@ def execute_plan(plan: RSIPlan, dry_run: bool = False) -> dict:
         from orchestrator import PipelineConfig, PipelineRunner, run_pipeline
 
         # Translate RSI plan into orchestrator config
+        amb_max = min(0.35, budget_dollars * 0.65) if budget_dollars > 0 else 0.35
+        amb_hard = min(0.45, budget_dollars * 0.80) if budget_dollars > 0 else 0.45
         config = PipelineConfig(
-            cortex_max_protocols=plan.cortex_max_protocols,
-            cortex_gap_type=plan.cortex_gap_type,
+            cortex_max_protocols=2 if neuro_symbolic else plan.cortex_max_protocols,
+            cortex_gap_type="pcc_formalization" if neuro_symbolic else plan.cortex_gap_type,
+            neuro_symbolic=neuro_symbolic,
+            amb_max_usd=max(0.12, amb_max),
+            amb_hard_cap_usd=max(0.18, amb_hard),
             verbose=True,
         )
 
@@ -1640,6 +1684,9 @@ def rsi_cycle(
     enable_amb: bool = True,
     amb_ledger_path: Path | None = None,
     amb_backend: Any = None,
+    *,
+    neuro_symbolic: bool = False,
+    budget_dollars: float = 0.0,
 ) -> FitnessScore:
     """
     Execute one complete RSI cycle:
@@ -1669,7 +1716,17 @@ def rsi_cycle(
 
         # --- REFLECT ---
         print("\n  [2/8] REFLECT: analyzing trajectory...")
-        reflection = reflect(fitness)
+        if neuro_symbolic:
+            # Frugal neuro-symbolic mode: save Gemini 4 budget strictly for Two-Stage AMB + Proof-Carrying Self-Train
+            _orig_llm_refl = globals().get("_try_llm_reflection")
+            try:
+                globals()["_try_llm_reflection"] = lambda *a, **kw: None
+                reflection = reflect(fitness)
+            finally:
+                if _orig_llm_refl is not None:
+                    globals()["_try_llm_reflection"] = _orig_llm_refl
+        else:
+            reflection = reflect(fitness)
         print(f"    Delta: {reflection.fitness_delta:+.1f}")
         print(f"    Improving: {reflection.is_improving} | Plateauing: {reflection.is_plateauing}")
         for rec in reflection.recommendations:
@@ -1699,7 +1756,12 @@ def rsi_cycle(
 
         # --- EXECUTE ---
         print("\n  [5/8] EXECUTE...")
-        execution = execute_plan(plan, dry_run=dry_run)
+        execution = execute_plan(
+            plan,
+            dry_run=dry_run,
+            neuro_symbolic=neuro_symbolic,
+            budget_dollars=budget_dollars,
+        )
         span.set_attribute("sol.rsi.experiments_executed", execution.get("experiments_executed", 0))
         print(f"    Executed: {execution['experiments_executed']}/{len(plan.experiments)}")
 
@@ -1730,17 +1792,30 @@ def rsi_cycle(
             # even if the claim compiler didn't find new overnight JSON.
             # The orchestrator's consolidation stage may have created new
             # raw proof packets with claims that evaluate_fitness() will see.
-            if execution_produced_data or (compile_result and compile_result.proof_packet_updated):
+            if neuro_symbolic:
+                try:
+                    from proof_carrying_ledger import compile_neuro_symbolic_ledger
+
+                    pcc_sync = compile_neuro_symbolic_ledger()
+                    print(
+                        f"    [AMB-PCC] LEDGER.md synced: {len(pcc_sync['claims_compiled'])} [LEAN-PCC] claims "
+                        f"(global_claims={pcc_sync['global_claims']}, open_q={pcc_sync['global_open_questions']})"
+                    )
+                except Exception as exc:
+                    print(f"    [WARNING] Proof-carrying ledger sync failed: {exc}")
+
+            if execution_produced_data or neuro_symbolic or (compile_result and compile_result.proof_packet_updated):
                 print("    Re-evaluating fitness after execution + compilation...")
                 fitness = evaluate_fitness(cycle_id)
-                print(f"    Updated fitness: {fitness.fitness:.1f}/100 "
-                      f"(claims={fitness.claim_count}, open_q={fitness.open_questions})")
+                print(f"    Updated fitness: {fitness.fitness:.2f}/100 "
+                      f"(claims={fitness.claim_count}, lean_pcc={fitness.lean_pcc_claims}, "
+                      f"pcc_policies={fitness.pcc_policies_promoted}, open_q={fitness.open_questions})")
         else:
             print("    [DRY RUN] Skipping compilation.")
 
         # --- SYNTHESIZE (Phase 4: every 5 cycles) ---
         print("\n  [7/8] SYNTHESIZE: cross-experiment reasoning...")
-        if not dry_run and cycle_id % 5 == 0:
+        if not dry_run and not neuro_symbolic and cycle_id % 5 == 0:
             synthesis = _try_cross_experiment_synthesis(cycle_id)
             if synthesis:
                 print(f"    Meta-patterns found: {len(synthesis.get('meta_patterns', []))}")
@@ -1768,7 +1843,7 @@ def rsi_cycle(
             amb_active = True
         else:
             amb_active = bool(enable_amb)
-        if amb_active:
+        if amb_active and not neuro_symbolic:
             print("\n  [7b/8] AMB CONSOLIDATION: Lean 4.36.0 theorem hydration & discovery...")
             if not dry_run:
                 amb_summary = _try_amb_theorem_consolidation(
@@ -1831,6 +1906,8 @@ def run_rsi(
     budget_dollars: float = 0.0,
     dry_run: bool = False,
     enable_amb: bool = True,
+    *,
+    neuro_symbolic: bool = False,
 ):
     """
     Run the RSI engine for N cycles or until budget exhausted.
@@ -1892,7 +1969,14 @@ def run_rsi(
 
         # --- Execute cycle ---
         try:
-            fitness = rsi_cycle(cycle_id, mode=mode, dry_run=dry_run, enable_amb=enable_amb)
+            fitness = rsi_cycle(
+                cycle_id,
+                mode=mode,
+                dry_run=dry_run,
+                enable_amb=enable_amb,
+                neuro_symbolic=neuro_symbolic,
+                budget_dollars=budget_dollars,
+            )
             results.append(fitness)
         except Exception as e:
             print(f"\n  [ERROR] Cycle {cycle_id} failed: {e}")
@@ -2039,6 +2123,8 @@ Examples:
                         help="Enable AMB Lean 4.36.0 + Gemini 4 theorem discovery (enabled by default)")
     parser.add_argument("--no-amb", action="store_true",
                         help="Disable AMB Lean 4.36.0 theorem consolidation for this session")
+    parser.add_argument("--neuro-symbolic", action="store_true",
+                        help="Run unified 7-stage Neuro-Symbolic RSI Pipeline (Cortex -> Two-Stage AMB -> DreamCycle -> Proof-Carrying Self-Train -> LEDGER.md)")
     parser.add_argument("--status", action="store_true",
                         help="Print current RSI status and exit")
 
@@ -2055,6 +2141,7 @@ Examples:
         budget_dollars=args.budget_dollars,
         dry_run=args.dry_run,
         enable_amb=not args.no_amb,
+        neuro_symbolic=args.neuro_symbolic,
     )
 
 

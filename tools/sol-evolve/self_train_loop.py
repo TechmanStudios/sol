@@ -30,6 +30,22 @@ def parse_args() -> argparse.Namespace:
         default="default",
         help="Runtime profile mode for per-task overrides",
     )
+    parser.add_argument(
+        "--teacher-mode",
+        choices=["random", "neuro_symbolic"],
+        default="random",
+        help="Policy proposal engine (random baseline or Gemini 4 neuro_symbolic)",
+    )
+    parser.add_argument(
+        "--require-lean-pcc",
+        action="store_true",
+        help="Gate promotion on a machine-checked Lean 4.36.0 stability certificate",
+    )
+    parser.add_argument(
+        "--use-memory-overlay",
+        action="store_true",
+        help="Evaluate policies against the cold-booted Hippocampal MemoryOverlay",
+    )
     return parser.parse_args()
 
 
@@ -41,6 +57,9 @@ def main() -> int:
         generations=args.generations,
         out_dir=args.out_dir,
         mode=args.mode,
+        teacher_mode=args.teacher_mode,
+        require_lean_pcc=args.require_lean_pcc,
+        use_memory_overlay=args.use_memory_overlay,
     )
     print(f"[self-train] complete. active policy: {active_policy_path}")
     return 0
