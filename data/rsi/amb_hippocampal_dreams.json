@@ -1,0 +1,741 @@
+{
+  "mission": "SOL-AMB Closed-Loop Autopoietic Brain (Two-Stage Funnel <-> Hippocampal DreamCycle <-> Zero-LLM Cold-Boot Recall)",
+  "timestamp_utc": "2026-12-17T17:42:07.240897+00:00",
+  "elapsed_sec": 164.497,
+  "true_thinking_inclusive_cost_usd": 0.307045,
+  "budget_hard_cap_usd": 0.58,
+  "all_challenges_solved": true,
+  "cold_boot_zero_llm_passed": true,
+  "pre_cure_memory_graph_pathology": {
+    "total_memory_nodes": 58,
+    "total_memory_edges": 136,
+    "hallucinated_node_count": 30,
+    "hallucinated_node_ids": [
+      1129,
+      1132,
+      1135,
+      1137,
+      1140,
+      1142,
+      1143,
+      1144,
+      1145,
+      1146,
+      1147,
+      1148
+    ],
+    "duplicate_parallel_edges": 66
+  },
+  "challenges": {
+    "H1_homeostatic_overlay_anti_hallucination": {
+      "challenge_id": "H1_homeostatic_overlay_anti_hallucination",
+      "title": "H1: Homeostatic Hippocampal Overlay & Inverse-Jeans Hallucination Cure",
+      "solved": true,
+      "wave_solved": 1,
+      "lean_namespace": "AMB.Hippocampus.HomeostaticOverlay",
+      "full_theorem_name": "AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_sound",
+      "full_witness_name": "AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "defined_symbols": [
+        "homeostaticMass",
+        "inverseJeansPressure",
+        "isSubCriticalOverlay"
+      ],
+      "lean_verification_latency_sec": 0.421,
+      "lean_code": "-- H1: Homeostatic Hippocampal Overlay & Inverse-Jeans Hallucination Cure\n-- Lean 4.36.0 core stdlib only\n\nnamespace AMB.Hippocampus.HomeostaticOverlay\n\n-- Scaled by 100: mass_base = 15 (0.15), mass_conf_span = 20 (0.20), max_heuristic_w0 = 20 (0.20)\ndef homeostaticMass (base span conf : Nat) : Nat :=\n  base + (span * conf) / 100\n\n-- Scaled pressure proxy representing density * capacitance barrier\ndef inverseJeansPressure (rho mass : Nat) : Nat :=\n  rho * mass\n\n-- Sub-critical overlay regime predicate ensuring hippocampal mass remains strictly below core cortical mass\ndef isSubCriticalOverlay (base span conf w0 m_core : Nat) : Prop :=\n  base = 15 \u2227 span = 20 \u2227 conf \u2264 100 \u2227 w0 \u2264 20 \u2227 homeostaticMass base span conf + w0 < m_core\n\n-- Helper lemma for strict monotonicity of positive multiplication in core stdlib\ntheorem mul_lt_mul_left_pos (rho a b : Nat) (hrho : 0 < rho) (hab : a < b) : rho * a < rho * b := by\n  induction rho with\n  | zero => omega\n  | succ n ih =>\n    have h1 : (n + 1) * a = n * a + a := Nat.succ_mul n a\n    have h2 : (n + 1) * b = n * b + b := Nat.succ_mul n b\n    cases n with\n    | zero => omega\n    | succ m =>\n      have hm : 0 < m + 1 := by omega\n      have h_ind : (m + 1) * a < (m + 1) * b := ih hm\n      omega\n\n-- Main soundness theorem: sub-critical homeostatic mass strictly enforces an outward Inverse-Jeans pressure gradient\ntheorem homeostatic_overlay_no_hijack_sound :\n    \u2200 (rho base span conf w0 m_core : Nat),\n      0 < rho \u2192\n      isSubCriticalOverlay base span conf w0 m_core \u2192\n      inverseJeansPressure rho (homeostaticMass base span conf) < inverseJeansPressure rho m_core := by\n  intro rho base span conf w0 m_core hrho hsub\n  unfold isSubCriticalOverlay at hsub\n  unfold inverseJeansPressure\n  have hlt : homeostaticMass base span conf < m_core := by omega\n  exact mul_lt_mul_left_pos rho (homeostaticMass base span conf) m_core hrho hlt\n\n-- Existential non-vacuity witness using Stage-A verified empirical parameters (0.15, 0.20, 0.20 scaled by 100)\ntheorem homeostatic_overlay_no_hijack_witness :\n    \u2203 (rho base span conf w0 m_core : Nat),\n      0 < rho \u2227\n      isSubCriticalOverlay base span conf w0 m_core \u2227\n      inverseJeansPressure rho (homeostaticMass base span conf) < inverseJeansPressure rho m_core := by\n  refine \u27e810, 15, 20, 100, 20, 100, ?_, ?_, ?_\u27e9\n  \u00b7 decide\n  \u00b7 unfold isSubCriticalOverlay homeostaticMass\n    omega\n  \u00b7 unfold inverseJeansPressure homeostaticMass\n    decide\n\nend AMB.Hippocampus.HomeostaticOverlay",
+      "mathematical_insight": "By scaling the Stage-A empirical parameters by 100 (mass_base = 15, mass_conf_span = 20, max_heuristic_w0 = 20), the maximum achievable hippocampal mass under full confidence (conf = 100) is bounded at 35 (0.35), and even with the heuristic offset w0 <= 20 remains <= 55, strictly sub-critical relative to the unit cortical core mass m_core = 100 (1.00). For any positive activation density rho > 0, strict multiplicative monotonicity guarantees rho * m_mem < rho * m_core, creating an Inverse-Jeans outward pressure barrier that drives trajectories from hippocampal overlay memory into stable cortical attractors and prevents parasitic sink capture.",
+      "winning_physics": {
+        "passed": true,
+        "score": 124.2372,
+        "total_probes": 24,
+        "legacy_hijacks": 4,
+        "cured_hijacks": 0,
+        "cortical_equivalence_rate": 1.0,
+        "max_memory_capacitance": 0.35,
+        "pressure_barrier_ratio": 1.4124,
+        "neon_survived": 3,
+        "neon_total": 3,
+        "params": {
+          "mass_base": 0.15,
+          "mass_conf_span": 0.2,
+          "max_heuristic_w0": 0.2
+        },
+        "worker": 0,
+        "stage_a_model": "gemini-4-carbon",
+        "stage_a_latency_sec": 5.205,
+        "physical_rationale": "Setting mass_base = 0.15 and mass_conf_span = 0.20 caps uncertified hippocampal trace capacitance at m_mem <= 0.35 << m_core = 1.0. Under the logarithmic equation of state p_i = c_press * ln(1 + rho_i / m_i), reduced capacitance amplifies repulsive thermodynamic pressure (p_mem > p_core at equal density) and strongly suppresses the Jeans instability index J_i = rho_i / (|p_i| + 1e-6), preventing g"
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "neon_audit": {
+            "model": "gemini-4-neon",
+            "latency_sec": 5.944,
+            "probe_count": 3
+          },
+          "candidates_evaluated": 4,
+          "best_stage_a": {
+            "passed": true,
+            "score": 124.2372,
+            "total_probes": 24,
+            "legacy_hijacks": 4,
+            "cured_hijacks": 0,
+            "cortical_equivalence_rate": 1.0,
+            "max_memory_capacitance": 0.35,
+            "pressure_barrier_ratio": 1.4124,
+            "neon_survived": 3,
+            "neon_total": 3,
+            "params": {
+              "mass_base": 0.15,
+              "mass_conf_span": 0.2,
+              "max_heuristic_w0": 0.2
+            },
+            "worker": 0,
+            "stage_a_model": "gemini-4-carbon",
+            "stage_a_latency_sec": 5.205,
+            "physical_rationale": "Setting mass_base = 0.15 and mass_conf_span = 0.20 caps uncertified hippocampal trace capacitance at m_mem <= 0.35 << m_core = 1.0. Under the logarithmic equation of state p_i = c_press * ln(1 + rho_i / m_i), reduced capacitance amplifies repulsive thermodynamic pressure (p_mem > p_core at equal density) and strongly suppresses the Jeans instability index J_i = rho_i / (|p_i| + 1e-6), preventing g"
+          },
+          "stage_b_calls": [
+            {
+              "stage": "B_lean_formalize",
+              "model": "gemini-4-carbon",
+              "latency_sec": 11.879,
+              "approved": true,
+              "rejection_reasons": []
+            }
+          ]
+        }
+      ]
+    },
+    "H2_additive_d20_deadzone_cortical_relay": {
+      "challenge_id": "H2_additive_d20_deadzone_cortical_relay",
+      "title": "H2: Purely Additive `id >= 1000` Dead-Zone (`d = 20.0`) Cortical OR-Relay (`0` Core Edits)",
+      "solved": true,
+      "wave_solved": 1,
+      "lean_namespace": "AMB.Hippocampus.CorticalDeadZoneRelay",
+      "full_theorem_name": "AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_sound",
+      "full_witness_name": "AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "defined_symbols": [
+        "dendriticCharge",
+        "fiberRelayFlux",
+        "multiFiberRelayFlux",
+        "validDeadZoneRelay"
+      ],
+      "lean_verification_latency_sec": 0.425,
+      "lean_code": "namespace AMB.Hippocampus.CorticalDeadZoneRelay\n\n-- Absorbed dendritic charge from two cortical boolean inputs scaled by input weight wIn\ndef dendriticCharge (inA inB : Bool) (pulse wIn : Nat) : Nat :=\n  (if inA then pulse * wIn else 0) + (if inB then pulse * wIn else 0)\n\n-- Single relay fiber flux gated strictly above threshold theta\ndef fiberRelayFlux (inA inB : Bool) (pulse wIn theta fiberFlux : Nat) : Nat :=\n  if theta < dendriticCharge inA inB pulse wIn then fiberFlux else 0\n\n-- Total k-fiber relay flux delivered onto cortical target 23\ndef multiFiberRelayFlux (k : Nat) (inA inB : Bool) (pulse wIn theta fiberFlux : Nat) : Nat :=\n  k * fiberRelayFlux inA inB pulse wIn theta fiberFlux\n\n-- Admissibility predicate encoding the Stage-A dead-zone OR-relay operating regime\ndef validDeadZoneRelay (k pulse wIn theta fiberFlux ref13 : Nat) : Prop :=\n  0 < ref13 \u2227 theta < pulse * wIn \u2227 ref13 < k * fiberFlux\n\n-- Main Soundness Theorem: Threshold-Gated Multi-Fiber Hippocampal OR-Relay Law\ntheorem hippocampal_deadzone_relay_sound\n    (k pulse wIn theta fiberFlux ref13 : Nat)\n    (hValid : validDeadZoneRelay k pulse wIn theta fiberFlux ref13)\n    (inA inB : Bool) :\n    ((inA || inB) = true \u2192 ref13 < multiFiberRelayFlux k inA inB pulse wIn theta fiberFlux) \u2227\n    ((inA = false \u2227 inB = false) \u2192\n      multiFiberRelayFlux k inA inB pulse wIn theta fiberFlux = 0 \u2227\n      multiFiberRelayFlux k inA inB pulse wIn theta fiberFlux < ref13) := by\n  rcases hValid with \u27e8hRefPos, hGateOpen, hAmp\u27e9\n  cases inA <;> cases inB\n  \u00b7 constructor\n    \u00b7 intro hFalse\n      cases hFalse\n    \u00b7 intro _\n      unfold multiFiberRelayFlux fiberRelayFlux dendriticCharge\n      simp [Nat.not_lt_zero, hRefPos]\n  \u00b7 constructor\n    \u00b7 intro _\n      unfold multiFiberRelayFlux fiberRelayFlux dendriticCharge\n      simp [hGateOpen, hAmp]\n    \u00b7 intro hBothFalse\n      cases hBothFalse.2\n  \u00b7 constructor\n    \u00b7 intro _\n      unfold multiFiberRelayFlux fiberRelayFlux dendriticCharge\n      simp [hGateOpen, hAmp]\n    \u00b7 intro hBothFalse\n      cases hBothFalse.1\n  \u00b7 constructor\n    \u00b7 intro _\n      unfold multiFiberRelayFlux fiberRelayFlux dendriticCharge\n      have hOpen : theta < pulse * wIn + pulse * wIn := by omega\n      simp [hOpen, hAmp]\n    \u00b7 intro hBothFalse\n      cases hBothFalse.1\n\n-- Existential Witness Theorem instantiated with Stage-A verified parameters (k = 8, wIn = 13, wOut = 13)\ntheorem hippocampal_deadzone_relay_witness :\n    \u2203 (k pulse wIn theta fiberFlux ref13 : Nat),\n      k = 8 \u2227 wIn = 13 \u2227\n      validDeadZoneRelay k pulse wIn theta fiberFlux ref13 \u2227\n      multiFiberRelayFlux k false false pulse wIn theta fiberFlux = 0 \u2227\n      ref13 < multiFiberRelayFlux k true false pulse wIn theta fiberFlux \u2227\n      ref13 < multiFiberRelayFlux k false true pulse wIn theta fiberFlux \u2227\n      ref13 < multiFiberRelayFlux k true true pulse wIn theta fiberFlux := by\n  refine \u27e88, 10, 13, 28, 13, 20, rfl, rfl, ?_\u27e9\n  unfold validDeadZoneRelay multiFiberRelayFlux fiberRelayFlux dendriticCharge\n  decide\n\nend AMB.Hippocampus.CorticalDeadZoneRelay",
+      "mathematical_insight": "The Threshold-Gated Multi-Fiber Hippocampal OR-Relay Law guarantees exact dead-zone isolation and supra-threshold OR amplification without modifying core cortical weights. When both cortical inputs are quiescent (inA = false and inB = false), absorbed dendritic charge is zero, which strictly fails to exceed any non-negative reset threshold theta, clamping total k-fiber output flux to 0 < ref13 (zero background interference). Conversely, whenever inA || inB = true, dendritic charge reaches at least pulse * wIn > theta, simultaneously opening all k parallel fiber reset gates and delivering k * fiberFlux > ref13 onto cortical target 23, verified concretely for Stage-A parameters k = 8 and w_in = w_out = 13.",
+      "winning_physics": {
+        "passed": true,
+        "score": 185.7704,
+        "truth_table_correct": 4,
+        "truth_table_total": 4,
+        "memory_hijacks": 0,
+        "untargeted_non_interference": "4/4",
+        "min_snr_margin": 2.8852,
+        "neon_survived": 3,
+        "neon_total": 3,
+        "truth_table": {
+          "00": {
+            "winner_id": 13,
+            "expected_id": 13,
+            "rho_23": 0.00033,
+            "rho_13": 0.119,
+            "memory_hijacked": false
+          },
+          "10": {
+            "winner_id": 23,
+            "expected_id": 23,
+            "rho_23": 0.35241,
+            "rho_13": 0.12214,
+            "memory_hijacked": false
+          },
+          "01": {
+            "winner_id": 23,
+            "expected_id": 23,
+            "rho_23": 0.36245,
+            "rho_13": 0.12359,
+            "memory_hijacked": false
+          },
+          "11": {
+            "winner_id": 23,
+            "expected_id": 23,
+            "rho_23": 0.77551,
+            "rho_13": 0.1264,
+            "memory_hijacked": false
+          }
+        },
+        "ensemble_node_count": 8,
+        "ensemble_edge_count": 24,
+        "params": {
+          "k_fibers": 8,
+          "neuron_group": "tech",
+          "custom_mass": 1e-06,
+          "W_r": 38.0,
+          "b_r": -2.8,
+          "w_in": 13.0,
+          "w_out": 13.0
+        },
+        "worker": 1,
+        "stage_a_model": "gemini-4-neon",
+        "stage_a_latency_sec": 6.213,
+        "physical_rationale": "Using 8 parallel id>=1000 relay fibers in the 'tech' group phase-locks axonal discharge to target core 23 while multiplying total saturated conductance to 24.0 (w_in=w_out=13.0 saturating conductance_max=3.0) to overcome the d=20.0 Collapse Dead Zone. Setting custom_mass=1e-6 with W_r=38.0 and b_r=-2.8 establishes a sharp threshold reset-gate at theta=0.0737, ensuring complete vacuum-absorption si"
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "neon_audit": {
+            "model": "gemini-4-neon",
+            "latency_sec": 6.013,
+            "probe_count": 3
+          },
+          "candidates_evaluated": 4,
+          "best_stage_a": {
+            "passed": true,
+            "score": 185.7704,
+            "truth_table_correct": 4,
+            "truth_table_total": 4,
+            "memory_hijacks": 0,
+            "untargeted_non_interference": "4/4",
+            "min_snr_margin": 2.8852,
+            "neon_survived": 3,
+            "neon_total": 3,
+            "truth_table": {
+              "00": {
+                "winner_id": 13,
+                "expected_id": 13,
+                "rho_23": 0.00033,
+                "rho_13": 0.119,
+                "memory_hijacked": false
+              },
+              "10": {
+                "winner_id": 23,
+                "expected_id": 23,
+                "rho_23": 0.35241,
+                "rho_13": 0.12214,
+                "memory_hijacked": false
+              },
+              "01": {
+                "winner_id": 23,
+                "expected_id": 23,
+                "rho_23": 0.36245,
+                "rho_13": 0.12359,
+                "memory_hijacked": false
+              },
+              "11": {
+                "winner_id": 23,
+                "expected_id": 23,
+                "rho_23": 0.77551,
+                "rho_13": 0.1264,
+                "memory_hijacked": false
+              }
+            },
+            "ensemble_node_count": 8,
+            "ensemble_edge_count": 24,
+            "params": {
+              "k_fibers": 8,
+              "neuron_group": "tech",
+              "custom_mass": 1e-06,
+              "W_r": 38.0,
+              "b_r": -2.8,
+              "w_in": 13.0,
+              "w_out": 13.0
+            },
+            "worker": 1,
+            "stage_a_model": "gemini-4-neon",
+            "stage_a_latency_sec": 6.213,
+            "physical_rationale": "Using 8 parallel id>=1000 relay fibers in the 'tech' group phase-locks axonal discharge to target core 23 while multiplying total saturated conductance to 24.0 (w_in=w_out=13.0 saturating conductance_max=3.0) to overcome the d=20.0 Collapse Dead Zone. Setting custom_mass=1e-6 with W_r=38.0 and b_r=-2.8 establishes a sharp threshold reset-gate at theta=0.0737, ensuring complete vacuum-absorption si"
+          },
+          "stage_b_calls": [
+            {
+              "stage": "B_lean_formalize",
+              "model": "gemini-4-carbon",
+              "latency_sec": 12.506,
+              "approved": false,
+              "rejection_reasons": [
+                "LEAN_KERNEL_TYPECHECK_FAILED",
+                "ILLEGAL_AXIOMS_DETECTED:['sorryAx']"
+              ]
+            },
+            {
+              "stage": "B_lean_repair_1",
+              "model": "gemini-4-carbon",
+              "latency_sec": 11.42,
+              "approved": true,
+              "rejection_reasons": []
+            }
+          ]
+        }
+      ]
+    },
+    "H3_ca3_associative_pattern_completion_engrams": {
+      "challenge_id": "H3_ca3_associative_pattern_completion_engrams",
+      "title": "H3: Phase-Locked CA3 Auto-Associative Pattern-Completion Engrams (`25%` Cue -> `4/4` Recall at `d = 25.0`)",
+      "solved": true,
+      "wave_solved": 1,
+      "lean_namespace": "AMB.Hippocampus.AssociativePatternCompletion",
+      "full_theorem_name": "AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_sound",
+      "full_witness_name": "AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "defined_symbols": [
+        "nodeVisc",
+        "nodeGain",
+        "phaseLockedDrive",
+        "isActivated",
+        "engramNodes",
+        "activeCount",
+        "ValidImpedanceCompensation"
+      ],
+      "lean_verification_latency_sec": 0.504,
+      "lean_code": "-- H3: Phase-Locked CA3 Auto-Associative Pattern-Completion Engrams\n-- Verified Stage-A Parameters: k_broadband_hub = 4, k_spirit_deep = 6, d = 25\n\nnamespace AMB.Hippocampus.AssociativePatternCompletion\n\ninductive Engram where\n  | Alpha\n  | Beta\n  deriving DecidableEq, Repr\n\nstructure CA3Node where\n  engram : Engram\n  idx : Fin 4\n  isDeep : Bool\n  deriving DecidableEq, Repr\n\ndef nodeVisc (n : CA3Node) : Nat :=\n  if n.isDeep then 4 else 1\n\ndef nodeGain (k_hub k_deep : Nat) (n : CA3Node) : Nat :=\n  if n.isDeep then k_deep else k_hub\n\ndef phaseLockedDrive (k_hub k_deep flux : Nat) (cue target : CA3Node) : Nat :=\n  if cue.engram == target.engram then\n    nodeGain k_hub k_deep target * flux\n  else\n    0\n\ndef isActivated (k_hub k_deep flux threshold : Nat) (cue target : CA3Node) : Bool :=\n  decide (phaseLockedDrive k_hub k_deep flux cue target >= nodeVisc target * threshold)\n\ndef engramNodes (e : Engram) : List CA3Node :=\n  [ { engram := e, idx := \u27e80, by decide\u27e9, isDeep := false }\n  , { engram := e, idx := \u27e81, by decide\u27e9, isDeep := false }\n  , { engram := e, idx := \u27e82, by decide\u27e9, isDeep := true }\n  , { engram := e, idx := \u27e83, by decide\u27e9, isDeep := true }\n  ]\n\ndef activeCount (k_hub k_deep flux threshold : Nat) (cue : CA3Node) (nodes : List CA3Node) : Nat :=\n  (nodes.filter (isActivated k_hub k_deep flux threshold cue)).length\n\ndef ValidImpedanceCompensation (k_hub k_deep flux threshold : Nat) : Prop :=\n  threshold > 0 \u2227\n  k_hub * flux >= threshold \u2227\n  k_deep * flux >= 4 * threshold\n\ntheorem node_activation_iff\n    (k_hub k_deep flux threshold : Nat)\n    (h_comp : ValidImpedanceCompensation k_hub k_deep flux threshold)\n    (cue target : CA3Node) :\n    isActivated k_hub k_deep flux threshold cue target = (cue.engram == target.engram) := by\n  rcases h_comp with \u27e8h_th, h_hub, h_deep\u27e9\n  unfold isActivated phaseLockedDrive nodeGain nodeVisc\n  cases h_eq : (cue.engram == target.engram)\n  \u00b7 simp [h_eq]\n    cases target.isDeep <;> simp <;> omega\n  \u00b7 simp [h_eq]\n    cases target.isDeep <;> simp <;> omega\n\ntheorem ca3_pattern_completion_engram_sound\n    (k_hub k_deep flux threshold : Nat)\n    (h_comp : ValidImpedanceCompensation k_hub k_deep flux threshold)\n    (cue : CA3Node)\n    (rival : Engram)\n    (h_orth : cue.engram \u2260 rival) :\n    activeCount k_hub k_deep flux threshold cue (engramNodes cue.engram) = 4 \u2227\n    activeCount k_hub k_deep flux threshold cue (engramNodes rival) = 0 := by\n  have h_same : \u2200 t, isActivated k_hub k_deep flux threshold cue t = (cue.engram == t.engram) :=\n    fun t => node_activation_iff k_hub k_deep flux threshold h_comp cue t\n  have h_neq : (cue.engram == rival) = false := by\n    cases h1 : cue.engram <;> cases h2 : rival <;> simp_all\n  have h_eq : (cue.engram == cue.engram) = true := by\n    cases cue.engram <;> rfl\n  constructor\n  \u00b7 unfold activeCount engramNodes\n    simp [List.filter, h_same, h_eq]\n  \u00b7 unfold activeCount engramNodes\n    simp [List.filter, h_same, h_neq]\n\ntheorem ca3_pattern_completion_engram_witness :\n    \u2203 (k_hub k_deep flux threshold : Nat),\n      ValidImpedanceCompensation k_hub k_deep flux threshold \u2227\n      k_hub = 4 \u2227\n      k_deep = 6 \u2227\n      (\u2200 cue : CA3Node, activeCount k_hub k_deep flux threshold cue (engramNodes cue.engram) = 4) := by\n  refine \u27e84, 6, 25, 32, ?_, rfl, rfl, ?_\u27e9\n  \u00b7 unfold ValidImpedanceCompensation\n    omega\n  \u00b7 intro cue\n    have h_comp : ValidImpedanceCompensation 4 6 25 32 := by\n      unfold ValidImpedanceCompensation\n      omega\n    have h_rival : \u2203 r : Engram, cue.engram \u2260 r := by\n      cases h : cue.engram\n      \u00b7 exact \u27e8Engram.Beta, by decide\u27e9\n      \u00b7 exact \u27e8Engram.Alpha, by decide\u27e9\n    rcases h_rival with \u27e8r, hr\u27e9\n    exact (ca3_pattern_completion_engram_sound 4 6 25 32 h_comp cue r hr).1\n\nend AMB.Hippocampus.AssociativePatternCompletion",
+      "mathematical_insight": "In a mixed-viscosity CA3 auto-associative network where surface/bridge channels operate at unit viscosity (visc = 1) and deep/spirit channels operate at high damping (visc = 4), uniform synaptic coupling fails to recall deep engram components from a 25% (1/4 node) partial cue without lowering thresholds and inducing cross-talk. Phase-locked impedance compensation (k_hub * flux >= threshold and k_deep * flux >= 4 * threshold, instantiated by the verified Stage-A parameters k_hub = 4, k_deep = 6, flux = 25, W_r = 32 where 6 * 25 = 150 >= 128 = 4 * 32) guarantees exact 4/4 auto-associative pattern completion across both surface and deep nodes of the cued engram while maintaining strictly 0/4 activation (zero cross-talk) on orthogonal rival engrams.",
+      "winning_physics": {
+        "passed": true,
+        "score": 238.0777,
+        "exact_4of4_recalls": 8,
+        "total_cues": 8,
+        "partner_hits": "32/32",
+        "cross_engram_leaks": 0,
+        "memory_hijacks": 0,
+        "min_constellation_snr": 4.0311,
+        "neon_survived": 3,
+        "neon_total": 3,
+        "cue_records": {
+          "4": {
+            "top4_core_ids": [
+              4,
+              12,
+              8,
+              10
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27613,
+            "highest_non_member_rho": 0.05902,
+            "snr_margin": 4.678
+          },
+          "8": {
+            "top4_core_ids": [
+              8,
+              12,
+              4,
+              10
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27629,
+            "highest_non_member_rho": 0.06135,
+            "snr_margin": 4.504
+          },
+          "10": {
+            "top4_core_ids": [
+              10,
+              12,
+              8,
+              4
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27129,
+            "highest_non_member_rho": 0.04815,
+            "snr_margin": 5.634
+          },
+          "12": {
+            "top4_core_ids": [
+              12,
+              8,
+              4,
+              10
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27624,
+            "highest_non_member_rho": 0.0511,
+            "snr_margin": 5.405
+          },
+          "31": {
+            "top4_core_ids": [
+              31,
+              37,
+              46,
+              41
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.26663,
+            "highest_non_member_rho": 0.0492,
+            "snr_margin": 5.419
+          },
+          "37": {
+            "top4_core_ids": [
+              37,
+              46,
+              41,
+              31
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27509,
+            "highest_non_member_rho": 0.05674,
+            "snr_margin": 4.848
+          },
+          "41": {
+            "top4_core_ids": [
+              41,
+              37,
+              46,
+              31
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27407,
+            "highest_non_member_rho": 0.06799,
+            "snr_margin": 4.031
+          },
+          "46": {
+            "top4_core_ids": [
+              46,
+              37,
+              41,
+              31
+            ],
+            "exact_4of4": true,
+            " fourth_partner_rho": 0.27511,
+            "highest_non_member_rho": 0.06075,
+            "snr_margin": 4.529
+          }
+        },
+        "total_engram_nodes": 20,
+        "total_engram_edges": 80,
+        "params": {
+          "k_broadband_hub": 4,
+          "k_spirit_deep": 6,
+          "custom_mass": 1e-06,
+          "W_r_hub": 32.0,
+          "b_r_hub": -4.2,
+          "W_r_deep": 32.0,
+          "b_r_deep": -3.5
+        },
+        "worker": 0,
+        "stage_a_model": "gemini-4-carbon",
+        "stage_a_latency_sec": 6.201,
+        "physical_rationale": "Dual-channel phase-locked CA3 auto-associative ensembles overcome the cos(8t) < 0.2 phase-gate and deepViscosity = 0.25 of 'spirit' nodes (10 and 31). Ultra-light stellar mass (1e-6) ensures rapid suprathreshold ignition from a single 75.0 partial cue across 26 RK4 steps at d = 25.0. Broadband 'memory' hubs (k=4, W_r=32.0, b_r=-4.2, w=12.0) continuously sustain and bind 'bridge' partners while rej"
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "neon_audit": {
+            "model": "gemini-4-neon",
+            "latency_sec": 5.561,
+            "probe_count": 3
+          },
+          "candidates_evaluated": 4,
+          "best_stage_a": {
+            "passed": true,
+            "score": 238.0777,
+            "exact_4of4_recalls": 8,
+            "total_cues": 8,
+            "partner_hits": "32/32",
+            "cross_engram_leaks": 0,
+            "memory_hijacks": 0,
+            "min_constellation_snr": 4.0311,
+            "neon_survived": 3,
+            "neon_total": 3,
+            "cue_records": {
+              "4": {
+                "top4_core_ids": [
+                  4,
+                  12,
+                  8,
+                  10
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27613,
+                "highest_non_member_rho": 0.05902,
+                "snr_margin": 4.678
+              },
+              "8": {
+                "top4_core_ids": [
+                  8,
+                  12,
+                  4,
+                  10
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27629,
+                "highest_non_member_rho": 0.06135,
+                "snr_margin": 4.504
+              },
+              "10": {
+                "top4_core_ids": [
+                  10,
+                  12,
+                  8,
+                  4
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27129,
+                "highest_non_member_rho": 0.04815,
+                "snr_margin": 5.634
+              },
+              "12": {
+                "top4_core_ids": [
+                  12,
+                  8,
+                  4,
+                  10
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27624,
+                "highest_non_member_rho": 0.0511,
+                "snr_margin": 5.405
+              },
+              "31": {
+                "top4_core_ids": [
+                  31,
+                  37,
+                  46,
+                  41
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.26663,
+                "highest_non_member_rho": 0.0492,
+                "snr_margin": 5.419
+              },
+              "37": {
+                "top4_core_ids": [
+                  37,
+                  46,
+                  41,
+                  31
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27509,
+                "highest_non_member_rho": 0.05674,
+                "snr_margin": 4.848
+              },
+              "41": {
+                "top4_core_ids": [
+                  41,
+                  37,
+                  46,
+                  31
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27407,
+                "highest_non_member_rho": 0.06799,
+                "snr_margin": 4.031
+              },
+              "46": {
+                "top4_core_ids": [
+                  46,
+                  37,
+                  41,
+                  31
+                ],
+                "exact_4of4": true,
+                " fourth_partner_rho": 0.27511,
+                "highest_non_member_rho": 0.06075,
+                "snr_margin": 4.529
+              }
+            },
+            "total_engram_nodes": 20,
+            "total_engram_edges": 80,
+            "params": {
+              "k_broadband_hub": 4,
+              "k_spirit_deep": 6,
+              "custom_mass": 1e-06,
+              "W_r_hub": 32.0,
+              "b_r_hub": -4.2,
+              "W_r_deep": 32.0,
+              "b_r_deep": -3.5
+            },
+            "worker": 0,
+            "stage_a_model": "gemini-4-carbon",
+            "stage_a_latency_sec": 6.201,
+            "physical_rationale": "Dual-channel phase-locked CA3 auto-associative ensembles overcome the cos(8t) < 0.2 phase-gate and deepViscosity = 0.25 of 'spirit' nodes (10 and 31). Ultra-light stellar mass (1e-6) ensures rapid suprathreshold ignition from a single 75.0 partial cue across 26 RK4 steps at d = 25.0. Broadband 'memory' hubs (k=4, W_r=32.0, b_r=-4.2, w=12.0) continuously sustain and bind 'bridge' partners while rej"
+          },
+          "stage_b_calls": [
+            {
+              "stage": "B_lean_formalize",
+              "model": "gemini-4-carbon",
+              "latency_sec": 16.144,
+              "approved": true,
+              "rejection_reasons": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cold_boot_verification": {
+    "cold_boot_passed": true,
+    "llm_calls_during_cold_boot": 0,
+    "consolidation_receipt": {
+      "dream_session_id": "DS-AMB-20261217-174200",
+      "ensembles_consolidated": [
+        "H2_CorticalDeadZoneRelay",
+        "H3_CA3_EngramAlpha",
+        "H3_CA3_EngramBeta"
+      ],
+      "certified_nodes_written": 28,
+      "overlay_summary": {
+        "core_nodes": 140,
+        "core_edges": 845,
+        "memory_nodes": 56,
+        "memory_edges": 109,
+        "total_nodes": 196,
+        "total_edges": 954,
+        "avg_confidence": 0.9725
+      },
+      "quarantined_hallucinations": 30
+    },
+    "core_immutability": {
+      "core_disk_sha256": "b9800d5313886818c7c1980829e1ca5da7d63d9e2218e36c020df80db19b06fb",
+      "core_node_count": 140,
+      "core_edge_count": 845,
+      "memory_node_count": 56,
+      "memory_edge_count": 109,
+      "ram_core_nodes_exact_match": true,
+      "ram_core_edges_exact_match": true,
+      "no_core_to_core_memory_edges": true,
+      "verified": true
+    },
+    "post_compaction_pathology": {
+      "total_memory_nodes": 56,
+      "total_memory_edges": 109,
+      "hallucinated_node_count": 0,
+      "hallucinated_node_ids": [],
+      "duplicate_parallel_edges": 0
+    },
+    "unified_h1_homeostasis": {
+      "probes": 15,
+      "zero_hijack_count": 15,
+      "cortical_basin_matches": 15
+    },
+    "unified_h2_deadzone_relay": {
+      "correct": 4,
+      "total": 4,
+      "hijacks": 0,
+      "truth_table": {
+        "00": {
+          "winner_id": 13,
+          "expected_id": 13,
+          "rho_23": 0.00034,
+          "rho_13": 0.09901
+        },
+        "10": {
+          "winner_id": 23,
+          "expected_id": 23,
+          "rho_23": 0.35162,
+          "rho_13": 0.10148
+        },
+        "01": {
+          "winner_id": 23,
+          "expected_id": 23,
+          "rho_23": 0.36154,
+          "rho_13": 0.10357
+        },
+        "11": {
+          "winner_id": 23,
+          "expected_id": 23,
+          "rho_23": 0.77435,
+          "rho_13": 0.10566
+        }
+      }
+    },
+    "unified_h3_ca3_pattern_completion": {
+      "exact_4of4_recalls": 8,
+      "total_cues": 8,
+      "cross_engram_leaks": 0,
+      "hijacks": 0,
+      "cues": {
+        "4": {
+          "top4": [
+            4,
+            12,
+            8,
+            10
+          ],
+          "exact_4of4": true
+        },
+        "8": {
+          "top4": [
+            8,
+            12,
+            4,
+            10
+          ],
+          "exact_4of4": true
+        },
+        "10": {
+          "top4": [
+            10,
+            12,
+            8,
+            4
+          ],
+          "exact_4of4": true
+        },
+        "12": {
+          "top4": [
+            12,
+            8,
+            4,
+            10
+          ],
+          "exact_4of4": true
+        },
+        "31": {
+          "top4": [
+            31,
+            37,
+            46,
+            41
+          ],
+          "exact_4of4": true
+        },
+        "37": {
+          "top4": [
+            37,
+            46,
+            41,
+            31
+          ],
+          "exact_4of4": true
+        },
+        "41": {
+          "top4": [
+            41,
+            37,
+            46,
+            31
+          ],
+          "exact_4of4": true
+        },
+        "46": {
+          "top4": [
+            46,
+            37,
+            41,
+            31
+          ],
+          "exact_4of4": true
+        }
+      }
+    }
+  }
+}

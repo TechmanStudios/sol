@@ -212,3 +212,11 @@ import AMB
 #print axioms AMB.Morph.MultiRegimePacketInvariance_W3_0.multi_regime_packet_invariance_witness
 #print axioms AMB.Morph.AnalogWormholeLatch_W3_1.gauge_waveguide_latch_sound
 #print axioms AMB.Morph.AnalogWormholeLatch_W3_1.gauge_waveguide_latch_witness
+
+-- SOL-AMB Closed-Loop Autopoietic Brain Live Gemini 4 Hippocampal Theorems & Witnesses
+#print axioms AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_sound
+#print axioms AMB.Hippocampus.HomeostaticOverlay.homeostatic_overlay_no_hijack_witness
+#print axioms AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_sound
+#print axioms AMB.Hippocampus.CorticalDeadZoneRelay.hippocampal_deadzone_relay_witness
+#print axioms AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_sound
+#print axioms AMB.Hippocampus.AssociativePatternCompletion.ca3_pattern_completion_engram_witness

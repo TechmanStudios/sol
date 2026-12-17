@@ -63,33 +63,32 @@ def _load_config() -> dict:
 # Basin Signature
 # ---------------------------------------------------------------------------
 
-def _basin_signature(engine: SOLEngine, top_k: int = 5) -> dict:
+def _basin_signature(engine: SOLEngine, top_k: int = 5, core_id_limit: int = 1000) -> dict:
     """
-    Extract a basin signature from the engine's current state.
+    Extract a cortical basin signature from the engine's current state.
 
-    A basin is characterized by:
-    - rhoMaxId: the dominant node
-    - top-K ρ nodes (sorted)
-    - entropy band (quantized to 0.1 intervals)
-    - mass distribution hash
+    Strictly anchors `rhoMaxId` and `top_nodes` to core cortical nodes (`0 < id < core_id_limit`)
+    so `id >= 1000` memory traces can never recursively trigger self-referential hallucination loops.
     """
     metrics = engine.compute_metrics()
     states = engine.get_node_states()
 
-    # Sort by ρ descending, take top K
-    by_rho = sorted(states, key=lambda s: s["rho"], reverse=True)
-    top_nodes = [s["id"] for s in by_rho[:top_k]]
+    core_states = [s for s in states if 0 < int(s["id"]) < core_id_limit] or states
+    by_core_rho = sorted(core_states, key=lambda s: s["rho"], reverse=True)
+    top_nodes = [int(s["id"]) for s in by_core_rho[:top_k]]
+    core_max_id = int(by_core_rho[0]["id"]) if by_core_rho else metrics.get("rhoMaxId")
 
     # Entropy band (quantized)
     entropy = metrics.get("entropy", 0)
     entropy_band = round(entropy * 10) / 10  # quantize to 0.1
 
-    # Mass distribution hash (coarse fingerprint)
-    rho_quant = [round(s["rho"], 1) for s in by_rho[:20]]
+    # Mass distribution hash (coarse fingerprint over core manifold)
+    rho_quant = [round(s["rho"], 1) for s in by_core_rho[:20]]
     mass_hash = hashlib.md5(json.dumps(rho_quant).encode()).hexdigest()[:8]
 
     return {
-        "rhoMaxId": metrics.get("rhoMaxId"),
+        "rhoMaxId": core_max_id,
+        "globalRhoMaxId": metrics.get("rhoMaxId"),
         "top_nodes": top_nodes,
         "entropy_band": entropy_band,
         "mass": round(metrics.get("mass", 0), 2),
@@ -241,7 +240,9 @@ class DreamCycle:
                  dry_run: bool = False,
                  enable_amb: bool | None = None,
                  amb_ledger_path: Path | None = None,
-                 amb_backend: Any = None):
+                 amb_backend: Any = None,
+                 memory_graph_path: Path | None = None,
+                 traces_dir: Path | None = None):
         self._cfg = _load_config()
         dream_cfg = self._cfg.get("dream_cycle", {})
         self._max_sessions = max_sessions or dream_cfg.get("max_sessions_per_dream", 5)
@@ -257,12 +258,17 @@ class DreamCycle:
             self._enable_amb = bool(dream_cfg.get("enable_amb", True))
         self._amb_ledger_path = amb_ledger_path
         self._amb_backend = amb_backend
+        self._memory_graph_path = memory_graph_path
+        self._traces_dir = traces_dir
         self._amb_replay_steps_saved = 0
         self._stability_threshold = dream_cfg.get("stability_threshold", 2)
         self._fade_threshold = dream_cfg.get("fade_miss_threshold", 3)
         self._sessions_dir = _SOL_ROOT / "data" / "cortex_sessions"
         self._dream_dir = _SOL_ROOT / "data" / "dream_sessions"
-        self._overlay = MemoryOverlay()
+        self._overlay = MemoryOverlay(
+            memory_graph_path=memory_graph_path,
+            traces_dir=traces_dir,
+        )
 
     def run(self) -> dict:
         """
@@ -332,7 +338,10 @@ class DreamCycle:
                 amb_summary = self._consolidate_amb_theorems(session_id)
 
             # 4. Compact memory
-            compact_memory()
+            compact_memory(
+                traces_dir=self._traces_dir,
+                memory_graph_path=self._memory_graph_path,
+            )
 
             # 5. Save dream session output
             output_dir = self._dream_dir / session_id
@@ -628,17 +637,19 @@ class DreamCycle:
                 self._overlay.reinforce(mn["id"], dream_session_id, 0.1)
                 stats["reinforced"] += 1
             else:
-                # Create new memory node
+                # Create new memory node (strictly anchored to core cortical IDs < 1000!)
                 rho_max_id = basin.get("rhoMaxId")
+                if not isinstance(rho_max_id, int) or not (0 < rho_max_id < 1000):
+                    continue
                 top_nodes = basin.get("top_nodes", [])
-                connected = [rho_max_id] if rho_max_id else []
-                connected.extend([n for n in top_nodes[:3] if n != rho_max_id and n < 1000])
+                connected = [rho_max_id]
+                connected.extend([n for n in top_nodes[:3] if isinstance(n, int) and n != rho_max_id and 0 < n < 1000])
 
                 self._overlay.add_finding(
                     label=f"basin:{key}",
                     session_id=dream_session_id,
                     hypothesis_id=basin.get("source_hypothesis", ""),
-                    tags=[basin_tag, f"rhoMax:{basin.get('rhoMaxId')}",
+                    tags=[basin_tag, f"rhoMax:{rho_max_id}",
                           f"entropy:{basin.get('entropy_band')}"],
                     confidence=0.3 + 0.1 * basin.get("stability", 1),
                     connected_core_ids=connected,
@@ -654,6 +665,56 @@ class DreamCycle:
                 stats["decayed"] += 1
 
         return stats
+
+    def consolidate_certified_ensembles(
+        self,
+        ensembles: list[dict[str, Any]],
+        dream_session_id: str | None = None,
+        *,
+        compact_after: bool = True,
+    ) -> dict[str, Any]:
+        """
+        Crystallize Lean-4.36.0-certified Hippocampal Ensembles (`id >= 1000`) into
+        append-only dream traces and compact `memory_graph.json` for cold-boot persistence.
+        """
+        now = datetime.now(timezone.utc)
+        sid = dream_session_id or f"DS-AMB-{now.strftime('%Y%m%d-%H%M%S')}"
+        added_nodes = 0
+        ensemble_ids: list[str] = []
+
+        for ens in ensembles:
+            ens_id = str(ens["ensemble_id"])
+            created = self._overlay.add_certified_ensemble(
+                ensemble_id=ens_id,
+                session_id=sid,
+                lean_theorem=str(ens["lean_theorem"]),
+                lean_witness=str(ens["lean_witness"]),
+                nodes_spec=list(ens["nodes_spec"]),
+                edges_spec=list(ens["edges_spec"]),
+                rationale=str(ens.get("rationale", "")),
+            )
+            added_nodes += len(created)
+            ensemble_ids.append(ens_id)
+
+        compacted = None
+        if compact_after:
+            compacted = compact_memory(
+                quarantine_hallucinations=True,
+                traces_dir=self._traces_dir,
+                memory_graph_path=self._memory_graph_path,
+            )
+            self._overlay = MemoryOverlay(
+                memory_graph_path=self._memory_graph_path,
+                traces_dir=self._traces_dir,
+            )
+
+        return {
+            "dream_session_id": sid,
+            "ensembles_consolidated": ensemble_ids,
+            "certified_nodes_written": added_nodes,
+            "overlay_summary": self._overlay.summary(),
+            "quarantined_hallucinations": (compacted or {}).get("meta", {}).get("quarantined_hallucinations", 0),
+        }
 
 
 # ---------------------------------------------------------------------------

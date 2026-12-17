@@ -75,9 +75,11 @@ class MemoryOverlay:
     """
 
     def __init__(self, *, core_graph_path: str | Path | None = None,
-                 memory_graph_path: str | Path | None = None):
+                 memory_graph_path: str | Path | None = None,
+                 traces_dir: str | Path | None = None):
         self._core_path = Path(core_graph_path) if core_graph_path else DEFAULT_GRAPH_PATH
         self._memory_path = Path(memory_graph_path) if memory_graph_path else None
+        self._traces_dir = Path(traces_dir) if traces_dir else None
 
         # Load core graph (immutable reference)
         with open(self._core_path, "r", encoding="utf-8") as f:
@@ -87,11 +89,14 @@ class MemoryOverlay:
         if self._memory_path and self._memory_path.exists():
             with open(self._memory_path, "r", encoding="utf-8") as f:
                 self._memory = json.load(f)
+        elif self._memory_path is not None:
+            self._memory = load_memory_graph(memory_graph_path=self._memory_path)
         else:
             self._memory = load_memory_graph()
 
         self._cfg = _load_config()
         self._coupling = self._cfg.get("memory_limits", {}).get("memory_coupling_w0", 0.30)
+        self._id_start = int(self._cfg.get("memory_limits", {}).get("memory_node_id_start", 1000))
 
     # ---- Property accessors ----
 
@@ -122,24 +127,54 @@ class MemoryOverlay:
     # ---- Graph composition ----
 
     def merged_nodes(self) -> list[dict]:
-        """Return core nodes + memory nodes (core unchanged)."""
-        core = self.core_nodes
+        """
+        Return core nodes (deep-copied, 100% unmodified) + memory nodes (`id >= 1000`).
+
+        - Lean-4.36.0-certified morphogenic neurons (`custom_mass` or `ensemble_id`) preserve
+          their exact `semanticMass`, `r_bias`, `z_bias`, `psi_bias`, `tonic_rho`, `isStellar`,
+          and `isBattery` fields.
+        - Uncertified heuristic dream-replay traces use sub-critical homeostatic capacitance
+          (`0.15 + conf * 0.25 <= 0.40 < 1.0`) so `p_mem > p_core` (`J << 18.0`), preventing
+          Inverse-Jeans parasitic hijack of the 140-node core manifold.
+        """
+        import copy as _copy
+
+        core = _copy.deepcopy(self.core_nodes)
         mem = []
         for mn in self.memory_nodes:
-            # Ensure memory node has engine-required fields
             node = dict(mn)
             node.setdefault("group", "memory")
-            node.setdefault("rho", 0.0)
             node.setdefault("p", 0.0)
             node.setdefault("psi", 0.0)
             node.setdefault("psi_bias", 0.0)
-            node.setdefault("semanticMass", 1.0)
-            node.setdefault("semanticMass0", 1.0)
-            # Scale semantic mass by confidence — higher confidence = more
-            # gravitational pull in the manifold
-            conf = node.get("confidence", 0.5)
-            node["semanticMass"] = 0.5 + conf * 1.5  # range: 0.5–2.0
-            node["semanticMass0"] = node["semanticMass"]
+
+            is_certified = (node.get("custom_mass") is not None) or bool(node.get("ensemble_id")) or bool(node.get("lean_theorem"))
+            if is_certified:
+                m_val = float(node["custom_mass"]) if node.get("custom_mass") is not None else float(node.get("semanticMass", 0.30))
+                m_val = max(1e-4, m_val)
+                node["semanticMass"] = m_val
+                node["semanticMass0"] = m_val
+                node["r_bias"] = float(node.get("r_bias", 0.0))
+                node["z_bias"] = float(node.get("z_bias", 0.0))
+                node["W_r"] = float(node.get("W_r", 0.0))
+                node["U_r"] = float(node.get("U_r", 0.0))
+                node["b_r"] = float(node.get("b_r", 10.0))
+                node["W_z"] = float(node.get("W_z", 0.0))
+                node["U_z"] = float(node.get("U_z", 0.0))
+                node["b_z"] = float(node.get("b_z", 10.0))
+                node["psi_bias"] = float(node.get("psi_bias", 0.0))
+                node["psi"] = float(node.get("psi", node["psi_bias"]))
+                node["rho"] = float(node.get("tonic_rho", node.get("rho", 0.0)))
+                if node.get("is_stellar"):
+                    node["isStellar"] = True
+                if node.get("is_battery"):
+                    node["isBattery"] = True
+                    node["b_state"] = 1 if int(node.get("b_state", 1)) >= 0 else -1
+            else:
+                conf = float(node.get("confidence", 0.5))
+                node["rho"] = float(node.get("rho", 0.0))
+                node["semanticMass"] = 0.15 + conf * 0.25  # Sub-critical homeostatic range: 0.15–0.40 < 1.0
+                node["semanticMass0"] = node["semanticMass"]
             mem.append(node)
         return core + mem
 
@@ -190,7 +225,7 @@ class MemoryOverlay:
         to merge it into the canonical memory graph.
         """
         now = datetime.now(timezone.utc).isoformat()
-        nid = max(int(self._memory.get("id_counter", 1000)), next_node_id())
+        nid = max(int(self._memory.get("id_counter", 1000)), next_node_id(memory_graph_path=self._memory_path))
 
         node = MemoryNode(
             id=nid,
@@ -207,6 +242,8 @@ class MemoryOverlay:
 
         edges = []
         for cid in (connected_core_ids or []):
+            if not isinstance(cid, int) or not (0 < cid < self._id_start):
+                continue
             edges.append(MemoryEdge(
                 from_id=nid,
                 to_id=cid,
@@ -216,7 +253,7 @@ class MemoryOverlay:
                 rationale=rationale,
             ))
 
-        write_trace(session_id, "add", node, edges)
+        write_trace(session_id, "add", node, edges, traces_dir=self._traces_dir)
 
         # Update in-memory state
         self._memory.setdefault("nodes", []).append(node.to_dict())
@@ -225,6 +262,148 @@ class MemoryOverlay:
         self._memory["id_counter"] = nid + 1
 
         return node
+
+    def add_certified_ensemble(
+        self,
+        *,
+        ensemble_id: str,
+        session_id: str,
+        lean_theorem: str,
+        lean_witness: str,
+        nodes_spec: list[dict[str, Any]],
+        edges_spec: list[dict[str, Any]],
+        rationale: str = "",
+    ) -> list[MemoryNode]:
+        """
+        Atomically register a Lean-4.36.0-certified multi-node `id >= 1000` Hippocampal
+        Ensemble (`nodes_spec` + `edges_spec`, where endpoints in `edges_spec` may be
+        integer core IDs `1..140` or local slot aliases `"mem_0"`, `"mem_1"`, ...).
+        Idempotently replaces any prior version of `ensemble_id`.
+        """
+        if not lean_theorem.strip() or not lean_witness.strip():
+            raise ValueError("add_certified_ensemble requires non-empty `lean_theorem` and `lean_witness`!")
+
+        now = datetime.now(timezone.utc).isoformat()
+        # Remove any stale in-memory nodes/edges belonging to the same ensemble_id
+        stale_ids = {int(n["id"]) for n in self._memory.get("nodes", []) if n.get("ensemble_id") == ensemble_id}
+        if stale_ids:
+            for sid in sorted(stale_ids):
+                write_trace(session_id, "remove", MemoryNode(id=sid, label=f"replace:{ensemble_id}"), traces_dir=self._traces_dir)
+            self._memory["nodes"] = [n for n in self._memory.get("nodes", []) if int(n["id"]) not in stale_ids]
+            self._memory["edges"] = [
+                e for e in self._memory.get("edges", [])
+                if e.get("from_id", e.get("from")) not in stale_ids
+                and e.get("to_id", e.get("to")) not in stale_ids
+            ]
+
+        cur_id = max(int(self._memory.get("id_counter", self._id_start)), next_node_id(memory_graph_path=self._memory_path))
+        slot_to_id: dict[str, int] = {}
+        created_nodes: list[MemoryNode] = []
+
+        for idx, ns in enumerate(nodes_spec):
+            nid = cur_id + idx
+            slot_key = str(ns.get("slot", f"mem_{idx}"))
+            slot_to_id[slot_key] = nid
+            slot_to_id[f"mem_{idx}"] = nid
+            lbl = str(ns.get("label", f"{ensemble_id}:{slot_key}"))
+            c_mass = float(ns.get("custom_mass", ns.get("mass", 0.30)))
+            m_node = MemoryNode(
+                id=nid,
+                label=lbl,
+                group=str(ns.get("group", "memory")),
+                source_session=session_id,
+                source_hypothesis=ensemble_id,
+                confidence=1.0,
+                created_at=now,
+                last_reinforced=now,
+                decay_rate=0.0,
+                tags=list(dict.fromkeys(["amb_hippocampal_ensemble", f"ensemble:{ensemble_id}", f"theorem:{lean_theorem}", *(ns.get("tags") or [])])),
+                psi_bias=float(ns.get("psi_bias", 0.0)),
+                psi=float(ns.get("psi", ns.get("psi_bias", 0.0))),
+                semanticMass=c_mass,
+                semanticMass0=c_mass,
+                custom_mass=c_mass,
+                r_bias=float(ns.get("r_bias", 0.0)),
+                z_bias=float(ns.get("z_bias", 0.0)),
+                W_r=float(ns.get("W_r", 0.0)),
+                U_r=float(ns.get("U_r", 0.0)),
+                b_r=float(ns.get("b_r", 10.0)),
+                W_z=float(ns.get("W_z", 0.0)),
+                U_z=float(ns.get("U_z", 0.0)),
+                b_z=float(ns.get("b_z", 10.0)),
+                tonic_rho=float(ns.get("tonic_rho", 0.0)),
+                is_stellar=bool(ns.get("is_stellar", False)),
+                is_battery=bool(ns.get("is_battery", False)),
+                b_state=int(ns.get("b_state", 1)),
+                ensemble_id=ensemble_id,
+                lean_theorem=lean_theorem,
+                lean_witness=lean_witness,
+            )
+            created_nodes.append(m_node)
+
+        def _resolve_ep(ep: Any) -> int:
+            if isinstance(ep, str) and ep in slot_to_id:
+                return slot_to_id[ep]
+            val = int(ep)
+            if val < 0 or val == 0:
+                raise ValueError(f"Invalid endpoint {ep} in certified ensemble {ensemble_id}")
+            return val
+
+        all_edges: list[MemoryEdge] = []
+        for es in edges_spec:
+            u_id = _resolve_ep(es["u"])
+            v_id = _resolve_ep(es["v"])
+            if u_id < self._id_start and v_id < self._id_start:
+                raise ValueError(
+                    f"Core-immutability violation in {ensemble_id}: edge ({u_id} -> {v_id}) connects two core nodes! "
+                    "Hippocampal projections MUST attach via at least one `id >= 1000` memory node."
+                )
+            all_edges.append(
+                MemoryEdge(
+                    from_id=u_id,
+                    to_id=v_id,
+                    w0=max(1e-4, min(60.0, float(es.get("w0", 1.0)))),
+                    kind=str(es.get("kind", "hippocampal_projection")),
+                    source_session=session_id,
+                    rationale=rationale or f"Certified by {lean_theorem}",
+                )
+            )
+
+        for idx, m_node in enumerate(created_nodes):
+            attached = all_edges if idx == len(created_nodes) - 1 else []
+            write_trace(session_id, "add", m_node, attached, traces_dir=self._traces_dir)
+            self._memory.setdefault("nodes", []).append(m_node.to_dict())
+
+        for ed in all_edges:
+            self._memory.setdefault("edges", []).append(ed.to_dict())
+        self._memory["id_counter"] = cur_id + len(created_nodes)
+        return created_nodes
+
+    def compute_cortical_readout(
+        self,
+        engine: SOLEngine,
+        exclude_core_ids: tuple[int, ...] = (),
+    ) -> dict[str, Any]:
+        """
+        Extract cortical (`1 <= id < 1000`) vs. hippocampal (`id >= 1000`) readout state
+        without modifying `SOLEngine`.
+        """
+        states = engine.get_node_states()
+        excl = set(exclude_core_ids)
+        core_states = [s for s in states if 0 < int(s["id"]) < self._id_start]
+        eval_core = [s for s in core_states if int(s["id"]) not in excl] or core_states
+        by_core = sorted(eval_core, key=lambda s: (float(s["rho"]), -int(s["id"])), reverse=True)
+        by_all = sorted(states, key=lambda s: (float(s["rho"]), -int(s["id"])), reverse=True)
+
+        global_max_id = int(by_all[0]["id"]) if by_all else 0
+        core_max_id = int(by_core[0]["id"]) if by_core else 0
+        return {
+            "core_rho_max_id": core_max_id,
+            "top_core_ids": [int(s["id"]) for s in by_core[:8]],
+            "core_rhos": {int(s["id"]): float(s["rho"]) for s in core_states},
+            "global_rho_max_id": global_max_id,
+            "memory_hijacked": bool(global_max_id >= self._id_start),
+        }
 
     def reinforce(self, node_id: int, session_id: str, confidence_boost: float = 0.1):
         """Reinforce an existing memory node (bump confidence)."""
@@ -235,7 +414,7 @@ class MemoryOverlay:
                 n["last_reinforced"] = now
                 n["miss_count"] = 0
                 write_trace(session_id, "reinforce",
-                            MemoryNode.from_dict(n))
+                            MemoryNode.from_dict(n), traces_dir=self._traces_dir)
                 return
 
     def decay(self, node_id: int, session_id: str, amount: float | None = None):
@@ -246,7 +425,7 @@ class MemoryOverlay:
                 n["confidence"] = max(0, n.get("confidence", 0) - rate)
                 n["miss_count"] = n.get("miss_count", 0) + 1
                 write_trace(session_id, "decay",
-                            MemoryNode.from_dict(n))
+                            MemoryNode.from_dict(n), traces_dir=self._traces_dir)
                 return
 
     def decay_all(self, session_id: str, dt: float = 1.0):

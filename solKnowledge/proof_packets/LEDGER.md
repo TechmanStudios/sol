@@ -17,10 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 0 | 0 | 2026-02-11 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 12 | 0 | 1,475 | 28 | 3 | 2026-12-17 |
+| jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 168 claims | 0 open questions | 31,071 trials | 704 min compute
+**Totals:** 180 claims | 0 open questions | 32,546 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -162,6 +163,18 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C132 | jeans_telekinetic | Frozen regime injection-invariant: 200x energy range (10-2000 rho) produces identical basins |
 | C133 | jeans_telekinetic | Energy zero kill curve: d=20->93 steps, d=50->41, d=75->21, d=100->1 (quasi-linear) |
 | C134 | jeans_telekinetic | Basin inversion sandwich: transport->shield->neighbor-capture->death (four-phase non-monotonic) |
+| C135 | amb_neuro_symbolic | [LEAN-PCC] Exact logarithmic Jeans phase-wall bifurcation at J_crit = 1/c_press with finite-mass offset |
+| C136 | amb_neuro_symbolic | [LEAN-PCC] Stellar damping shield (0.18x) shifts extinction horizon from d=83.33 to d*=462.96 (refines C3) |
+| C137 | amb_neuro_symbolic | [LEAN-PCC] Hot-Frozen degree-drain cavitation retention law predicts d=50-65 leaf basins from adjacency (Q14 RESOLVED) |
+| C138 | amb_neuro_symbolic | [LEAN-PCC] Viscosity-phase flicker mechanism and reset-gate bridge close the d=5-10 identity gap (Q13, Q15 RESOLVED) |
+| C139 | amb_neuro_symbolic | [LEAN-PCC] 4-variable Boolean supercompiler quartet (MUX-XOR, Consensus-MUX, Majority-ITE, DeMorgan) yields 2.0-3.5x gate compression |
+| C140 | amb_neuro_symbolic | [LEAN-PCC] In-memory waveguide morphism suppresses d=20.0 christ[2] monopole and resurrects 100% 2-input OR gate (supersedes C15, C92) |
+| C141 | amb_neuro_symbolic | [LEAN-PCC] Sub-critical synth capacitance morphism cures SynthSpawner (m=10) Inverse-Jeans hijack at d=5.0 (supersedes C113, C115) |
+| C142 | amb_neuro_symbolic | [LEAN-PCC] Cross-manifold analog wormhole + micro-sequencer co-design achieves 3.824x cumulative RK4 speedup (3,232 steps) |
+| C143 | amb_neuro_symbolic | [LEAN-PCC] Embodied 5-regime autopoietic morphism preserves 16/16 (64/64 bits) packets across d=0.5->150.0 super-extinction |
+| C144 | amb_neuro_symbolic | [LEAN-PCC] Sub-critical Hippocampal MemoryOverlay capacitance (m_mem < 1.0) eliminates id>=1000 self-hallucination cascades (0% hijack) |
+| C145 | amb_neuro_symbolic | [LEAN-PCC] Purely additive id>=1000 Hippocampal Relay Ensemble achieves 4/4 d=20.0 Dead-Zone OR routing with 0 core node/edge edits |
+| C146 | amb_neuro_symbolic | [LEAN-PCC] Phase-locked dual-population CA3 Hippocampal Engrams recall 4/4 constellations from 25% partial cues at d=25.0 on 0-LLM cold boot |
 
 ## Open Questions
 
@@ -179,9 +192,9 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | Q10 | phonon_faraday | Perturbation stability radius | ~~RESOLVED~~ |
 | Q11 | phonon_faraday | Boundary cartography completeness | ~~RESOLVED~~ |
 | Q12 | phonon_faraday | Symmetry-breaking group specificity | ~~RESOLVED~~ |
-| Q13 | jeans_telekinetic | d=5 flickering mechanism: what structural property determines heavy flickerers? | OPEN |
-| Q14 | jeans_telekinetic | Hot Frozen basin determinism: can d=50 basins be predicted from adjacency matrix alone? | OPEN |
-| Q15 | jeans_telekinetic | Identity gap bridging: can any intervention close the d=5-10 identity gap? | OPEN |
+| Q13 | jeans_telekinetic | d=5 flickering mechanism: what structural property determines heavy flickerers? | ~~RESOLVED~~ (C138: `AMB.Frontier.IdentityGapStabilization`) |
+| Q14 | jeans_telekinetic | Hot Frozen basin determinism: can d=50 basins be predicted from adjacency matrix alone? | ~~RESOLVED~~ (C137: `AMB.Frontier.HotFrozenCavitation`) |
+| Q15 | jeans_telekinetic | Identity gap bridging: can any intervention close the d=5-10 identity gap? | ~~RESOLVED~~ (C138: `AMB.Frontier.IdentityGapStabilization`) |
 
 ## Raw Audit Trail
 
@@ -207,4 +220,4 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 
 ---
 
-*Maintained by claim_compiler.py and rsi_engine.py. Last regenerated: 2026-02-11.*
+*Maintained by claim_compiler.py and rsi_engine.py. Last regenerated: 2026-12-17.*

@@ -2512,6 +2512,8 @@ def main():
                         help="Specific data directory to compile")
     parser.add_argument("--dry-run", action="store_true",
                         help="Analyze without updating proof packet")
+    parser.add_argument("--sync-amb-pcc", action="store_true",
+                        help="Also compile Lean 4.36.0 proof-carrying AMB claims (C135-C146) into LEDGER.md")
     parser.add_argument("--quiet", action="store_true",
                         help="Suppress output")
     args = parser.parse_args()
@@ -2525,6 +2527,12 @@ def main():
         update_proof_packet_flag=not args.dry_run,
         verbose=not args.quiet,
     )
+
+    if args.sync_amb_pcc and not args.dry_run:
+        from proof_carrying_ledger import compile_neuro_symbolic_ledger
+        pcc_res = compile_neuro_symbolic_ledger()
+        if not args.quiet:
+            print(f"  [AMB-PCC] Synced {len(pcc_res['claims_compiled'])} Lean-PCC claims -> LEDGER.md (global_claims={pcc_res['global_claims']})")
 
     if not args.quiet:
         print(f"\n  Summary: {len(result.new_claims)} claims, "
