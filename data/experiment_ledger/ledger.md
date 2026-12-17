@@ -1,7 +1,7 @@
 # Experiment Ledger
 
-Generated: 2026-12-16T04:11:27.104069+00:00
-Records: 1935 | Runs: 515
+Generated: 2026-12-17T04:12:22.660160+00:00
+Records: 1936 | Runs: 516
 
 ## cortex
 
@@ -36,14 +36,14 @@ Records: 1935 | Runs: 515
 
 ## dream
 
-- Runs: 381 | Generations: 381 | Accepted: 381 | Acceptance: 100.00%
+- Runs: 382 | Generations: 382 | Accepted: 382 | Acceptance: 100.00%
 
 ### Modes
 
 | Mode | Runs | Gens | Accepted | Acceptance | Best dA | Best dF |
 |---|---:|---:|---:|---:|---:|---:|
 | discovery | 268 | 268 | 268 | 100.00% | 15.0000 | 1.0000 |
-| mixed_consolidation | 112 | 112 | 112 | 100.00% | 10.0000 | 0.9995 |
+| mixed_consolidation | 113 | 113 | 113 | 100.00% | 10.0000 | 0.9995 |
 | reinforcement | 1 | 1 | 1 | 100.00% | 3.0000 | 0.8226 |
 
 ### Top Runs
@@ -134,13 +134,13 @@ Records: 1935 | Runs: 515
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| sol_manifold | 1634 | 487 | cortex, dream, self_train |
+| sol_manifold | 1635 | 488 | cortex, dream, self_train |
 | policy_adaptation | 1138 | 25 | self_train |
-| dream_replay | 381 | 381 | dream |
-| entropy_band:0p90 | 374 | 374 | dream |
+| dream_replay | 382 | 382 | dream |
+| entropy_band:0p90 | 375 | 375 | dream |
 | adaptive_rsi | 294 | 169 | rsi |
-| entropy_band:0p70 | 260 | 260 | dream |
-| entropy_band:0p80 | 185 | 185 | dream |
+| entropy_band:0p70 | 261 | 261 | dream |
+| entropy_band:0p80 | 186 | 186 | dream |
 | open_questions | 133 | 8 | rsi |
 | injection:grail | 114 | 81 | cortex |
 | damping | 100 | 73 | cortex |
@@ -186,21 +186,21 @@ Records: 1935 | Runs: 515
 | source:cx_20260302_062850 | 37 | 37 | dream |
 | source:cx_20260309_063136 | 37 | 37 | dream |
 | source:cx_20260217_062310 | 36 | 36 | dream |
-| source:cx_20261116_063003 | 33 | 33 | dream |
+| source:cx_20261116_063003 | 34 | 34 | dream |
 | source:cx_20260217_013501 | 30 | 30 | dream |
-| source:cx_20261123_062706 | 26 | 26 | dream |
+| source:cx_20261123_062706 | 27 | 27 | dream |
 | source:cx_20260216_063358 | 24 | 24 | dream |
 | psi_diffusion | 23 | 12 | cortex |
 | entropy_band:0p50 | 21 | 21 | dream |
 | entropy_band:0p10 | 20 | 20 | dream |
-| source:cx_20261130_062752 | 19 | 19 | dream |
+| source:cx_20261130_062752 | 20 | 20 | dream |
 | source:cx_20260214_074804 | 18 | 18 | dream |
 | entropy_band:0p20 | 16 | 16 | dream |
 | injection | 13 | 13 | cortex |
 | rho:1183 | 13 | 13 | dream |
+| source:cx_20261207_062748 | 12 | 12 | dream |
 | rho:1286 | 11 | 11 | dream |
 | source:cx_20260214_070812 | 11 | 11 | dream |
-| source:cx_20261207_062748 | 11 | 11 | dream |
 | rho:1003 | 10 | 10 | dream |
 | rho:1139 | 9 | 9 | dream |
 | source:cx_20260212_034732 | 9 | 9 | dream |
@@ -270,6 +270,7 @@ Records: 1935 | Runs: 515
 | source:cx_20260214_023356 | 4 | 4 | dream |
 | source:cx_20260214_032445 | 4 | 4 | dream |
 | source:cx_20260214_040506 | 4 | 4 | dream |
+| source:cx_20261214_063159 | 4 | 4 | dream |
 | basin:188734be | 3 | 3 | dream |
 | basin:558e9722 | 3 | 3 | dream |
 | basin:55abb7ef | 3 | 3 | dream |
@@ -295,12 +296,12 @@ Records: 1935 | Runs: 515
 | rho:1252 | 3 | 3 | dream |
 | rho:1310 | 3 | 3 | dream |
 | rho:1349 | 3 | 3 | dream |
+| rho:1370 | 3 | 3 | dream |
 | source:cx_20260211_171412 | 3 | 3 | dream |
 | source:cx_20260211_185612 | 3 | 3 | dream |
 | source:cx_20260213_201042 | 3 | 3 | dream |
 | source:cx_20260214_002020 | 3 | 3 | dream |
 | source:cx_20260214_022242 | 3 | 3 | dream |
-| source:cx_20261214_063159 | 3 | 3 | dream |
 | topology | 3 | 3 | cortex |
 | basin:030d13cf | 2 | 2 | dream |
 | basin:060b29c6 | 2 | 2 | dream |
@@ -500,7 +501,6 @@ Records: 1935 | Runs: 515
 | rho:1303 | 2 | 2 | dream |
 | rho:1362 | 2 | 2 | dream |
 | rho:1368 | 2 | 2 | dream |
-| rho:1370 | 2 | 2 | dream |
 | source:cx_20260213_203542 | 2 | 2 | dream |
 | source:cx_20260214_001519 | 2 | 2 | dream |
 | basin:000ac842 | 1 | 1 | dream |
@@ -962,6 +962,7 @@ Records: 1935 | Runs: 515
 | basin:1c45a33c | 1 | 1 | dream |
 | basin:1c4fe9af | 1 | 1 | dream |
 | basin:1c6d6b7c | 1 | 1 | dream |
+| basin:1c6e4aa4 | 1 | 1 | dream |
 | basin:1c8d6a0c | 1 | 1 | dream |
 | basin:1c8f0e6e | 1 | 1 | dream |
 | basin:1c92f448 | 1 | 1 | dream |
@@ -1274,6 +1275,7 @@ Records: 1935 | Runs: 515
 | basin:2e8cef38 | 1 | 1 | dream |
 | basin:2e969010 | 1 | 1 | dream |
 | basin:2ea0737a | 1 | 1 | dream |
+| basin:2ea3ac54 | 1 | 1 | dream |
 | basin:2eba1283 | 1 | 1 | dream |
 | basin:2ec8f176 | 1 | 1 | dream |
 | basin:2ed0823b | 1 | 1 | dream |
@@ -1763,6 +1765,7 @@ Records: 1935 | Runs: 515
 | basin:49aad77d | 1 | 1 | dream |
 | basin:49b25cde | 1 | 1 | dream |
 | basin:49b2c10b | 1 | 1 | dream |
+| basin:49b42dc6 | 1 | 1 | dream |
 | basin:49c2676c | 1 | 1 | dream |
 | basin:49cfbe34 | 1 | 1 | dream |
 | basin:4a05b068 | 1 | 1 | dream |
@@ -2002,6 +2005,7 @@ Records: 1935 | Runs: 515
 | basin:57b9afb7 | 1 | 1 | dream |
 | basin:57c23471 | 1 | 1 | dream |
 | basin:57c9451a | 1 | 1 | dream |
+| basin:57cf8fee | 1 | 1 | dream |
 | basin:57cff752 | 1 | 1 | dream |
 | basin:57d13d20 | 1 | 1 | dream |
 | basin:57d163cd | 1 | 1 | dream |
@@ -2271,6 +2275,7 @@ Records: 1935 | Runs: 515
 | basin:66cdf9a4 | 1 | 1 | dream |
 | basin:66d9ce64 | 1 | 1 | dream |
 | basin:66de40d9 | 1 | 1 | dream |
+| basin:67075529 | 1 | 1 | dream |
 | basin:6708cc84 | 1 | 1 | dream |
 | basin:670e1ba6 | 1 | 1 | dream |
 | basin:67433a5b | 1 | 1 | dream |
@@ -2519,6 +2524,7 @@ Records: 1935 | Runs: 515
 | basin:758d7de4 | 1 | 1 | dream |
 | basin:7599b47c | 1 | 1 | dream |
 | basin:75a00b55 | 1 | 1 | dream |
+| basin:75add24c | 1 | 1 | dream |
 | basin:75b7bae3 | 1 | 1 | dream |
 | basin:75c04a18 | 1 | 1 | dream |
 | basin:75c53bc1 | 1 | 1 | dream |
@@ -2776,6 +2782,7 @@ Records: 1935 | Runs: 515
 | basin:85719a4a | 1 | 1 | dream |
 | basin:8596b4fe | 1 | 1 | dream |
 | basin:859c7d2b | 1 | 1 | dream |
+| basin:85a9a4cc | 1 | 1 | dream |
 | basin:85ab7805 | 1 | 1 | dream |
 | basin:85d5751c | 1 | 1 | dream |
 | basin:85d610e6 | 1 | 1 | dream |
@@ -2873,6 +2880,7 @@ Records: 1935 | Runs: 515
 | basin:8c347666 | 1 | 1 | dream |
 | basin:8c41d0c5 | 1 | 1 | dream |
 | basin:8c456aaa | 1 | 1 | dream |
+| basin:8c4abc11 | 1 | 1 | dream |
 | basin:8c5719a3 | 1 | 1 | dream |
 | basin:8c5d849f | 1 | 1 | dream |
 | basin:8c6041e9 | 1 | 1 | dream |
@@ -2979,6 +2987,7 @@ Records: 1935 | Runs: 515
 | basin:92ef51e7 | 1 | 1 | dream |
 | basin:9313e18a | 1 | 1 | dream |
 | basin:931994fe | 1 | 1 | dream |
+| basin:9321628a | 1 | 1 | dream |
 | basin:93345e64 | 1 | 1 | dream |
 | basin:935c0d41 | 1 | 1 | dream |
 | basin:935e7315 | 1 | 1 | dream |
@@ -3840,6 +3849,7 @@ Records: 1935 | Runs: 515
 | basin:c31c039e | 1 | 1 | dream |
 | basin:c334d79d | 1 | 1 | dream |
 | basin:c33a79ba | 1 | 1 | dream |
+| basin:c33ad180 | 1 | 1 | dream |
 | basin:c34c6788 | 1 | 1 | dream |
 | basin:c3544f40 | 1 | 1 | dream |
 | basin:c3590c30 | 1 | 1 | dream |
@@ -3854,6 +3864,7 @@ Records: 1935 | Runs: 515
 | basin:c3aab415 | 1 | 1 | dream |
 | basin:c3bdfd6c | 1 | 1 | dream |
 | basin:c3d3f903 | 1 | 1 | dream |
+| basin:c3db9b56 | 1 | 1 | dream |
 | basin:c3e36d6f | 1 | 1 | dream |
 | basin:c3e4167d | 1 | 1 | dream |
 | basin:c3eb97cb | 1 | 1 | dream |
@@ -4211,6 +4222,7 @@ Records: 1935 | Runs: 515
 | basin:d806bc46 | 1 | 1 | dream |
 | basin:d8169031 | 1 | 1 | dream |
 | basin:d81b8f9b | 1 | 1 | dream |
+| basin:d8249018 | 1 | 1 | dream |
 | basin:d82ce976 | 1 | 1 | dream |
 | basin:d83b22ff | 1 | 1 | dream |
 | basin:d83ff700 | 1 | 1 | dream |
@@ -4565,6 +4577,7 @@ Records: 1935 | Runs: 515
 | basin:eb509106 | 1 | 1 | dream |
 | basin:eb54367a | 1 | 1 | dream |
 | basin:eb7286db | 1 | 1 | dream |
+| basin:eb7ddf33 | 1 | 1 | dream |
 | basin:eb873019 | 1 | 1 | dream |
 | basin:eb93e17c | 1 | 1 | dream |
 | basin:eb9d51ef | 1 | 1 | dream |
@@ -4969,10 +4982,10 @@ Records: 1935 | Runs: 515
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| stable_basin_present | 381 | 381 | dream |
-| new_basin_discovered | 380 | 380 | dream |
+| stable_basin_present | 382 | 382 | dream |
+| new_basin_discovered | 381 | 381 | dream |
 | dominant_rho_persistent | 157 | 157 | dream |
-| basin_reinforced | 113 | 113 | dream |
+| basin_reinforced | 114 | 114 | dream |
 | high_replay_yield | 81 | 81 | dream |
 | threshold_transition | 79 | 58 | cortex |
 | stable_replay | 77 | 77 | cortex |
@@ -4989,9 +5002,9 @@ Records: 1935 | Runs: 515
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
 | rejected_candidate | 1113 | 0 | self_train |
-| decay_dominant | 375 | 375 | dream |
+| decay_dominant | 376 | 376 | dream |
 | cycle_error | 125 | 0 | rsi |
-| entropy_band_drift | 118 | 118 | dream |
+| entropy_band_drift | 119 | 119 | dream |
 | mechanistic_gap | 77 | 62 | cortex |
 | unknown_mechanics | 65 | 56 | cortex |
 | open_question | 34 | 34 | cortex |
