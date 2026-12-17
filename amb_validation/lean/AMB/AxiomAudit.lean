@@ -198,3 +198,17 @@ import AMB
 #print axioms AMB.Frontier.Supercompiler.thm_consensus_mux_collapse
 #print axioms AMB.Frontier.Supercompiler.thm_majority_to_ite
 #print axioms AMB.Frontier.Supercompiler.thm_demorgan_nor_not_to_and
+
+-- SOL-AMB Morphogenic Manifold Engine Live Gemini 4 (4-Worker Parallel Carbon + Neon) Theorems & Witnesses
+#print axioms AMB.Morph.DeadZoneResurrection_W1_1.waveguide_gate_separation_and_monopole_suppression
+#print axioms AMB.Morph.DeadZoneResurrection_W1_1.dead_zone_resurrection_witness
+#print axioms AMB.Morph.DeadZoneResurrection_W5_1.waveguide_monopole_suppression_and_or_gate
+#print axioms AMB.Morph.DeadZoneResurrection_W5_1.waveguide_deadzone_witness
+#print axioms AMB.Morph.SynthHomeostasis_W4_2.inverse_jeans_paradox_cured
+#print axioms AMB.Morph.SynthHomeostasis_W4_2.synth_homeostasis_witness
+#print axioms AMB.Morph.SynthHomeostasis_W5_3.inverse_jeans_homeostasis_preservation
+#print axioms AMB.Morph.SynthHomeostasis_W5_3.synth_homeostasis_witness
+#print axioms AMB.Morph.MultiRegimePacketInvariance_W3_0.multi_regime_packet_invariance_thm
+#print axioms AMB.Morph.MultiRegimePacketInvariance_W3_0.multi_regime_packet_invariance_witness
+#print axioms AMB.Morph.AnalogWormholeLatch_W3_1.gauge_waveguide_latch_sound
+#print axioms AMB.Morph.AnalogWormholeLatch_W3_1.gauge_waveguide_latch_witness

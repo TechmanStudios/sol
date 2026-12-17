@@ -761,6 +761,8 @@ class SOLFrontierDiscoveryLab:
         final_code = ""
 
         for r_idx in range(1, self.max_duel_rounds + 1):
+            if getattr(self.carbon, "has_fatal_quota_error", lambda: False)():
+                break
             prompt_parts = [
                 initial_context_prompt,
                 f"\nAllowed `predictor_expr` variables: {sorted(allowed_vars)}",
@@ -779,6 +781,8 @@ class SOLFrontierDiscoveryLab:
                 schema=FREEFORM_DISCOVERY_SCHEMA,
                 task="theorem_synthesis" if r_idx == 1 else "proof_repair",
                 slot="reasoning",
+                reasoning_effort="medium",
+                max_tokens=10240 if r_idx == 1 else 8192,
             )
             proposer_models.append(prop_model)
 
@@ -843,6 +847,8 @@ class SOLFrontierDiscoveryLab:
                 schema=NEON_FALSIFIER_SCHEMA,
                 task="red_team_falsifier",
                 slot="fallback",
+                reasoning_effort="low",
+                max_tokens=2048,
             )
             falsifier_models.append(neon_model)
             neon_strategy = (
@@ -2067,6 +2073,8 @@ class DeMorganHalfAdder(LuminaAgent):
                     schema=NEON_FALSIFIER_SCHEMA,
                     task="red_team_falsifier",
                     slot="fallback",
+                    reasoning_effort="low",
+                    max_tokens=2048,
                 )
                 fuzz_exprs = [
                     str(item.get("expr", ""))

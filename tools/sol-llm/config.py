@@ -133,8 +133,11 @@ if _json_slots:
             "role": slot_name,
             "provider": slot_data.get("provider", "github"),
             "context_window": slot_data.get("context_window", 128_000),
-            "cost_per_1k_input": slot_data.get("cost_per_1k_input", 0.001),
-            "cost_per_1k_output": slot_data.get("cost_per_1k_output", 0.003),
+            "cost_per_1k_input": slot_data.get("cost_per_1k_input", 0.004),
+            "cost_per_1k_cached_input": slot_data.get(
+                "cost_per_1k_cached_input", slot_data.get("cost_per_1k_input", 0.004)
+            ),
+            "cost_per_1k_output": slot_data.get("cost_per_1k_output", 0.020),
             "is_reasoning": slot_data.get("is_reasoning", False),
         }
 else:
@@ -145,8 +148,9 @@ else:
             "role": "primary",
             "provider": "google",
             "context_window": 1_048_576,
-            "cost_per_1k_input": 0.00125,
-            "cost_per_1k_output": 0.005,
+            "cost_per_1k_input": 0.004,
+            "cost_per_1k_cached_input": 0.0002,
+            "cost_per_1k_output": 0.020,
             "is_reasoning": True,
         },
         "fallback": {
@@ -155,8 +159,9 @@ else:
             "role": "fallback",
             "provider": "google",
             "context_window": 1_048_576,
-            "cost_per_1k_input": 0.0003,
-            "cost_per_1k_output": 0.0012,
+            "cost_per_1k_input": 0.003,
+            "cost_per_1k_cached_input": 0.00015,
+            "cost_per_1k_output": 0.015,
             "is_reasoning": True,
         },
         "reasoning": {
@@ -165,8 +170,9 @@ else:
             "role": "reasoning",
             "provider": "google",
             "context_window": 1_048_576,
-            "cost_per_1k_input": 0.00125,
-            "cost_per_1k_output": 0.005,
+            "cost_per_1k_input": 0.004,
+            "cost_per_1k_cached_input": 0.0002,
+            "cost_per_1k_output": 0.020,
             "is_reasoning": True,
         },
     }
@@ -177,31 +183,62 @@ else:
 DEFAULT_BUDGET = _CFG.get(
     "budget",
     {
-        "max_tokens_per_call": 32768,
+        "max_tokens_per_call": 12288,
         "max_calls_per_cycle": 1000,
         "max_cost_per_cycle_usd": 25.00,
         "max_cost_per_day_usd": 25.00,
         "max_calls_per_minute": 300,
         "max_calls_per_day": 10000,
-        "max_retries": 3,
-        "retry_delay_sec": 5.0,
-        "timeout_sec": 240,
+        "max_retries": 2,
+        "retry_delay_sec": 4.0,
+        "timeout_sec": 150,
     },
 )
 
 # ---------------------------------------------------------------------------
-# Temperature defaults per task type
+# Temperature, reasoning_effort & max_tokens defaults per task type
 # ---------------------------------------------------------------------------
 TASK_TEMPERATURES = _CFG.get(
     "temperatures",
     {
         "hypothesis": 0.7,
+        "morphism_proposal": 0.45,
         "interpretation": 0.3,
         "claim_draft": 0.2,
         "consolidation": 0.4,
         "question_gen": 0.6,
         "theorem_synthesis": 0.2,
         "proof_repair": 0.1,
-        "red_team_falsifier": 0.6,
+        "red_team_falsifier": 0.5,
+    },
+)
+
+TASK_REASONING_EFFORTS = _CFG.get(
+    "reasoning_efforts",
+    {
+        "red_team_falsifier": "low",
+        "morphism_proposal": "low",
+        "hypothesis": "low",
+        "interpretation": "low",
+        "claim_draft": "low",
+        "question_gen": "low",
+        "consolidation": "medium",
+        "proof_repair": "medium",
+        "theorem_synthesis": "medium",
+    },
+)
+
+TASK_MAX_TOKENS = _CFG.get(
+    "task_max_tokens",
+    {
+        "red_team_falsifier": 2048,
+        "morphism_proposal": 4096,
+        "hypothesis": 4096,
+        "interpretation": 4096,
+        "claim_draft": 4096,
+        "question_gen": 4096,
+        "consolidation": 8192,
+        "proof_repair": 8192,
+        "theorem_synthesis": 10240,
     },
 )

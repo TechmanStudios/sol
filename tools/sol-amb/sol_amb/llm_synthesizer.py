@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence, Tuple, Union
@@ -65,6 +66,9 @@ class LLMJsonBackend(Protocol):
         schema: Dict[str, Any],
         task: str = "theorem_synthesis",
         slot: str = "reasoning",
+        temperature: Optional[float] = None,
+        reasoning_effort: Optional[str] = None,
+        max_tokens: Optional[int] = None,
     ) -> Tuple[Optional[Dict[str, Any]], str, str]:
         """Returns `(parsed_dict, error_or_raw, model_id)`."""
         ...
@@ -83,13 +87,14 @@ class SolLLMBackend:
         role_model_override: Optional[str] = None,
     ) -> None:
         default_overrides = {
-            "max_tokens_per_call": 32768,
+            "max_tokens_per_call": 12288,
             "max_calls_per_cycle": 1000,
             "max_cost_per_cycle_usd": 25.0,
             "max_cost_per_day_usd": 25.0,
             "max_calls_per_minute": 300,
             "max_calls_per_day": 10000,
-            "timeout_sec": 240,
+            "max_retries": 2,
+            "timeout_sec": 150,
         }
         if budget_overrides:
             default_overrides.update(budget_overrides)
@@ -97,6 +102,10 @@ class SolLLMBackend:
         self.role_model_override = role_model_override
         self.last_response_meta: Dict[str, Any] = {}
         self.call_history: List[Dict[str, Any]] = []
+        self._history_lock = threading.RLock()
+
+    def has_fatal_quota_error(self) -> bool:
+        return bool(getattr(self.llm, "fatal_quota_error", None))
 
     @staticmethod
     def resolve_slot_for_model(model_or_slot: Optional[str], default_slot: str = "reasoning") -> str:
@@ -118,6 +127,9 @@ class SolLLMBackend:
         schema: Dict[str, Any],
         task: str = "theorem_synthesis",
         slot: str = "reasoning",
+        temperature: Optional[float] = None,
+        reasoning_effort: Optional[str] = None,
+        max_tokens: Optional[int] = None,
     ) -> Tuple[Optional[Dict[str, Any]], str, str]:
         effective_slot = self.resolve_slot_for_model(self.role_model_override, default_slot=slot)
         resp = self.llm.complete_json(
@@ -125,21 +137,31 @@ class SolLLMBackend:
             system=system,
             schema=schema,
             task=task,
+            temperature=temperature,
+            max_tokens=max_tokens,
             slot=effective_slot,
+            reasoning_effort=reasoning_effort,
         )
-        self.last_response_meta = {
+        meta = {
             "model": resp.model,
             "role": resp.role,
             "slot_requested": effective_slot,
             "task": task,
+            "reasoning_effort": getattr(resp, "reasoning_effort", ""),
             "input_tokens": resp.input_tokens,
             "output_tokens": resp.output_tokens,
+            "visible_output_tokens": getattr(resp, "visible_output_tokens", resp.output_tokens),
+            "thinking_tokens": getattr(resp, "thinking_tokens", 0),
+            "finish_reason": getattr(resp, "finish_reason", ""),
             "cost_usd": resp.cost_usd,
             "latency_sec": resp.latency_sec,
             "success": resp.success,
+            "fatal_quota": getattr(resp, "fatal_quota", False),
             "error": resp.error,
         }
-        self.call_history.append(dict(self.last_response_meta))
+        with self._history_lock:
+            self.last_response_meta = meta
+            self.call_history.append(dict(meta))
         if resp.success and resp.model:
             if not any(tag in resp.model for tag in ALLOWED_GEMINI4_MODELS):
                 raise RuntimeError(
@@ -166,6 +188,9 @@ class ScriptedReplayLLMBackend:
         self.model_label = model_label
         self.calls: List[Dict[str, Any]] = []
 
+    def has_fatal_quota_error(self) -> bool:
+        return False
+
     def complete_json_proposal(
         self,
         prompt: str,
@@ -173,9 +198,23 @@ class ScriptedReplayLLMBackend:
         schema: Dict[str, Any],
         task: str = "theorem_synthesis",
         slot: str = "reasoning",
+        temperature: Optional[float] = None,
+        reasoning_effort: Optional[str] = None,
+        max_tokens: Optional[int] = None,
     ) -> Tuple[Optional[Dict[str, Any]], str, str]:
         idx = len(self.calls)
-        self.calls.append({"turn": idx, "task": task, "slot": slot, "prompt": prompt, "system": system})
+        self.calls.append(
+            {
+                "turn": idx,
+                "task": task,
+                "slot": slot,
+                "temperature": temperature,
+                "reasoning_effort": reasoning_effort,
+                "max_tokens": max_tokens,
+                "prompt": prompt,
+                "system": system,
+            }
+        )
         if callable(self._responses):
             payload = self._responses(idx, prompt)
         else:
@@ -194,6 +233,9 @@ class ZeroLLMGuardBackend:
     def __init__(self) -> None:
         self.call_count: int = 0
 
+    def has_fatal_quota_error(self) -> bool:
+        return False
+
     def complete_json_proposal(
         self,
         prompt: str,
@@ -201,6 +243,9 @@ class ZeroLLMGuardBackend:
         schema: Dict[str, Any],
         task: str = "theorem_synthesis",
         slot: str = "reasoning",
+        temperature: Optional[float] = None,
+        reasoning_effort: Optional[str] = None,
+        max_tokens: Optional[int] = None,
     ) -> Tuple[Optional[Dict[str, Any]], str, str]:
         self.call_count += 1
         raise AssertionError(
