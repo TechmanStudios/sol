@@ -178,14 +178,14 @@ DEFAULT_BUDGET = _CFG.get(
     "budget",
     {
         "max_tokens_per_call": 32768,
-        "max_calls_per_cycle": 250,
+        "max_calls_per_cycle": 1000,
         "max_cost_per_cycle_usd": 25.00,
-        "max_cost_per_day_usd": 100.00,
-        "max_calls_per_minute": 60,
-        "max_calls_per_day": 2000,
+        "max_cost_per_day_usd": 25.00,
+        "max_calls_per_minute": 300,
+        "max_calls_per_day": 10000,
         "max_retries": 3,
         "retry_delay_sec": 5.0,
-        "timeout_sec": 180,
+        "timeout_sec": 240,
     },
 )
 
@@ -202,5 +202,6 @@ TASK_TEMPERATURES = _CFG.get(
         "question_gen": 0.6,
         "theorem_synthesis": 0.2,
         "proof_repair": 0.1,
+        "red_team_falsifier": 0.6,
     },
 )

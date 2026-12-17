@@ -47,6 +47,7 @@ from .contracts import (
 )
 
 ALLOWED_SCHEMATIC_VARS: FrozenSet[str] = frozenset({"a", "b", "c"})
+EXTENDED_SCHEMATIC_VARS: FrozenSet[str] = frozenset({"a", "b", "c", "d"})
 ALLOWED_CLONE_OPS: Tuple[str, ...] = ("NOT", "XOR", "AND", "OR", "ITE")
 
 # Top-level keywords forbidden inside confined tactic blocks (`by ...`)
@@ -170,6 +171,20 @@ class PatternNode:
     def node_count(self) -> int:
         return 1 + sum(ch.node_count() for ch in self.children)
 
+    def ast_depth(self) -> int:
+        if not self.children:
+            return 1
+        return 1 + max(ch.ast_depth() for ch in self.children)
+
+    def var_occurrences(self) -> Dict[str, int]:
+        if self.kind == "var":
+            return {self.var_name: 1}
+        counts: Dict[str, int] = {}
+        for ch in self.children:
+            for k, v in ch.var_occurrences().items():
+                counts[k] = counts.get(k, 0) + v
+        return counts
+
     def eval_bool(self, env: Dict[str, bool]) -> bool:
         if self.kind == "var":
             return bool(env[self.var_name])
@@ -212,11 +227,16 @@ class PatternNode:
         return f"{self.kind}({args})"
 
 
-def parse_pattern_expr(expr_str: str) -> PatternNode:
+def parse_pattern_expr(
+    expr_str: str,
+    allowed_vars: Optional[FrozenSet[str]] = None,
+) -> PatternNode:
     """
-    Parses a Python/Lumina boolean expression string over schematic variables `{a, b, c}`
-    and operators `~`/`not`, `&`, `|`, `^`, `t if c else f`.
+    Parses a Python/Lumina boolean expression string over schematic variables
+    (default `{a, b, c}`, or `{a, b, c, d}` when extended) and operators
+    `~`/`not`, `&`, `|`, `^`, `t if c else f`.
     """
+    permitted_vars = allowed_vars if allowed_vars is not None else ALLOWED_SCHEMATIC_VARS
     try:
         tree = ast.parse((expr_str or "").strip(), mode="eval")
     except SyntaxError as exc:
@@ -224,9 +244,9 @@ def parse_pattern_expr(expr_str: str) -> PatternNode:
 
     def _conv(node: ast.AST) -> PatternNode:
         if isinstance(node, ast.Name):
-            if node.id not in ALLOWED_SCHEMATIC_VARS:
+            if node.id not in permitted_vars:
                 raise ValueError(
-                    f"Pattern variable '{node.id}' not in allowed schematic set {sorted(ALLOWED_SCHEMATIC_VARS)}."
+                    f"Pattern variable '{node.id}' not in allowed schematic set {sorted(permitted_vars)}."
                 )
             return PatternNode(kind="var", var_name=node.id)
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Invert, ast.Not)):
@@ -400,14 +420,37 @@ class CompiledBarrierPass:
     barrier_fn: Callable[..., Optional[str]]
 
 
-def lakatos_check_equational_rewrite(spec: EquationalRewriteSpec) -> Optional[Dict[str, Any]]:
+def _lumina_ast_gate_cost(node: ast.AST) -> int:
+    """Concrete hardware gate cost of a pure Lumina AST subtree."""
+    if isinstance(node, (ast.Attribute, ast.Name)):
+        return 0
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Invert, ast.Not)):
+        return 1 + _lumina_ast_gate_cost(node.operand)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.BitAnd, ast.BitOr, ast.BitXor)):
+        return 2 + _lumina_ast_gate_cost(node.left) + _lumina_ast_gate_cost(node.right)
+    if isinstance(node, ast.IfExp):
+        return (
+            3
+            + _lumina_ast_gate_cost(node.test)
+            + _lumina_ast_gate_cost(node.body)
+            + _lumina_ast_gate_cost(node.orelse)
+        )
+    return 0
+
+
+def lakatos_check_equational_rewrite(
+    spec: EquationalRewriteSpec,
+    allowed_vars: Optional[FrozenSet[str]] = None,
+    require_polynomial_termination: bool = False,
+) -> Optional[Dict[str, Any]]:
     """
-    Tests `lhs_pattern == rhs_pattern` across all 2^3 = 8 boolean truth assignments.
+    Tests `lhs_pattern == rhs_pattern` across all 2^|V| boolean truth assignments.
     Returns `None` if universally valid + strictly gate-reducing, or a structured
     Lakatosian refutation / structural error dict if falsified!
     """
-    lhs = parse_pattern_expr(spec.lhs_pattern)
-    rhs = parse_pattern_expr(spec.rhs_pattern)
+    permitted_vars = allowed_vars if allowed_vars is not None else ALLOWED_SCHEMATIC_VARS
+    lhs = parse_pattern_expr(spec.lhs_pattern, allowed_vars=permitted_vars)
+    rhs = parse_pattern_expr(spec.rhs_pattern, allowed_vars=permitted_vars)
 
     unbound = rhs.vars_used() - lhs.vars_used()
     if unbound:
@@ -416,18 +459,20 @@ def lakatos_check_equational_rewrite(spec: EquationalRewriteSpec) -> Optional[Di
             "reason": f"RHS introduces unbound schematic variables {sorted(unbound)} absent from LHS.",
         }
 
-    for ba, bb, bc in itertools.product((False, True), repeat=3):
-        env = {"a": ba, "b": bb, "c": bc}
+    ordered_vars = sorted(permitted_vars)
+    for bits in itertools.product((False, True), repeat=len(ordered_vars)):
+        env = dict(zip(ordered_vars, bits))
         l_val = lhs.eval_bool(env)
         r_val = rhs.eval_bool(env)
         if l_val != r_val:
+            assign_str = ", ".join(f"{k}={env[k]}" for k in ordered_vars)
             return {
                 "kind": "counterexample",
                 "assignment": env,
                 "lhs_value": l_val,
                 "rhs_value": r_val,
                 "reason": (
-                    f"Counterexample at a={ba}, b={bb}, c={bc}: "
+                    f"Counterexample at {assign_str}: "
                     f"LHS ({spec.lhs_pattern}) = {l_val} != RHS ({spec.rhs_pattern}) = {r_val}."
                 ),
             }
@@ -440,6 +485,24 @@ def lakatos_check_equational_rewrite(spec: EquationalRewriteSpec) -> Optional[Di
                 f"(cost(LHS)={lhs.gate_cost()} <= cost(RHS)={rhs.gate_cost()})."
             ),
         }
+
+    if require_polynomial_termination:
+        lhs_occ = lhs.var_occurrences()
+        rhs_occ = rhs.var_occurrences()
+        duplicated = {
+            v: (lhs_occ.get(v, 0), rhs_occ.get(v, 0))
+            for v in rhs_occ
+            if rhs_occ.get(v, 0) > lhs_occ.get(v, 0)
+        }
+        if duplicated:
+            return {
+                "kind": "knuth_bendix_duplication_violation",
+                "duplicated_vars": duplicated,
+                "reason": (
+                    f"Knuth-Bendix polynomial termination requires occ_RHS(v) <= occ_LHS(v) for all v "
+                    f"so arbitrary nested AST substitutions strictly shrink; violated on {duplicated}."
+                ),
+            }
     return None
 
 
@@ -538,14 +601,16 @@ def lakatos_check_gate_clone_barrier(spec: GateCloneBarrierSpec) -> Optional[Dic
 # ===========================================================================
 def compile_equational_rewrite(
     spec: EquationalRewriteSpec,
+    allowed_vars: Optional[FrozenSet[str]] = None,
 ) -> Tuple[SymbolicConjectureCapsule, CompiledASTRewritePass]:
     """
     Compiles `EquationalRewriteSpec` into:
       1. `SymbolicConjectureCapsule` with TCB-locked Lean 4 theorem signature, and
       2. `CompiledASTRewritePass` total bottom-up Python AST supercompiler + SHA-256 binding.
     """
-    lhs = parse_pattern_expr(spec.lhs_pattern)
-    rhs = parse_pattern_expr(spec.rhs_pattern)
+    permitted_vars = allowed_vars if allowed_vars is not None else ALLOWED_SCHEMATIC_VARS
+    lhs = parse_pattern_expr(spec.lhs_pattern, allowed_vars=permitted_vars)
+    rhs = parse_pattern_expr(spec.rhs_pattern, allowed_vars=permitted_vars)
 
     unbound = rhs.vars_used() - lhs.vars_used()
     if unbound:
@@ -563,29 +628,33 @@ def compile_equational_rewrite(
     full_thm = f"{ns_name}.{short_thm}"
     pass_id = f"pass_ast_rw_{clean_id}"
 
+    uses_extended_vars = (allowed_vars is not None and allowed_vars != ALLOWED_SCHEMATIC_VARS)
+    ordered_vars = sorted(permitted_vars) if uses_extended_vars else ["a", "b", "c"]
+    binder_vars = " ".join(ordered_vars)
+
     lean_snippet = "\n".join(
         [
             f"namespace {ns_name}",
             "",
-            f"theorem {short_thm} : ∀ (a b c : Bool), {lhs.to_lean_expr()} = {rhs.to_lean_expr()} := by",
+            f"theorem {short_thm} : ∀ ({binder_vars} : Bool), {lhs.to_lean_expr()} = {rhs.to_lean_expr()} := by",
             confined_tactics,
             "",
             f"end {ns_name}",
         ]
     )
 
-    canonical_descriptor = json.dumps(
-        {
-            "dsl_version": "sol_amb_dsl_v1",
-            "kind": "equational_rewrite",
-            "pass_id": pass_id,
-            "lhs": lhs.canonical_repr(),
-            "rhs": rhs.canonical_repr(),
-        },
-        sort_keys=True,
-    )
+    desc_payload: Dict[str, Any] = {
+        "dsl_version": "sol_amb_dsl_v1",
+        "kind": "equational_rewrite",
+        "pass_id": pass_id,
+        "lhs": lhs.canonical_repr(),
+        "rhs": rhs.canonical_repr(),
+    }
+    if uses_extended_vars:
+        desc_payload["schematic_vars"] = ordered_vars
+    canonical_descriptor = json.dumps(desc_payload, sort_keys=True)
     transform_sha256 = sha256_text(canonical_descriptor)
-    guard_ops = max(1, min(6, lhs.node_count() // 2 + 1))
+    guard_ops = max(1, min(8, lhs.node_count() // 2 + 1))
 
     class _BottomUpPatternRewriter(ast.NodeTransformer):
         def __init__(self) -> None:
@@ -597,8 +666,10 @@ def compile_equational_rewrite(
             if isinstance(updated, ast.expr) and _is_pure_lumina_ast(updated):
                 bindings: Dict[str, ast.expr] = {}
                 if _match_pattern_on_ast(lhs, updated, bindings):
-                    self.applied_count += 1
-                    return ast.copy_location(_instantiate_pattern_to_ast(rhs, bindings), updated)
+                    candidate = _instantiate_pattern_to_ast(rhs, bindings)
+                    if _lumina_ast_gate_cost(candidate) < _lumina_ast_gate_cost(updated):
+                        self.applied_count += 1
+                        return ast.copy_location(candidate, updated)
             return updated
 
     def _rewrite_lumina_source(code_src: str) -> Tuple[str, int]:
@@ -650,6 +721,73 @@ def compile_equational_rewrite(
         rewrite_fn=_rewrite_lumina_source,
     )
     return capsule, compiled_pass
+
+
+def verify_knuth_bendix_polynomial_termination(
+    specs: Sequence[EquationalRewriteSpec],
+    allowed_vars: FrozenSet[str] = EXTENDED_SCHEMATIC_VARS,
+) -> Optional[Dict[str, Any]]:
+    """
+    Verifies universal termination of a multi-rule equational rewrite system via a strict
+    Knuth-Bendix linear polynomial interpretation:
+      W(var_i) = w_i >= 0,  W(~x) = 1 + W(x),  W(x op y) = 2 + W(x) + W(y),  W(ite c t f) = 3 + W(c)+W(t)+W(f).
+    Every rule L -> R strictly reduces W(t) under EVERY concrete AST substitution iff:
+      1. gate_cost(R) < gate_cost(L), and
+      2. occ_R(v) <= occ_L(v) for every schematic variable v.
+    Also rejects duplicate canonical LHS->RHS rules.
+    """
+    seen_canonical: Set[Tuple[str, str]] = set()
+    for idx, spec in enumerate(specs):
+        refutation = lakatos_check_equational_rewrite(
+            spec,
+            allowed_vars=allowed_vars,
+            require_polynomial_termination=True,
+        )
+        if refutation is not None:
+            return {"rule_index": idx, "rule_id": spec.rule_id, **refutation}
+        lhs = parse_pattern_expr(spec.lhs_pattern, allowed_vars=allowed_vars)
+        rhs = parse_pattern_expr(spec.rhs_pattern, allowed_vars=allowed_vars)
+        key = (lhs.canonical_repr(), rhs.canonical_repr())
+        if key in seen_canonical:
+            return {
+                "kind": "duplicate_rewrite_rule",
+                "rule_index": idx,
+                "rule_id": spec.rule_id,
+                "reason": f"Duplicate canonical rewrite {key[0]} => {key[1]}.",
+            }
+        seen_canonical.add(key)
+    return None
+
+
+def compose_multi_rule_supercompiler(
+    passes: Sequence[CompiledASTRewritePass],
+    max_rounds: int = 32,
+) -> Callable[[str], Tuple[str, int, Dict[str, int]]]:
+    """
+    Composes a verified family of `CompiledASTRewritePass` rules into a saturating
+    fixed-point supercompiler guaranteed to terminate in finite steps.
+    Returns `(optimized_code, total_rewrites, per_pass_counts)`.
+    """
+    ordered_passes = list(passes)
+
+    def _run_pipeline(code_src: str) -> Tuple[str, int, Dict[str, int]]:
+        cur = code_src
+        total = 0
+        per_pass: Dict[str, int] = {p.pass_id: 0 for p in ordered_passes}
+        for _ in range(max_rounds):
+            round_hits = 0
+            for p in ordered_passes:
+                nxt, count = p.rewrite_fn(cur)
+                if count > 0:
+                    cur = nxt
+                    round_hits += count
+                    total += count
+                    per_pass[p.pass_id] = per_pass.get(p.pass_id, 0) + count
+            if round_hits == 0:
+                break
+        return cur, total, per_pass
+
+    return _run_pipeline
 
 
 def compile_gate_clone_barrier(

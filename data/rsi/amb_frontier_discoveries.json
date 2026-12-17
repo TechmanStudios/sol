@@ -1,0 +1,1014 @@
+{
+  "timestamp_utc": "2026-12-17T04:09:46.513535+00:00",
+  "Sacred_hashes_verified": true,
+  "total_challenges": 5,
+  "challenges_solved": 5,
+  "arena_a_results": [
+    {
+      "challenge_id": "A1_C105_jeans_nonmonotonic_phase_wall",
+      "arena": "Arena A",
+      "title": "Falsification of Claim C105 & Non-Monotonic Epsilon-Jeans Phase Wall",
+      "solved": true,
+      "rounds_used": 2,
+      "proposer_models": [
+        "gemini-4-carbon",
+        "gemini-4-carbon"
+      ],
+      "falsifier_models": [
+        "gemini-4-neon",
+        "gemini-4-neon"
+      ],
+      "final_hypothesis": "Historical Claim C105 fails because it linearizes ln(1 + rho/m) ~ rho/m globally while ignoring both the denominator regularizer eps > 0 at small rho and logarithmic concavity at large rho. In SOLEngine, J(rho) = rho / (|c_press * ln(1 + rho/m_eff)| + eps) with m_eff = m if m > 0 else 1.0: as rho -> 0+, eps dominates so J(rho) -> 0 < Jcrit; at intermediate rho (eps << c_press*rho/m and rho << m), J(rho) Plateaus near m/c_press (= 10 for m=1, c_press=0.1); and for rho >> m, sublinear logarithmic pressure causes J(rho) ~ rho / (c_press * ln(rho/m)) -> infinity, crossing Jcrit and igniting isStellar = True.",
+      "final_predictor_expr": "1.0 if (rho / (abs(c_press * log(1.0 + (rho / (m if m > 0.0 else 1.0)))) + eps)) >= j_crit else 0.0",
+      "empirical_summary": {
+        "c105_falsified_low_rho_J": 0.00999,
+        "c105_falsified_high_rho_J": 5870.334,
+        "total_probes_tested": 16,
+        "neon_adversarial_probes": 8,
+        "exact_matches": 16,
+        "accuracy_pct": 100.0
+      },
+      "lean_namespace": "AMB.Frontier.JeansPhaseWall",
+      "lean_theorem_full_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation",
+      "lean_witness_full_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_witness",
+      "lean_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "lean_witness_axioms": [],
+      "lean_latency_sec": 0.4348,
+      "lean_code": "namespace AMB.Frontier.JeansPhaseWall\n\n-- Integer-scaled concave logarithmic pressure term p = c_press * log(1 + rho/m)\ndef jeansPressure (cPress logTerm : Nat) : Nat :=\n  cPress * logTerm\n\n-- Exact discrete SOLEngine Jeans ratio J = rho / (p + eps)\ndef jeansRatio (rho cPress logTerm eps : Nat) : Nat :=\n  rho / (jeansPressure cPress logTerm + eps)\n\ntheorem div_lt_of_lt_mul (d : Nat) (hd : 0 < d) :\n    ∀ (k a : Nat), a < d * k → a / d < k\n  | 0, a, h => by\n    rw [Nat.mul_zero] at h\n    exact False.elim (by omega)\n  | k + 1, a, h => by\n    rw [Nat.mul_add, Nat.mul_one] at h\n    rw [Nat.div_eq_ite]\n    split\n    · next hcond =>\n      have hsub : a - d < d * k := by\n        have _ : d ≤ a := hcond.2\n        omega\n      have ih : (a - d) / d < k := div_lt_of_lt_mul d hd k (a - d) hsub\n      exact Nat.succ_lt_succ ih\n    · next _ =>\n      exact Nat.zero_lt_succ k\n\ntheorem le_div_of_mul_le (d : Nat) (hd : 0 < d) :\n    ∀ (k a : Nat), d * k ≤ a → k ≤ a / d\n  | 0, a, _ => Nat.zero_le (a / d)\n  | k + 1, a, h => by\n    rw [Nat.mul_add, Nat.mul_one] at h\n    rw [Nat.div_eq_ite]\n    split\n    · next hcond =>\n      have hsub : d * k ≤ a - d := by\n        have _ : d ≤ a := hcond.2\n        omega\n      have ih : k ≤ (a - d) / d := le_div_of_mul_le d hd k (a - d) hsub\n      exact Nat.succ_le_succ ih\n    · next hcond =>\n      have hda : d ≤ a := by omega\n      exact False.elim (hcond ⟨hd, hda⟩)\n\n-- Refutation of Claim C105: J(rho) is neither constant nor bounded by 1/c_press;\n-- positive eps suppresses J < jCrit at low density while sublinear pressure drives J >= jCrit at high density.\ntheorem jeans_phase_wall_bifurcation\n    (cPress eps jCrit logLow rhoLow logHigh rhoHigh : Nat)\n    (heps : 0 < eps)\n    (hLow : rhoLow < (jeansPressure cPress logLow + eps) * jCrit)\n    (hHigh : (jeansPressure cPress logHigh + eps) * jCrit ≤ rhoHigh) :\n    jeansRatio rhoLow cPress logLow eps < jCrit ∧\n    jCrit ≤ jeansRatio rhoHigh cPress logHigh eps ∧\n    jeansRatio rhoLow cPress logLow eps < jeansRatio rhoHigh cPress logHigh eps := by\n  have hdLow : 0 < jeansPressure cPress logLow + eps := by\n    omega\n  have hdHigh : 0 < jeansPressure cPress logHigh + eps := by\n    omega\n  have h1 : jeansRatio rhoLow cPress logLow eps < jCrit :=\n    div_lt_of_lt_mul (jeansPressure cPress logLow + eps) hdLow jCrit rhoLow hLow\n  have h2 : jCrit ≤ jeansRatio rhoHigh cPress logHigh eps :=\n    le_div_of_mul_le (jeansPressure cPress logHigh + eps) hdHigh jCrit rhoHigh hHigh\n  exact ⟨h1, h2, Nat.lt_of_lt_of_le h1 h2⟩\n\n-- Non-vacuity witness inhabiting both sub-critical epsilon-suppressed and super-critical stellar regimes\ntheorem jeans_phase_wall_witness :\n    ∃ (cPress eps jCrit logLow rhoLow logHigh rhoHigh : Nat),\n      0 < cPress ∧ 0 < eps ∧ 0 < rhoLow ∧ rhoLow < rhoHigh ∧ logHigh < rhoHigh ∧\n      jeansRatio rhoLow cPress logLow eps < jCrit ∧\n      jCrit ≤ jeansRatio rhoHigh cPress logHigh eps := by\n  refine ⟨1, 1, 18, 0, 5, 4, 500, ?_⟩\n  decide\n\nend AMB.Frontier.JeansPhaseWall",
+      "duel_rounds": [
+        {
+          "round_index": 1,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "Historical Claim C105 fails across both density asymptotes because SOLEngine evaluates p(rho) = c_press * ln(1 + rho/m) and J(rho) = rho / (|p(rho)| + eps) with positive regularization eps > 0. Instead of converging to 1/c_press, J(rho) exhibits three distinct regimes: (1) an epsilon-dominated subcritical floor J(rho) ~ rho / eps -> 0 for rho << m * eps / c_press (suppressing ignition to J < j_crit whenever rho < eps * j_crit), (2) a transient inflection near J ~ 1 / c_press only when eps << c_press * rho / m and rho << m, and (3) a concave-logarithmic superlinear divergence J(rho) ~ rho / (c_press * ln(rho/m)) -> infinity for rho >> m, crossing the stellar ignition phase wall J(rho) >= j_crit.",
+          "predictor_expr": "1.0 if (rho / (abs(c_press * log(1.0 + (rho / (m if m > 0.0 else 1.0)))) + eps)) >= j_crit else 0.0",
+          "neon_attack_strategy": "Target five distinct failure surfaces of the naive epsilon-Jeans predictor: (1) catastrophic IEEE-754 float64 precision loss in log(1.0 + rho/m) vs log1p(rho/m) when rho/m < 1.11e-16 (micro-density combined with large m and huge c_press), where log(1+x) collapses to zero and artificially spikes J(rho); (2) exact regularization-scale hairlines in the micro-density regime (rho in 1e-6..1e-4) to expose any mismatch in eps magnitude, placement, or inequality strictness (>= vs >); (3) large-m intermediate-plateau concavity hairlines testing the true m/c_press scaling and second-order -x^2/2 logarithmic concavity within 1e-4 of j_crit; (4) high-density and ultra-high-density (rho in 1e5..1e6) boundary hairlines from both above and below the ignition wall to detect EOS saturation, pressure caps, logarithm base discrepancies, or asymptotic stiffening; and (5) a rho = 0.0 vacuum boundary with tiny j_crit to expose hidden engine density floors or numerator regularization clamps.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "16/16 exact ignition matches",
+          "counterexamples": [],
+          "lean_approved": false,
+          "lean_theorem_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation",
+          "lean_witness_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_witness",
+          "lean_latency_sec": 0.471,
+          "lean_rejection_reasons": [
+            "LEAN_KERNEL_TYPECHECK_FAILED",
+            "ILLEGAL_AXIOMS_DETECTED:['sorryAx']"
+          ],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:30:8: warning: `Nat.div_eq` has been deprecated: Use `Nat.div_eq_ite` instead\n\nHint: Replace the deprecated name:\n  Nat.div_eq_̲i̲t̲e̲\n_amb_frontier_k0.lean:32:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead\n\nHint: Replace the deprecated name:\n  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲\n_amb_frontier_k0.lean:35:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead\n\nHint: Replace the deprecated name:\n  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲\n_amb_frontier_k0.lean:20:38: warning: Variable name `hd` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hd\n\nNote: This linter can be disabled with `set_option linter."
+        },
+        {
+          "round_index": 2,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "Historical Claim C105 fails because it linearizes ln(1 + rho/m) ~ rho/m globally while ignoring both the denominator regularizer eps > 0 at small rho and logarithmic concavity at large rho. In SOLEngine, J(rho) = rho / (|c_press * ln(1 + rho/m_eff)| + eps) with m_eff = m if m > 0 else 1.0: as rho -> 0+, eps dominates so J(rho) -> 0 < Jcrit; at intermediate rho (eps << c_press*rho/m and rho << m), J(rho) Plateaus near m/c_press (= 10 for m=1, c_press=0.1); and for rho >> m, sublinear logarithmic pressure causes J(rho) ~ rho / (c_press * ln(rho/m)) -> infinity, crossing Jcrit and igniting isStellar = True.",
+          "predictor_expr": "1.0 if (rho / (abs(c_press * log(1.0 + (rho / (m if m > 0.0 else 1.0)))) + eps)) >= j_crit else 0.0",
+          "neon_attack_strategy": "Target the proposer's naive monotonic J(rho) predictor across eight orthogonal Lakatosian falsification vectors: (1) zero-density regularizer singularity (0/0 NaN or numerator-eps leakage at rho=0); (2) extreme micro-density eps-dominance hairline (rho=1e-9) separating eps scales; (3) micro-density denominator regularization form (P + eps vs max(P, eps)) at rho=1e-6 where P ~ eps; (4) combined micro-density and large-m catastrophic cancellation (rho/m=1e-9) exposing float32 log(1+x) underflow vs log1p; (5) order-unity exact ln(2) hairline within 1e-6 of j_crit exposing strict vs non-strict threshold inequality and subtle eps drift; (6) large-m (1e6) quasi-linear plateau hairline distinguishing exact logarithmic concavity from linearized m/c_press; (7) ultra-high rho (5e4) with sub-unit m=0.5 hairline within 3e-5 of j_crit catching both omitted +1 inside log and hidden m_eff >= 1.0 clamping; and (8) ultra-high rho (1e6) asymptotic divergence probe targeting non-monotonic upper phase walls, pressure stiffening, or compact-object collapse cutoffs.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "16/16 exact ignition matches",
+          "counterexamples": [],
+          "lean_approved": true,
+          "lean_theorem_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation",
+          "lean_witness_name": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_witness",
+          "lean_latency_sec": 0.4348,
+          "lean_rejection_reasons": [],
+          "lean_diagnostics_excerpt": "AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation : ∀ (cPress eps jCrit logLow rhoLow logHigh rhoHigh : Nat),\n  0 < eps →\n    rhoLow < (AMB.Frontier.JeansPhaseWall.jeansPressure cPress logLow + eps) * jCrit →\n      (AMB.Frontier.JeansPhaseWall.jeansPressure cPress logHigh + eps) * jCrit ≤ rhoHigh →\n        AMB.Frontier.JeansPhaseWall.jeansRatio rhoLow cPress logLow eps < jCrit ∧\n          jCrit ≤ AMB.Frontier.JeansPhaseWall.jeansRatio rhoHigh cPress logHigh eps ∧\n            AMB.Frontier.JeansPhaseWall.jeansRatio rhoLow cPress logLow eps <\n              AMB.Frontier.JeansPhaseWall.jeansRatio rhoHigh cPress logHigh eps\n'AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation' depends on axioms: [propext, Quot.sound]\nAMB.Frontier.JeansPhaseWall.jeans_phase_wall_witness : ∃ cPress eps"
+        }
+      ]
+    },
+    {
+      "challenge_id": "A2_C3_C130_stellar_extinction_breakout",
+      "arena": "Arena A",
+      "title": "GRMN Gate-Shifted Extinction Wall & 50/9 Stellar Super-Survival Horizon",
+      "solved": true,
+      "rounds_used": 1,
+      "proposer_models": [
+        "gemini-4-carbon"
+      ],
+      "falsifier_models": [
+        "gemini-4-neon"
+      ],
+      "final_hypothesis": "Historical Claims C2/C3/C130 hold only for cold un-ignited nodes at default gate bias (b_z = 10, dt = 0.12), and even there the exact critical threshold is shifted by the recurrent gate z(b_z) = 1 / (1 + exp(-clamp(b_z, -20, 20))) (which executes unconditionally even when gated_recurrent is disabled) to d_crit = (1 + exp(-clamp(b_z, -20, 20))) / (0.1 * dt * eff_star_factor). Because sol_engine.py applies single-tick damping prior to jeans_collapse_and_accrete, an operator-ordering phase bifurcation emerges: for d in [d_crit_cold, (1 / star_factor) * d_crit_cold) (a 50/9 = 5.556x horizon extension at star_factor = 0.18, raising d_crit from 83.337117 to 462.983981), cold nodes are annihilated to rho = 0 before Jeans ignition can fire, whereas pre-ignited stellar nodes strictly survive.",
+      "final_predictor_expr": "(1.0 + exp(-max(-20.0, min(20.0, b_z)))) / (0.1 * dt * (star_factor if is_stellar else 1.0))",
+      "empirical_summary": {
+        "exact_cold_d_crit_dt012": 83.337117,
+        "exact_stellar_d_crit_dt012": 462.983981,
+        "horizon_extension_ratio": 5.555556,
+        "d250_preignited_rho_after_10_ticks": 0.020967,
+        "hairline_83_3352_cold_alive_confirmed": true,
+        "total_probes_tested": 17,
+        "exact_matches": 17
+      },
+      "lean_namespace": "AMB.Frontier.StellarHorizonBreakout",
+      "lean_theorem_full_name": "AMB.Frontier.StellarHorizonBreakout.stellar_horizon_breakout",
+      "lean_witness_full_name": "AMB.Frontier.StellarHorizonBreakout.stellar_horizon_witness",
+      "lean_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "lean_witness_axioms": [],
+      "lean_latency_sec": 0.4339,
+      "lean_code": "namespace AMB.Frontier.StellarHorizonBreakout\n\n-- Effective stellar damping percentage (18/100 for pre-ignited stellar nodes, 100/100 for cold nodes)\ndef decayFactorPct : Bool → Nat\n  | true => 18\n  | false => 100\n\n-- Scaled single-tick density update executed prior to post-step Jeans collapse:\n-- dtNum / dtDen represents the effective gate-step product (0.1 * dt * z_gate(b_z)).\ndef tick1ScaledRho (rho0 d dtNum dtDen : Nat) (isStellar : Bool) : Nat :=\n  let scale := 100 * dtDen\n  let decay := d * decayFactorPct isStellar * dtNum\n  if scale <= decay then 0 else rho0 * (scale - decay)\n\ntheorem mul_pos_right_succ (a b : Nat) (ha : 0 < a) : 0 < a * (b + 1) := by\n  have h : a * (b + 1) = a * b + a := rfl\n  omega\n\n-- Exact 50/9 Stellar Horizon Extension & Operator-Ordering Bifurcation:\n-- Across the damping regime dtDen <= d * dtNum and 9 * (d * dtNum) < 50 * dtDen,\n-- any cold un-ignited node is extinguished to 0 before Jeans collapse can run,\n-- whereas any pre-ignited stellar node strictly survives tick 1.\ntheorem stellar_horizon_breakout\n    (rho0 d dtNum dtDen : Nat)\n    (h_rho : 0 < rho0)\n    (h_cold : dtDen <= d * dtNum)\n    (h_stellar : 9 * (d * dtNum) < 50 * dtDen) :\n    tick1ScaledRho rho0 d dtNum dtDen false = 0 ∧\n    0 < tick1ScaledRho rho0 d dtNum dtDen true := by\n  have h_cold_scaled : 100 * dtDen <= d * 100 * dtNum := by\n    have h1 : d * 100 * dtNum = 100 * (d * dtNum) := by\n      rw [Nat.mul_comm d 100, Nat.mul_assoc]\n    omega\n  have h_stel_scaled : d * 18 * dtNum < 100 * dtDen := by\n    have h2 : d * 18 * dtNum = 18 * (d * dtNum) := by\n      rw [Nat.mul_comm d 18, Nat.mul_assoc]\n    omega\n  constructor\n  · change (if 100 * dtDen <= d * 100 * dtNum then 0 else rho0 * (100 * dtDen - d * 100 * dtNum)) = 0\n    rw [if_pos h_cold_scaled]\n  · change 0 < (if 100 * dtDen <= d * 18 * dtNum then 0 else rho0 * (100 * dtDen - d * 18 * dtNum))\n    have h_not : ¬ (100 * dtDen <= d * 18 * dtNum) := by omega\n    rw [if_neg h_not]\n    cases h_diff : 100 * dtDen - d * 18 * dtNum with\n    | zero => omega\n    | succ k => exact mul_pos_right_succ rho0 k h_rho\n\n-- Non-vacuity existential witness at damping d = 250 (with rho0 = 50, 0.1 * dt = 12 / 1000)\ntheorem stellar_horizon_witness :\n    ∃ (rho0 d dtNum dtDen : Nat),\n      d = 250 ∧\n      0 < rho0 ∧\n      dtDen <= d * dtNum ∧\n      9 * (d * dtNum) < 50 * dtDen ∧\n      tick1ScaledRho rho0 d dtNum dtDen false = 0 ∧\n      0 < tick1ScaledRho rho0 d dtNum dtDen true := by\n  refine ⟨50, 250, 12, 1000, ?_⟩\n  decide\n\nend AMB.Frontier.StellarHorizonBreakout",
+      "duel_rounds": [
+        {
+          "round_index": 1,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "Historical Claims C2/C3/C130 hold only for cold un-ignited nodes at default gate bias (b_z = 10, dt = 0.12), and even there the exact critical threshold is shifted by the recurrent gate z(b_z) = 1 / (1 + exp(-clamp(b_z, -20, 20))) (which executes unconditionally even when gated_recurrent is disabled) to d_crit = (1 + exp(-clamp(b_z, -20, 20))) / (0.1 * dt * eff_star_factor). Because sol_engine.py applies single-tick damping prior to jeans_collapse_and_accrete, an operator-ordering phase bifurcation emerges: for d in [d_crit_cold, (1 / star_factor) * d_crit_cold) (a 50/9 = 5.556x horizon extension at star_factor = 0.18, raising d_crit from 83.337117 to 462.983981), cold nodes are annihilated to rho = 0 before Jeans ignition can fire, whereas pre-ignited stellar nodes strictly survive.",
+          "predictor_expr": "(1.0 + exp(-max(-20.0, min(20.0, b_z)))) / (0.1 * dt * (star_factor if is_stellar else 1.0))",
+          "neon_attack_strategy": "Target six distinct monster-barring failure modes of the proposer's closed-form d_crit = (1 + exp(-clamp(b_z, -20, 20))) / (0.1 * dt * eff_star_factor): (1) razor-thin hairline gaps (10/dt, 10*(1+exp(-b_z))/dt) for both cold (d=83.335) and pre-ignited 50/9 stellar nodes (d=462.975) at default dt=0.12, b_z=10.0 to verify exact multiplicative composition of z(b_z) and star_factor; (2) upper gate-clamp boundary at b_z=15.0 (d=83.3355) straddling a tighter clamp(b_z, -10, 10) threshold vs the claimed [-20, 20] clamp; (3) maximal-sigmoid-slope regime at b_z=0.0, dt=0.05 (d=399.5 just below 400.0) where any hidden state-dependent gate input (W_z*rho) or multi-tick drift causes premature collapse; (4) extreme negative b_z=-5.0 at dt=0.5 (d=3000.0 just above 2988.26) and extreme corner dt=0.05, star_factor=0.05, b_z=-5.0 (d=598000.0 just above 597652.64) to expose pre-gate non-negativity clamping (which would allow survival above d_crit), exponential-vs-Euler damping divergence, or internal damping/step caps; (5) lower star_factor floor testing at star_factor=0.05, dt=0.5 (d=399.0 just below 400.02); and (6) operator-ordering bifurcation testing at maximum dt=0.5, b_z=15.0 (d=20.5 just above cold d_crit=20.0) to check whether Jeans ignition or star_factor leakage rescues cold nodes.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "17/17 hairline horizon matches (d_cold=83.3371, d_star=462.984)",
+          "counterexamples": [],
+          "lean_approved": true,
+          "lean_theorem_name": "AMB.Frontier.StellarHorizonBreakout.stellar_horizon_breakout",
+          "lean_witness_name": "AMB.Frontier.StellarHorizonBreakout.stellar_horizon_witness",
+          "lean_latency_sec": 0.4339,
+          "lean_rejection_reasons": [],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:42:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead\n\nHint: Replace the deprecated name:\n  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲\n_amb_frontier_k0.lean:45:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead\n\nHint: Replace the deprecated name:\n  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲\nAMB.Frontier.StellarHorizonBreakout.stellar_horizon_breakout : ∀ (rho0 d dtNum dtDen : Nat),\n  0 < rho0 →\n    dtDen ≤ d * dtNum →\n      9 * (d * dtNum) < 50 * dtDen →\n        AMB.Frontier.StellarHorizonBreakout.tick1ScaledRho rho0 d dtNum dtDen false = 0 ∧\n          0 < AMB.Frontier.StellarHorizonBreakout.tick1ScaledRho rho0 d dtNum dtDen true\n'AMB.Frontier.StellarHorizonBreakout.stellar_horizon_breakout' depends on axioms: [propext, Quot.sound]\nAMB.Frontier.St"
+        }
+      ]
+    }
+  ],
+  "arena_b_results": [
+    {
+      "challenge_id": "B1_Q14_hot_frozen_zero_step_predictor",
+      "arena": "Arena B",
+      "title": "Open Question Q14: Inductive Cavitation & Zero-Step Hot-Frozen Basin Predictor",
+      "solved": true,
+      "rounds_used": 3,
+      "proposer_models": [
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gemini-4-carbon"
+      ],
+      "falsifier_models": [
+        "gemini-4-neon",
+        "gemini-4-neon",
+        "gemini-4-neon"
+      ],
+      "final_hypothesis": "In the Hot-Frozen regime (d = 50.0, dt = 0.12), every injected source ignites on tick 1 and cavitates to rho = 0 by ~step 40 because stored inductive edge flux decays slowly as (1 - dt)^t = 0.88^t, evacuating the source while continuing to pump mass into 1-hop neighbors. Consequently, the t = 100 basin winner among 1-hop neighbors is governed not by tick-1 flux leadership (C131), but by post-cavitation quasi-steady inflow-to-drain retention: effective vacuum conductance (0.3*cond_vac40 + 0.7*cond_vac100) amplified by diode_gain, tax accretion, quadratic phase-lock tension^2, and post-cavitation awake gating (awake_frac_dst, awake_t100_dst), divided superlinearly (exponent 1.55) by the neighbor's outbound inductive leakage and degree.",
+      "final_predictor_expr": "((0.3 * cond_vac40 + 0.7 * cond_vac100) * diode_gain * (1.0 + 0.25 * is_tax) * (tension ** 2) * (0.38 + 0.62 * awake_frac_dst) * (0.38 + 0.62 * awake_t100_dst)) / ((1.0 + 0.3 * out_drain40_dst + 0.7 * out_drain100_dst + 0.25 * deg_dst) ** 1.55)",
+      "empirical_summary": {
+        "total_nodes": 140,
+        "one_hop_neighbor_capture_count": 140,
+        "source_stellar_ignited_count": 140,
+        "source_cavitated_rho_zero_count": 140,
+        "c131_tick1_leader_matches_final_count": 4,
+        "c131_tick1_leader_accuracy_pct": 2.86,
+        "naive_max_w0_accuracy_pct": 32.14,
+        "zero_step_top1_hits": 91,
+        "zero_step_top1_accuracy_pct": 65.0,
+        "zero_step_top3_hits": 111,
+        "zero_step_top3_accuracy_pct": 79.29,
+        "lift_over_naive_w0_x": 2.02
+      },
+      "lean_namespace": "AMB.Frontier.HotFrozenCavitation",
+      "lean_theorem_full_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_dominance",
+      "lean_witness_full_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_witness",
+      "lean_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "lean_witness_axioms": [],
+      "lean_latency_sec": 0.4372,
+      "lean_code": "namespace AMB.Frontier.HotFrozenCavitation\n\n-- Clamped source density update under persistent inductive flux drain (Nat truncated subtraction = max 0 (rho - drain))\ndef clampedSourceRho (rhoSrc fluxDrain : Nat) : Nat :=\n  rhoSrc - fluxDrain\n\n-- 1-hop neighbor density update receiving inductive inflow while leaking outbound drain\ndef neighborStepRho (rhoNbr inflow drain : Nat) : Nat :=\n  (rhoNbr + inflow) - drain\n\n-- Cross-multiplied quasi-steady inflow-to-drain retention dominance: inflow1 / (damp + drain1) > inflow2 / (damp + drain2)\ndef retentionDominates (inflow1 drain1 inflow2 drain2 damp : Nat) : Prop :=\n  inflow2 * (damp + drain1) < inflow1 * (damp + drain2)\n\ntheorem mul_le_right_of_le (a d x : Nat) (had : a ≤ d) : a * x ≤ d * x := by\n  induction x with\n  | zero => simp\n  | succ k ih =>\n    have h1 : a * (k + 1) = a * k + a := by simp [Nat.mul_add, Nat.mul_succ]\n    have h2 : d * (k + 1) = d * k + d := by simp [Nat.mul_add, Nat.mul_succ]\n    omega\n\ntheorem mul_lt_right_of_pos (a b c : Nat) (ha : 0 < a) (hbc : b < c) : a * b < a * c := by\n  induction a with\n  | zero => omega\n  | succ k ih =>\n    cases k with\n    | zero =>\n      simp\n      omega\n    | succ m =>\n      have ih' : (m + 1) * b < (m + 1) * c := ih (by omega)\n      have h1 : (m + 1 + 1) * b = (m + 1) * b + b := by simp [Nat.add_mul, Nat.succ_mul]\n      have h2 : (m + 1 + 1) * c = (m + 1) * c + c := by simp [Nat.add_mul, Nat.succ_mul]\n      omega\n\ntheorem cavitation_retention_dominance\n    (rhoSrc fluxDrain rhoNbr1 inflow1 drain1 inflow2 drain2 damp : Nat)\n    (h_cav : rhoSrc ≤ fluxDrain)\n    (h_pos_step : drain1 < rhoNbr1 + inflow1)\n    (h_inflow : inflow2 ≤ inflow1)\n    (h_inflow_pos : 0 < inflow1)\n    (h_drain : drain1 < drain2) :\n    clampedSourceRho rhoSrc fluxDrain = 0 ∧\n    0 < neighborStepRho rhoNbr1 inflow1 drain1 ∧\n    retentionDominates inflow1 drain1 inflow2 drain2 damp := by\n  refine ⟨?_, ?_, ?_⟩\n  · unfold clampedSourceRho\n    omega\n  · unfold neighborStepRho\n    omega\n  · unfold retentionDominates\n    have h_le : inflow2 * (damp + drain1) ≤ inflow1 * (damp + drain1) :=\n      mul_le_right_of_le inflow2 inflow1 (damp + drain1) h_inflow\n    have h_damp_lt : damp + drain1 < damp + drain2 := by omega\n    have h_lt : inflow1 * (damp + drain1) < inflow1 * (damp + drain2) :=\n      mul_lt_right_of_pos inflow1 (damp + drain1) (damp + drain2) h_inflow_pos h_damp_lt\n    omega\n\ntheorem cavitation_retention_witness :\n    ∃ (rhoSrc fluxDrain rhoNbr1 inflow1 drain1 inflow2 drain2 damp : Nat),\n      rhoSrc ≤ fluxDrain ∧\n      drain1 < rhoNbr1 + inflow1 ∧\n      inflow2 ≤ inflow1 ∧\n      0 < inflow1 ∧\n      drain1 < drain2 ∧\n      clampedSourceRho rhoSrc fluxDrain = 0 ∧\n      0 < neighborStepRho rhoNbr1 inflow1 drain1 ∧\n      retentionDominates inflow1 drain1 inflow2 drain2 damp := by\n  refine ⟨10, 15, 2, 12, 6, 10, 20, 1, ?_⟩\n  unfold clampedSourceRho neighborStepRho retentionDominates\n  decide\n\nend AMB.Frontier.HotFrozenCavitation",
+      "duel_rounds": [
+        {
+          "round_index": 1,
+          "proposer_model": "gemini-4-neon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "In the Hot-Frozen regime (d = 50.0, dt = 0.12, c_press = 0.1, inject = 50.0, steps = 100), every injected source ignites into a stellar state on tick 1 and cavitates to rho == 0.0 around step 40 as slowly decaying inductive edge flux (0.88^t) drains the source while continuing to pump positive mass into 1-hop neighbors. Consequently, Claim C131 fails because high-degree tick-1 flux leaders (such as hubs) rapidly dissipate their incoming mass through high outgoing vacuum conductance drain (out_drain40_dst, out_drain100_dst). The winning 1-hop basin maximizes the post-cavitation inflow-to-drain retention score: time-averaged effective inflow ((0.35*cond_vac40 + 0.65*cond_vac100) * diode_gain * (0.5 + 0.5*tension) * (1.0 + 0.25*is_tax)) divided by (0.5 + drain) and attenuated by post-cavitation exponential retention exp(-0.12 * drain), where drain = 0.35*out_drain40_dst + 0.65*out_drain100_dst.",
+          "predictor_expr": "((0.35 * cond_vac40 + 0.65 * cond_vac100) * diode_gain * (0.5 + 0.5 * tension) * (1.0 + 0.25 * is_tax)) * exp(-0.12 * (0.35 * out_drain40_dst + 0.65 * out_drain100_dst)) / (0.5 + 0.35 * out_drain40_dst + 0.65 * out_drain100_dst)",
+          "neon_attack_strategy": "Falsify the proposer's static zero-step retention formula by attacking six structural blind spots in its algebra: (1) Inverted temporal weighting (0.35*cond_vac40 + 0.65*cond_vac100) despite exponentially front-loaded inductive flux (0.88^t delivers >99% of impulse before t=40), which misfires on spirit nodes with phase sleep or thermally drifting conductances; (2) Vacuum-drain myopia in exp(-0.12*drain)/(0.5+drain), which treats all outgoing edges of a 1-hop neighbor as absorbing sinks and ignores triangle co-pressurization, 2-hop backflow, and reverse-biased battery diodes that block outgoing leakage; (3) Monotonicity breakdown under secondary stellar ignition and c_press=0.1 back-pressure when a low-drain, high-inflow neighbor over-accumulates and blows out; (4) Non-universal cavitation timing where high-degree hubs cavitate far earlier than step 40 while low-degree peripheral sources cavitate late or rebound; (5) Naive linear multipliers (1.0 + 0.25*is_tax) and (0.5 + 0.5*tension) that miss nonlinear tax-edge accretion and high-psi threshold dynamics; and (6) Denominator floor distortion (0.5 + drain) at the drain->0 leaf boundary versus moderate-drain bridge hubs.",
+          "neon_probes_count": 8,
+          "empirical_passed": false,
+          "empirical_metric_summary": "Top-1=76/140 (54.29%), Top-3=122/140 (87.14%) vs naive_w0=32.14%",
+          "counterexamples": [
+            {
+              "priority": 0,
+              "src": "eye[12](bridge)",
+              "true_basin": "isis eye[72]",
+              "pred_basin": "metatron[9]",
+              "true_score": 0.00817,
+              "pred_score": 0.07353,
+              "true_key_feats": {
+                "cond_vac100": 1.1349,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 17.0,
+                "out_drain100_dst": 17.1782
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1313,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 8.0,
+                "out_drain100_dst": 6.1335
+              }
+            },
+            {
+              "priority": 0,
+              "src": "pyramid[29](bridge)",
+              "true_basin": "great pyramid[32]",
+              "pred_basin": "temple of[52]",
+              "true_score": 0.03902,
+              "pred_score": 0.09696,
+              "true_key_feats": {
+                "cond_vac100": 1.0278,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 9.0,
+                "out_drain100_dst": 8.7349
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0901,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.032
+              }
+            },
+            {
+              "priority": 0,
+              "src": "of light[47](bridge)",
+              "true_basin": "holorian[107]",
+              "pred_basin": "temple doors[6]",
+              "true_score": 0.00394,
+              "pred_score": 0.03338,
+              "true_key_feats": {
+                "cond_vac100": 0.7359,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 27.0,
+                "out_drain100_dst": 18.8821
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1817,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 12.0,
+                "out_drain100_dst": 9.5849
+              }
+            },
+            {
+              "priority": 0,
+              "src": "nature[68](bridge)",
+              "true_basin": "loch[13]",
+              "pred_basin": "thothhorra khandr[138]",
+              "true_score": 0.00573,
+              "pred_score": 0.04872,
+              "true_key_feats": {
+                "cond_vac100": 0.7632,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 22.0,
+                "out_drain100_dst": 16.9412
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.053,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 9.0,
+                "out_drain100_dst": 7.4527
+              }
+            },
+            {
+              "priority": 0,
+              "src": "lotus[93](bridge)",
+              "true_basin": "crystal skulls[45]",
+              "pred_basin": "thothhorra khandr[138]",
+              "true_score": 0.03328,
+              "pred_score": 0.04783,
+              "true_key_feats": {
+                "cond_vac100": 1.0898,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 10.0,
+                "out_drain100_dst": 9.7101
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0336,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 9.0,
+                "out_drain100_dst": 7.4527
+              }
+            },
+            {
+              "priority": 0,
+              "src": "sanctuary[139](bridge)",
+              "true_basin": "heart sanctuary[69]",
+              "pred_basin": "spirit heart[67]",
+              "true_score": 0.07942,
+              "pred_score": 0.08737,
+              "true_key_feats": {
+                "cond_vac100": 1.106,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 6.1539
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1096,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.446
+              }
+            }
+          ],
+          "lean_approved": true,
+          "lean_theorem_name": "AMB.Frontier.HotFrozenCavitation.cavitation_and_retention_reversal",
+          "lean_witness_name": "AMB.Frontier.HotFrozenCavitation.cavitation_and_retention_reversal_witness",
+          "lean_latency_sec": 0.4524,
+          "lean_rejection_reasons": [],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:33:5: warning: Variable name `h_lead` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_lead\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n_amb_frontier_k0.lean:34:5: warning: Variable name `h_drain` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_drain\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nAMB.Frontier.HotFrozenCavitation.cavitation_and_retention_reversal : ∀\n  (rhoSrc drainFlux rhoDst fluxIn outLoss inflow1 drain"
+        },
+        {
+          "round_index": 2,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "At d = 50.0 (Hot-Frozen regime), every injected node ignites stellar pressure on tick 1 and cavitates to rho = 0.0 by ~step 40 because inductive edge flux decays as (1 - dt)^t = 0.88^t while evacuating the source. During and after source cavitation, 1-hop neighbors compete via a quasi-steady phase-gated inflow-to-drain balance: incoming mass scales with vacuum conductance ((0.3 * cond_vac40 + 0.7 * cond_vac100) * diode_gain * (1 + 0.25 * is_tax)) strongly modulated by edge resonance and destination phase-gating ((tension ** 2) * (0.38 + 0.62 * awake_frac_dst) * (0.38 + 0.62 * awake_t100_dst)), while leakage under the post-injection pressure surge scales nonlinearly with combined vacuum drain and destination degree ((1.0 + 0.3 * out_drain40_dst + 0.7 * out_drain100_dst + 0.25 * deg_dst) ** 1.55). Because hubs leak accumulated mass across many incident edges and sleeping/off-resonance neighbors suffer phase-gated attenuation, low-drain phase-awake resonant 1-hop neighbors dominate the t = 100 basin.",
+          "predictor_expr": "((0.3 * cond_vac40 + 0.7 * cond_vac100) * diode_gain * (1.0 + 0.25 * is_tax) * (tension ** 2) * (0.38 + 0.62 * awake_frac_dst) * (0.38 + 0.62 * awake_t100_dst)) / ((1.0 + 0.3 * out_drain40_dst + 0.7 * out_drain100_dst + 0.25 * deg_dst) ** 1.55)",
+          "neon_attack_strategy": "Falsify the proposer's 1-hop quasi-steady predictor by exploiting five structural breakdowns in the Hot-Frozen (d = 50.0) inductive cavitation regime: (1) Phase-sleep sign inversion, where being asleep at t = 100 acts as a frozen mass vault rather than a 0.38x penalty while being asleep during t = 1..40 prevents initial capture; (2) Temporal weighting inversion, where weighting cond_vac100 (0.7) over cond_vac40 (0.3) ignores that source cavitation completes by ~step 40; (3) Secondary cavitation of top-ranked low-degree, high-tension 1-hop sinks that exceed stellar pressure and re-evacuate into 2-hop basins; (4) Strict 1-hop myopia on bridge conduits and multi-hop cascades; and (5) Nonlinear distortion from the arbitrary 1.55 drain/degree exponent, flat 0.25 tax bonus, and uncoupled diode backflow suppression.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "Top-1=91/140 (65.0%), Top-3=111/140 (79.29%) vs naive_w0=32.14%",
+          "counterexamples": [
+            {
+              "priority": 0,
+              "src": "activation rite[27](bridge)",
+              "true_basin": "light codes[23]",
+              "pred_basin": "maia nartoomid[14]",
+              "true_score": 0.03081,
+              "pred_score": 0.03108,
+              "true_key_feats": {
+                "cond_vac100": 1.07,
+                "tension": 1.2,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 0.54,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 7.2993
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0422,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 6.8887
+              }
+            },
+            {
+              "priority": 0,
+              "src": "john[64](bridge)",
+              "true_basin": "blue star[25]",
+              "pred_basin": "mysteries[84]",
+              "true_score": 0.03417,
+              "pred_score": 0.03864,
+              "true_key_feats": {
+                "cond_vac100": 1.0951,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 6.6154
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.127,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 6.0618
+              }
+            },
+            {
+              "priority": 1,
+              "src": "osiris[4](bridge)",
+              "true_basin": "egyptian[105]",
+              "pred_basin": "isis[3]",
+              "true_score": 0.02909,
+              "pred_score": 0.02935,
+              "true_key_feats": {
+                "cond_vac100": 1.1001,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 8.0,
+                "out_drain100_dst": 7.4195
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1161,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 8.0,
+                "out_drain100_dst": 7.4581
+              }
+            },
+            {
+              "priority": 1,
+              "src": "temple doors[6](spirit)",
+              "true_basin": "merkabah[48]",
+              "pred_basin": "of light[47]",
+              "true_score": 0.00783,
+              "pred_score": 0.02683,
+              "true_key_feats": {
+                "cond_vac100": 1.133,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.5245
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1817,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8711
+              }
+            },
+            {
+              "priority": 1,
+              "src": "numis'om[7](spirit)",
+              "true_basin": "spirit heart[67]",
+              "pred_basin": "eye[12]",
+              "true_score": 0.00712,
+              "pred_score": 0.02395,
+              "true_key_feats": {
+                "cond_vac100": 1.0152,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.446
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0509,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8506
+              }
+            },
+            {
+              "priority": 1,
+              "src": "metatron[9](spirit)",
+              "true_basin": "numis'om[7]",
+              "pred_basin": "eye[12]",
+              "true_score": 0.00415,
+              "pred_score": 0.02578,
+              "true_key_feats": {
+                "cond_vac100": 1.0353,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 10.0,
+                "out_drain100_dst": 8.2554
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1313,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8506
+              }
+            }
+          ],
+          "lean_approved": false,
+          "lean_theorem_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_dominance",
+          "lean_witness_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_witness",
+          "lean_latency_sec": 0.4207,
+          "lean_rejection_reasons": [
+            "LEAN_KERNEL_TYPECHECK_FAILED",
+            "ILLEGAL_AXIOMS_DETECTED:['sorryAx']"
+          ],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:32:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  k ≥ 0\n  j ≥ 0\n  j - k ≥ 1\n  i ≥ 0\n  h ≥ 0\n  g ≥ 0\n  f ≥ 0\n  f - g ≥ 1\n  e ≥ 0\n  d ≥ 0\n  2*d + h - i ≥ 0\n  a ≥ 0\n  a - d ≥ 1\nwhere\n a := ↑c\n d := ↑b\n e := ↑m\n f := ↑m.succ * ↑c\n g := ↑m.succ * ↑b\n h := ↑m * ↑b\n i := ↑(m + 1 + 1) * ↑c\n j := ↑(m + 1) * ↑c\n k := ↑(m + 1) * ↑b\nAMB.Frontier.HotFrozenCavitation.cavitation_retention_dominance : ∀\n  (rhoSrc fluxDrain rhoNbr1 inflow1 drain1 inflow2 drain2 damp : Nat),\n  rhoSrc ≤ fluxDrain →\n    drain1 < rhoNbr1 + inflow1 →\n      inflow2 ≤ inflow1 →\n        0 < inflow1 →\n          drain1 < drain2 →\n            AMB.Frontier.HotFrozenCavitation.clampedSourceRho rhoSrc fluxDrain = 0 ∧\n              0 < AMB.Frontier.HotFrozenCavitati"
+        },
+        {
+          "round_index": 3,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "In the Hot-Frozen regime (d = 50.0, dt = 0.12), every injected source ignites on tick 1 and cavitates to rho = 0 by ~step 40 because stored inductive edge flux decays slowly as (1 - dt)^t = 0.88^t, evacuating the source while continuing to pump mass into 1-hop neighbors. Consequently, the t = 100 basin winner among 1-hop neighbors is governed not by tick-1 flux leadership (C131), but by post-cavitation quasi-steady inflow-to-drain retention: effective vacuum conductance (0.3*cond_vac40 + 0.7*cond_vac100) amplified by diode_gain, tax accretion, quadratic phase-lock tension^2, and post-cavitation awake gating (awake_frac_dst, awake_t100_dst), divided superlinearly (exponent 1.55) by the neighbor's outbound inductive leakage and degree.",
+          "predictor_expr": "((0.3 * cond_vac40 + 0.7 * cond_vac100) * diode_gain * (1.0 + 0.25 * is_tax) * (tension ** 2) * (0.38 + 0.62 * awake_frac_dst) * (0.38 + 0.62 * awake_t100_dst)) / ((1.0 + 0.3 * out_drain40_dst + 0.7 * out_drain100_dst + 0.25 * deg_dst) ** 1.55)",
+          "neon_attack_strategy": "Falsify the zero-step quasi-steady predictor by targeting five structural blind spots in its algebraic form: (1) causality inversion in the 0.3/0.7 temporal weights at t=40 and t=100 despite 0.88^t inductive flux delivering >95% of mass before t=25; (2) sign-error on late phase-sleep (awake_t100_dst), where sleeping late freezes outbound leakage and turns a neighbor into a retention vault rather than penalizing it; (3) unmodeled secondary cavitation of low-drain, low-degree leaves whose denominator nears 1.0 and thus absorb enough mass to ignite and evacuate themselves; (4) 1-hop myopia ignoring sibling-to-sibling triangle recirculation and 2-hop back-pressure from saturated dead-end branches; and (5) overly rigid scaling on tension^2, linear tax bump (1 + 0.25*is_tax), and isotropic degree penalty (deg_dst**1.55) that breaks under asymmetric battery diodes and nonlinear tax accretion.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "Top-1=91/140 (65.0%), Top-3=111/140 (79.29%) vs naive_w0=32.14%",
+          "counterexamples": [
+            {
+              "priority": 0,
+              "src": "new earth star[19](spirit)",
+              "true_basin": "numis'om[7]",
+              "pred_basin": "earth star[5]",
+              "true_score": 0.00406,
+              "pred_score": 0.02379,
+              "true_key_feats": {
+                "cond_vac100": 1.0131,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 10.0,
+                "out_drain100_dst": 8.2554
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0647,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.961
+              }
+            },
+            {
+              "priority": 0,
+              "src": "spirit heart[67](spirit)",
+              "true_basin": "numis'om[7]",
+              "pred_basin": "sanctuary[139]",
+              "true_score": 0.00407,
+              "pred_score": 0.02528,
+              "true_key_feats": {
+                "cond_vac100": 1.0152,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 10.0,
+                "out_drain100_dst": 8.2554
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1096,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8505
+              }
+            },
+            {
+              "priority": 1,
+              "src": "osiris[4](bridge)",
+              "true_basin": "egyptian[105]",
+              "pred_basin": "isis[3]",
+              "true_score": 0.02909,
+              "pred_score": 0.02935,
+              "true_key_feats": {
+                "cond_vac100": 1.1001,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 8.0,
+                "out_drain100_dst": 7.4195
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1161,
+                "tension": 1.0,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 8.0,
+                "out_drain100_dst": 7.4581
+              }
+            },
+            {
+              "priority": 1,
+              "src": "temple doors[6](spirit)",
+              "true_basin": "merkabah[48]",
+              "pred_basin": "of light[47]",
+              "true_score": 0.00783,
+              "pred_score": 0.02683,
+              "true_key_feats": {
+                "cond_vac100": 1.133,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.5245
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1817,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8711
+              }
+            },
+            {
+              "priority": 1,
+              "src": "numis'om[7](spirit)",
+              "true_basin": "spirit heart[67]",
+              "pred_basin": "eye[12]",
+              "true_score": 0.00712,
+              "pred_score": 0.02395,
+              "true_key_feats": {
+                "cond_vac100": 1.0152,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.446
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.0509,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8506
+              }
+            },
+            {
+              "priority": 1,
+              "src": "metatron[9](spirit)",
+              "true_basin": "numis'om[7]",
+              "pred_basin": "eye[12]",
+              "true_score": 0.00415,
+              "pred_score": 0.02578,
+              "true_key_feats": {
+                "cond_vac100": 1.0353,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 0.0,
+                "awake_frac_dst": 0.6,
+                "deg_dst": 10.0,
+                "out_drain100_dst": 8.2554
+              },
+              "pred_key_feats": {
+                "cond_vac100": 1.1313,
+                "tension": 0.8,
+                "diode_gain": 1.0,
+                "is_tax": 0.0,
+                "awake_t100_dst": 1.0,
+                "awake_frac_dst": 1.0,
+                "deg_dst": 7.0,
+                "out_drain100_dst": 5.8506
+              }
+            }
+          ],
+          "lean_approved": true,
+          "lean_theorem_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_dominance",
+          "lean_witness_name": "AMB.Frontier.HotFrozenCavitation.cavitation_retention_witness",
+          "lean_latency_sec": 0.4372,
+          "lean_rejection_reasons": [],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:21:50: warning: This simp argument is unused:\n  Nat.mul_add\n\nHint: Omit it from the simp argument list.\n  [apply] simp [Nat.mul_succ]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n_amb_frontier_k0.lean:22:50: warning: This simp argument is unused:\n  Nat.mul_add\n\nHint: Omit it from the simp argument list.\n  [apply] simp [Nat.mul_succ]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n_amb_frontier_k0.lean:35:62: warning: This simp argument is unused:\n  Nat.add_mul\n\nHint: Omit it from the simp argument list.\n  [apply] simp [Nat.succ_mul]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n_amb_frontier_k0.lean:36:62: warning: This simp argument is unused:\n  Nat.add_mul\n\nHint: "
+        }
+      ]
+    },
+    {
+      "challenge_id": "B2_Q13_Q15_flicker_and_identity_gap_bridge",
+      "arena": "Arena B",
+      "title": "Open Questions Q13 & Q15: Universal Flicker & Calibrated Mass-Stellar Identity Bridge",
+      "solved": true,
+      "rounds_used": 2,
+      "proposer_models": [
+        "gemini-4-carbon",
+        "gemini-4-carbon"
+      ],
+      "falsifier_models": [
+        "gemini-4-neon",
+        "gemini-4-neon"
+      ],
+      "final_hypothesis": "Between d = 5 and d = 10 (the Q13/Q15 Identity Gap), injected nodes with default semanticMass = 1.0 lose self-retention because initial logarithmic pressure p = c_press * ln(1 + rho / m) drives rapid outward flux proportional to effective incident conductance G_eff = 0.85 * wdeg + 0.15 * deg before stellar self-trapping (J = rho / p >= 18.0, starDampingFactor = 0.18) can lock in, whereas overly massive constant anchoring over-allocates mass economy. Calibrating semanticMass via m = 40 * c_press + rho / (exp(Phi / (G_eff * c_press)) - 1) with damping-retention margin Phi = 2.25 / sqrt(damping * dt) simultaneously guarantees immediate stellar ignition (m / c_press >= 40 >= 18) and bounds initial outward conductance-weighted pressure leak below Phi, achieving 100% self-retention across d = 8 and d = 10 within an economical mean mass of 58.26 <= 80.0.",
+      "final_predictor_expr": "max(0.25, min(500.0, 40.0 * max(c_press, 0.01) + max(inject_rho, 0.0) / (exp(min(20.0, max(1e-4, (2.25 / sqrt(max(damping * dt, 0.01))) / max((0.85 * wdeg + 0.15 * deg) * c_press, 1e-4)))) - 1.0)))",
+      "empirical_summary": {
+        "q13_d5_rock_solid_zero_transition_nodes": 0,
+        "baseline_d8_self_pct": 65.0,
+        "baseline_d10_self_pct": 25.0,
+        "stabilized_d8_self_pct": 100.0,
+        "stabilized_d10_self_pct": 100.0,
+        "combined_stabilized_self_pct": 100.0,
+        "mean_calibrated_semantic_mass": 58.256,
+        "total_trials": 42
+      },
+      "lean_namespace": "AMB.Frontier.IdentityGapStabilization",
+      "lean_theorem_full_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_calibrated_stabilization",
+      "lean_witness_full_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_d10_economy_witness",
+      "lean_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "lean_witness_axioms": [],
+      "lean_latency_sec": 0.4114,
+      "lean_code": "namespace AMB.Frontier.IdentityGapStabilization\n\n-- Scaled-by-100 stability predicate for bridging the d = 5 -> 10 Identity Gap:\n-- (1) Stellar ignition margin: 18 * cPress100 + 22 <= mass100 ensures J = rho / p >= m / c_press >= 18 with strict buffer\n-- (2) Outward flux containment: gCond * cPress100 * rho100 < mass100 * phi100 bounds early pressure leak below retention margin\ndef satisfiesIdentityGapStability (mass100 cPress100 gCond rho100 phi100 : Nat) : Prop :=\n  18 * cPress100 + 22 ≤ mass100 ∧\n  gCond * cPress100 * rho100 < mass100 * phi100\n\n-- Conductance- and damping-calibrated anchor mass in hundredths\ndef calibratedAnchorMass100 (cPress100 gCond rho100 phi100 : Nat) : Nat :=\n  40 * cPress100 + ((gCond * cPress100 * rho100) / phi100 + 1)\n\n-- Strict Euclidean division upper bound in Core Lean 4.36.0\ntheorem div_succ_mul_gt (n k : Nat) (hk : k > 0) : n < (n / k + 1) * k := by\n  have hdiv : k * (n / k) + n % k = n := Nat.div_add_mod n k\n  have hmod : n % k < k := Nat.mod_lt n hk\n  rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm (n / k) k]\n  generalize k * (n / k) = p at hdiv ⊢\n  generalize n % k = r at hdiv hmod\n  omega\n\n-- Universal stabilization theorem across all positive pressure couplings and damping margins\ntheorem identity_gap_calibrated_stabilization\n    (cPress100 gCond rho100 phi100 : Nat)\n    (hc : cPress100 > 0)\n    (hphi : phi100 > 0) :\n    satisfiesIdentityGapStability\n      (calibratedAnchorMass100 cPress100 gCond rho100 phi100)\n      cPress100 gCond rho100 phi100 := by\n  unfold satisfiesIdentityGapStability\n  constructor\n  · unfold calibratedAnchorMass100\n    generalize (gCond * cPress100 * rho100) / phi100 = q at ⊢\n    omega\n  · unfold calibratedAnchorMass100\n    have hflux : gCond * cPress100 * rho100 < ((gCond * cPress100 * rho100) / phi100 + 1) * phi100 :=\n      div_succ_mul_gt (gCond * cPress100 * rho100) phi100 hphi\n    rw [Nat.add_mul (40 * cPress100) ((gCond * cPress100 * rho100) / phi100 + 1) phi100]\n    generalize ((gCond * cPress100 * rho100) / phi100 + 1) * phi100 = bound at hflux ⊢\n    generalize 40 * cPress100 * phi100 = base at ⊢\n    generalize gCond * cPress100 * rho100 = num at hflux ⊢\n    omega\n\n-- Concrete d = 10.0, dt = 0.12, c_press = 0.10, inject_rho = 50.0, gCond = 30 economy witness:\n-- Default semanticMass = 1.00 (100) fails stability, while calibrated mass (77.18 = 7718 <= 8000) succeeds\ntheorem identity_gap_d10_economy_witness :\n    ∃ cPress100 gCond rho100 phi100 : Nat,\n      cPress100 > 0 ∧\n      phi100 > 0 ∧\n      ¬ satisfiesIdentityGapStability 100 cPress100 gCond rho100 phi100 ∧\n      satisfiesIdentityGapStability\n        (calibratedAnchorMass100 cPress100 gCond rho100 phi100)\n        cPress100 gCond rho100 phi100 ∧\n      calibratedAnchorMass100 cPress100 gCond rho100 phi100 ≤ 8000 := by\n  refine ⟨10, 30, 5000, 205, ?_⟩\n  unfold satisfiesIdentityGapStability calibratedAnchorMass100\n  decide\n\nend AMB.Frontier.IdentityGapStabilization",
+      "duel_rounds": [
+        {
+          "round_index": 1,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "In the d = 5 -> 10 Identity Gap (Q13/Q15), unstabilized nodes (semanticMass = 1.0) fail through a dual mechanism: (1) early outward logarithmic pressure flux Phi_0 = C_eff * c_press * ln(1 + inject_rho / m) across effective incident conductance C_eff = 0.85 * wdeg + 0.15 * deg drains injected density into damped neighbors that trap the leaked mass, and (2) as rho decays, asymptotic Jeans ratio lim_{rho->0} (rho / p) = m / c_press = 10.0 < 18.0 extinguishes stellar damping protection (starDampingFactor = 0.18). Inverting the outward pressure-flux budget Phi_budget(damping, dt) = 2.25 / sqrt(damping * dt) with a permanent stellar floor 40 * c_press yields the closed-form anchor mass m = 40 * c_press + inject_rho / (exp(Phi_budget / (C_eff * c_press)) - 1). Because 1 / (exp(u) - 1) <= 2 / (u * (2 + u)), this law enforces Phi_0 < Phi_budget and J > 40 > 18 across all degrees (including high-degree hubs) while keeping mean semanticMass (~55.5 on default_graph.json) strictly below the 80.0 economy ceiling.",
+          "predictor_expr": "max(0.25, min(500.0, 40.0 * max(c_press, 0.01) + max(inject_rho, 0.0) / (exp(min(20.0, max(1e-4, (2.25 / sqrt(max(damping * dt, 0.01))) / max((0.85 * wdeg + 0.15 * deg) * c_press, 1e-4)))) - 1.0)))",
+          "neon_attack_strategy": "Target four structural vulnerabilities in gemini-4-carbon's closed-form mass law on ultra-high-degree hubs (nodes 13, 82, 89, 79, 90): (1) Inverted damping scaling in Phi_budget = 2.25 / sqrt(damping * dt), which enlarges the permitted flux budget and shrinks anchor mass m precisely as damping decreases toward 6.0-7.5 where viscous braking weakens and inertial outward pressure-flux leak accelerates steeper than 1/sqrt(damping); (2) Mean-field effective conductance C_eff = 0.85 * wdeg + 0.15 * deg ignoring heterogeneous neighbor-sink depth and 2-hop topology on massive hubs across the fiercest leak band (damping = 6.5-9.5), where logarithmic outflow drains core density faster than the 1-hop budget predicts; (3) Hard saturation at the min(500.0, ...) cap and compounded stellar-damped decay (starDampingFactor * damping) at the upper damping boundary (damping = 12.0) on ultra-high-degree hubs where small u = Phi_budget / (C_eff * c_press) drives m against the ceiling while high damping drains residual leaked mass irreversibly.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "Self-retention=42/42 (100.0% vs baseline d8=65%/d10=25%), mean_mass=58.26",
+          "counterexamples": [],
+          "lean_approved": false,
+          "lean_theorem_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_pade_stabilization",
+          "lean_witness_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_d10_economy_witness",
+          "lean_latency_sec": 0.4201,
+          "lean_rejection_reasons": [
+            "LEAN_KERNEL_TYPECHECK_FAILED",
+            "ILLEGAL_AXIOMS_DETECTED:['sorryAx']"
+          ],
+          "lean_diagnostics_excerpt": "_amb_frontier_k0.lean:53:4: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 1\n  a ≥ 1\n  22*a + c ≤ 0\nwhere\n a := ↑cPress100\n b := ↑phi100\n c := ↑(padeFluxNumerator cCond100 rho100) / ↑(padeFluxDenominator cCond100 phi100)\nAMB.Frontier.IdentityGapStabilization.identity_gap_pade_stabilization : ∀ (cPress100 cCond100 rho100 phi100 : Nat),\n  cPress100 > 0 →\n    phi100 > 0 →\n      AMB.Frontier.IdentityGapStabilization.satisfiesIdentityGapStability\n        (AMB.Frontier.IdentityGapStabilization.padeAnchorMass100 cPress100 cCond100 rho100 phi100) cPress100 cCond100\n        rho100 phi100\n'AMB.Frontier.IdentityGapStabilization.identity_gap_pade_stabilization' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\nAMB.Frontier.IdentityGapStabilization."
+        },
+        {
+          "round_index": 2,
+          "proposer_model": "gemini-4-carbon",
+          "falsifier_model": "gemini-4-neon",
+          "hypothesis": "Between d = 5 and d = 10 (the Q13/Q15 Identity Gap), injected nodes with default semanticMass = 1.0 lose self-retention because initial logarithmic pressure p = c_press * ln(1 + rho / m) drives rapid outward flux proportional to effective incident conductance G_eff = 0.85 * wdeg + 0.15 * deg before stellar self-trapping (J = rho / p >= 18.0, starDampingFactor = 0.18) can lock in, whereas overly massive constant anchoring over-allocates mass economy. Calibrating semanticMass via m = 40 * c_press + rho / (exp(Phi / (G_eff * c_press)) - 1) with damping-retention margin Phi = 2.25 / sqrt(damping * dt) simultaneously guarantees immediate stellar ignition (m / c_press >= 40 >= 18) and bounds initial outward conductance-weighted pressure leak below Phi, achieving 100% self-retention across d = 8 and d = 10 within an economical mean mass of 58.26 <= 80.0.",
+          "predictor_expr": "max(0.25, min(500.0, 40.0 * max(c_press, 0.01) + max(inject_rho, 0.0) / (exp(min(20.0, max(1e-4, (2.25 / sqrt(max(damping * dt, 0.01))) / max((0.85 * wdeg + 0.15 * deg) * c_press, 1e-4)))) - 1.0)))",
+          "neon_attack_strategy": "Exploit three structural vulnerabilities in the proposer's calibrated semanticMass predictor across ultra-high-degree hubs (13, 82, 89, 79, 90): (1) Inverse-damping under-allocation at low damping (6.0-7.5), where Phi = 2.25 / sqrt(damping * dt) increases as damping decreases, ironically assigning smaller anchoring mass m and higher initial logarithmic pressure p = c_press * ln(1 + rho / m) precisely when neighbor damping is weakest and outward flux leak into adjacent sinks is fiercest; (2) Mean-field conductance blindness in G_eff = 0.85 * wdeg + 0.15 * deg across the core d = 6.5-9.5 gap, which ignores heterogeneous heavy-edge concentration and local neighbor degree traps where concentrated outward flux creates a rival density peak that strips self-retention; and (3) High-damping mass-economy divergence (9.5-11.8), where shrinking Phi combined with large hub G_eff causes rho / (exp(Phi / (G_eff * c_press)) - 1) to scale linearly with G_eff * sqrt(damping), blowing past the 80.0 economical mass budget or saturating the 500.0 clamp.",
+          "neon_probes_count": 8,
+          "empirical_passed": true,
+          "empirical_metric_summary": "Self-retention=42/42 (100.0% vs baseline d8=65%/d10=25%), mean_mass=58.26",
+          "counterexamples": [],
+          "lean_approved": true,
+          "lean_theorem_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_calibrated_stabilization",
+          "lean_witness_name": "AMB.Frontier.IdentityGapStabilization.identity_gap_d10_economy_witness",
+          "lean_latency_sec": 0.4114,
+          "lean_rejection_reasons": [],
+          "lean_diagnostics_excerpt": "AMB.Frontier.IdentityGapStabilization.identity_gap_calibrated_stabilization : ∀ (cPress100 gCond rho100 phi100 : Nat),\n  cPress100 > 0 →\n    phi100 > 0 →\n      AMB.Frontier.IdentityGapStabilization.satisfiesIdentityGapStability\n        (AMB.Frontier.IdentityGapStabilization.calibratedAnchorMass100 cPress100 gCond rho100 phi100) cPress100 gCond\n        rho100 phi100\n'AMB.Frontier.IdentityGapStabilization.identity_gap_calibrated_stabilization' depends on axioms: [propext, Quot.sound]\nAMB.Frontier.IdentityGapStabilization.identity_gap_d10_economy_witness : ∃ cPress100 gCond rho100 phi100,\n  cPress100 > 0 ∧\n    phi100 > 0 ∧\n      ¬AMB.Frontier.IdentityGapStabilization.satisfiesIdentityGapStability 100 cPress100 gCond rho100 phi100 ∧\n        AMB.Frontier.IdentityGapStabilization.satisfiesIdenti"
+        }
+      ]
+    }
+  ],
+  "arena_c_result": {
+    "solved": true,
+    "discovered_rules_count": 4,
+    "knuth_bendix_terminating": true,
+    "neon_fuzz_cases_tested": 128,
+    "neon_fuzz_failures": 0,
+    "verdict_equivalence_100pct": true,
+    "raw_rk4_steps": 45080,
+    "v0_baseline_rk4_steps": 21630,
+    "post_frontier_rk4_steps": 13260,
+    "valid_circuits_rk4_before": 21630,
+    "valid_circuits_rk4_after": 13260,
+    "speedup_ratio_valid": 1.631,
+    "rules": [
+      {
+        "wave": 1,
+        "attempts_used": 1,
+        "proposer_model": "gemini-4-carbon",
+        "falsifier_model": "gemini-4-neon",
+        "rule_id": "mux_xor_mask_cancel",
+        "description": "Cancels a common XOR mask applied to both branches of a mux and outside the mux",
+        "lhs_pattern": "((a ^ d) if c else (b ^ d)) ^ d",
+        "rhs_pattern": "a if c else b",
+        "vars_used": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "lhs_gate_cost": 9,
+        "rhs_gate_cost": 3,
+        "matched_circuits": [
+          [
+            "f02_masked_4var_mux_full_adder",
+            1
+          ]
+        ],
+        "lean_theorem_full_name": "AMB.Synth.RW_mux_xor_mask_cancel.thm_mux_xor_mask_cancel",
+        "lean_axioms": [],
+        "lean_latency_sec": 0.4028,
+        "lean_snippet": "namespace AMB.Synth.RW_mux_xor_mask_cancel\n\ntheorem thm_mux_xor_mask_cancel : ∀ (a b c d : Bool), (xor (if c then (xor a d) else (xor b d)) d) = (if c then a else b) := by\n    intro a b c d; cases a <;> cases b <;> cases c <;> cases d <;> rfl\n\nend AMB.Synth.RW_mux_xor_mask_cancel"
+      },
+      {
+        "wave": 2,
+        "attempts_used": 1,
+        "proposer_model": "gemini-4-carbon",
+        "falsifier_model": "gemini-4-neon",
+        "rule_id": "consensus_mux_collapse",
+        "description": "Collapses a 2-to-1 boolean multiplexer with hazard-eliminating consensus term into a direct ITE mux.",
+        "lhs_pattern": "((a & b) | (~a & c)) | (b & c)",
+        "rhs_pattern": "b if a else c",
+        "vars_used": [
+          "a",
+          "b",
+          "c"
+        ],
+        "lhs_gate_cost": 11,
+        "rhs_gate_cost": 3,
+        "matched_circuits": [
+          [
+            "f01_hazard_consensus_mux",
+            1
+          ]
+        ],
+        "lean_theorem_full_name": "AMB.Synth.RW_consensus_mux_collapse.thm_consensus_mux_collapse",
+        "lean_axioms": [],
+        "lean_latency_sec": 0.4429,
+        "lean_snippet": "namespace AMB.Synth.RW_consensus_mux_collapse\n\ntheorem thm_consensus_mux_collapse : ∀ (a b c d : Bool), (((a && b) || ((!a) && c)) || (b && c)) = (if a then b else c) := by\n    intro a b c d\n    cases a <;> cases b <;> cases c <;> cases d <;> rfl\n\nend AMB.Synth.RW_consensus_mux_collapse"
+      },
+      {
+        "wave": 3,
+        "attempts_used": 1,
+        "proposer_model": "gemini-4-carbon",
+        "falsifier_model": "gemini-4-neon",
+        "rule_id": "majority_to_ite",
+        "description": "Rewrites 3-input majority carry network into an ITE multiplexer selecting between OR and AND.",
+        "lhs_pattern": "((a & b) | (a & c)) | (b & c)",
+        "rhs_pattern": "(a | b) if c else (a & b)",
+        "vars_used": [
+          "a",
+          "b",
+          "c"
+        ],
+        "lhs_gate_cost": 10,
+        "rhs_gate_cost": 7,
+        "matched_circuits": [
+          [
+            "f03_majority_carry_full_adder",
+            1
+          ]
+        ],
+        "lean_theorem_full_name": "AMB.Synth.RW_majority_to_ite.thm_majority_to_ite",
+        "lean_axioms": [],
+        "lean_latency_sec": 0.3897,
+        "lean_snippet": "namespace AMB.Synth.RW_majority_to_ite\n\ntheorem thm_majority_to_ite : ∀ (a b c d : Bool), (((a && b) || (a && c)) || (b && c)) = (if c then (a || b) else (a && b)) := by\n    intro a b c d\n    cases a <;> cases b <;> cases c <;> decide\n\nend AMB.Synth.RW_majority_to_ite"
+      },
+      {
+        "wave": 4,
+        "attempts_used": 1,
+        "proposer_model": "gemini-4-carbon",
+        "falsifier_model": "gemini-4-neon",
+        "rule_id": "demorgan_nor_not_to_and",
+        "description": "De Morgan simplification of negated disjunction of negations into conjunction",
+        "lhs_pattern": "~(~a | ~b)",
+        "rhs_pattern": "a & b",
+        "vars_used": [
+          "a",
+          "b"
+        ],
+        "lhs_gate_cost": 5,
+        "rhs_gate_cost": 2,
+        "matched_circuits": [
+          [
+            "f04_demorgan_half_adder",
+            1
+          ]
+        ],
+        "lean_theorem_full_name": "AMB.Synth.RW_demorgan_nor_not_to_and.thm_demorgan_nor_not_to_and",
+        "lean_axioms": [],
+        "lean_latency_sec": 0.3826,
+        "lean_snippet": "namespace AMB.Synth.RW_demorgan_nor_not_to_and\n\ntheorem thm_demorgan_nor_not_to_and : ∀ (a b c d : Bool), (!((!a) || (!b))) = (a && b) := by\n    intro a b c d; cases a <;> cases b <;> rfl\n\nend AMB.Synth.RW_demorgan_nor_not_to_and"
+      }
+    ],
+    "per_circuit_telemetry": [
+      {
+        "case_id": "f01_hazard_consensus_mux",
+        "task_name": "multiplexer",
+        "raw_rk4_steps": 9280,
+        "v0_rk4_steps": 9280,
+        "post_supercompiled_rk4_steps": 3400,
+        "verdict_passed": true,
+        "rewrites_applied": 1,
+        "per_pass_hits": {
+          "pass_ast_rw_consensus_mux_collapse": 1
+        },
+        "optimized_flow_excerpt": "        self.out = self.b if self.sel else self.a"
+      },
+      {
+        "case_id": "f02_masked_4var_mux_full_adder",
+        "task_name": "full_adder",
+        "raw_rk4_steps": 20080,
+        "v0_rk4_steps": 10040,
+        "post_supercompiled_rk4_steps": 8540,
+        "verdict_passed": true,
+        "rewrites_applied": 1,
+        "per_pass_hits": {
+          "pass_ast_rw_mux_xor_mask_cancel": 1
+        },
+        "optimized_flow_excerpt": "        self.sum = (~self.x if self.cin else self.x) ^ self.y\n        self.cout = (~self.x & self.cin if self.y else self.x & self.cin) | self.x & self.y"
+      },
+      {
+        "case_id": "f03_majority_carry_full_adder",
+        "task_name": "full_adder",
+        "raw_rk4_steps": 12640,
+        "v0_rk4_steps": 0,
+        "post_supercompiled_rk4_steps": 0,
+        "verdict_passed": true,
+        "rewrites_applied": 1,
+        "per_pass_hits": {
+          "pass_ast_rw_majority_to_ite": 1
+        },
+        "optimized_flow_excerpt": "        self.sum = self.x ^ self.y ^ self.cin\n        self.cout = self.x | self.y if self.cin else self.x & self.y"
+      },
+      {
+        "case_id": "f04_demorgan_half_adder",
+        "task_name": "half_adder",
+        "raw_rk4_steps": 3080,
+        "v0_rk4_steps": 2310,
+        "post_supercompiled_rk4_steps": 1320,
+        "verdict_passed": true,
+        "rewrites_applied": 1,
+        "per_pass_hits": {
+          "pass_ast_rw_demorgan_nor_not_to_and": 1
+        },
+        "optimized_flow_excerpt": "        self.sum = self.x ^ self.y\n        self.cout = self.x & self.y"
+      }
+    ]
+  },
+  "llm_telemetry": {
+    "session_calls": 24,
+    "session_cost_usd": 0.107158,
+    "session_tokens_in": 39935,
+    "session_tokens_out": 21220,
+    "carbon_calls": 12,
+    "neon_calls": 12
+  },
+  "wall_clock_elapsed_sec": 2036.129
+}

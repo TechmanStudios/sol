@@ -573,6 +573,13 @@ class SolLLM:
                             return obj, None
                     except json.JSONDecodeError:
                         continue
+            # Fallback 3: repair unescaped backslashes (e.g. Lean 4 `/\` inside JSON string literals)
+            repaired_bs = re.sub(r'\\(?!["\\/bfnrtu])', r"\\\\", text)
+            if repaired_bs != text:
+                try:
+                    return json.loads(repaired_bs), None
+                except json.JSONDecodeError:
+                    pass
             return None, f"JSON parse failed: {first_err}"
 
     def complete_json(

@@ -80,18 +80,36 @@ class SolLLMBackend:
         llm: Optional[SolLLM] = None,
         budget_overrides: Optional[Dict[str, Any]] = None,
         verbose: bool = True,
+        role_model_override: Optional[str] = None,
     ) -> None:
         default_overrides = {
             "max_tokens_per_call": 32768,
-            "max_calls_per_cycle": 250,
+            "max_calls_per_cycle": 1000,
             "max_cost_per_cycle_usd": 25.0,
-            "max_calls_per_minute": 60,
-            "max_calls_per_day": 2000,
+            "max_cost_per_day_usd": 25.0,
+            "max_calls_per_minute": 300,
+            "max_calls_per_day": 10000,
+            "timeout_sec": 240,
         }
         if budget_overrides:
             default_overrides.update(budget_overrides)
         self.llm = llm or SolLLM(budget=default_overrides, verbose=verbose)
+        self.role_model_override = role_model_override
         self.last_response_meta: Dict[str, Any] = {}
+        self.call_history: List[Dict[str, Any]] = []
+
+    @staticmethod
+    def resolve_slot_for_model(model_or_slot: Optional[str], default_slot: str = "reasoning") -> str:
+        if not model_or_slot:
+            return default_slot
+        lowered = model_or_slot.strip().lower()
+        if lowered in ("gemini-4-neon", "neon", "fallback"):
+            return "fallback"
+        if lowered in ("gemini-4-carbon", "carbon", "reasoning"):
+            return "reasoning"
+        if lowered == "primary":
+            return "primary"
+        return default_slot
 
     def complete_json_proposal(
         self,
@@ -101,16 +119,19 @@ class SolLLMBackend:
         task: str = "theorem_synthesis",
         slot: str = "reasoning",
     ) -> Tuple[Optional[Dict[str, Any]], str, str]:
+        effective_slot = self.resolve_slot_for_model(self.role_model_override, default_slot=slot)
         resp = self.llm.complete_json(
             prompt=prompt,
             system=system,
             schema=schema,
             task=task,
-            slot=slot,
+            slot=effective_slot,
         )
         self.last_response_meta = {
             "model": resp.model,
             "role": resp.role,
+            "slot_requested": effective_slot,
+            "task": task,
             "input_tokens": resp.input_tokens,
             "output_tokens": resp.output_tokens,
             "cost_usd": resp.cost_usd,
@@ -118,6 +139,7 @@ class SolLLMBackend:
             "success": resp.success,
             "error": resp.error,
         }
+        self.call_history.append(dict(self.last_response_meta))
         if resp.success and resp.model:
             if not any(tag in resp.model for tag in ALLOWED_GEMINI4_MODELS):
                 raise RuntimeError(

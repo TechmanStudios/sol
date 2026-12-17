@@ -184,3 +184,17 @@ import AMB
 #print axioms AMB.SOL.PipelineWavefrontBurnInReleaseFinalization.sol_omega_10_invariant_governance_freeze_and_strict_approve_release_docket
 #print axioms AMB.SOL.PipelineWavefrontBurnInReleaseFinalization.sol_omega_default_deny_production_gateway_and_12_invariant_system_lockdown
 #print axioms AMB.SOL.PipelineWavefrontBurnInReleaseFinalization.sol_omega_payload_preserving_finalization_docket_and_apex_level50_soundness
+
+-- SOL-AMB Frontier Discovery Lab Live Gemini 4 (Carbon vs Neon) Theorems & Non-Vacuity Witnesses
+#print axioms AMB.Frontier.JeansPhaseWall.jeans_phase_wall_bifurcation
+#print axioms AMB.Frontier.JeansPhaseWall.jeans_phase_wall_witness
+#print axioms AMB.Frontier.StellarHorizonBreakout.stellar_horizon_breakout
+#print axioms AMB.Frontier.StellarHorizonBreakout.stellar_horizon_witness
+#print axioms AMB.Frontier.HotFrozenCavitation.cavitation_retention_dominance
+#print axioms AMB.Frontier.HotFrozenCavitation.cavitation_retention_witness
+#print axioms AMB.Frontier.IdentityGapStabilization.identity_gap_calibrated_stabilization
+#print axioms AMB.Frontier.IdentityGapStabilization.identity_gap_d10_economy_witness
+#print axioms AMB.Frontier.Supercompiler.thm_mux_xor_mask_cancel
+#print axioms AMB.Frontier.Supercompiler.thm_consensus_mux_collapse
+#print axioms AMB.Frontier.Supercompiler.thm_majority_to_ite
+#print axioms AMB.Frontier.Supercompiler.thm_demorgan_nor_not_to_and
