@@ -151,18 +151,21 @@ def _load_dict(path_or_dict: Any) -> Optional[Dict[str, Any]]:
 
 def compute_waveguide_package_archive_member_digest(zf: zipfile.ZipFile, member_path: str) -> str:
     """
-    Computes SHA256 hex digest of a de-compressed zip member, parsing as JSON if possible to canonicalize.
+    Computes SHA256 hex digest of a de-compressed zip member, parsing as JSON if possible to canonicalize
+    and normalizing UTF-8 text line endings to LF to match hash_file_contents().
     """
     with zf.open(member_path) as f:
         content_bytes = f.read()
     try:
         content_str = content_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return hashlib.sha256(content_bytes).hexdigest()
+    try:
         data = json.loads(content_str)
         return hash_data(data)
     except Exception:
-        h = hashlib.sha256()
-        h.update(content_bytes)
-        return h.hexdigest()
+        normalized = content_str.replace("\r\n", "\n").replace("\r", "\n")
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def build_waveguide_package_archive_manifest_entry(
@@ -196,6 +199,16 @@ def build_waveguide_package_archive_manifest_entry(
 
     digest_match = (member_digest == expected_digest) and (member_digest != "")
     size_match = (member_size == expected_size) and (member_size != 0)
+    if not size_match and digest_match and exists and zf and expected_size > 0:
+        try:
+            with zf.open(member_path) as f:
+                content_bytes = f.read()
+            content_bytes.decode("utf-8")
+            lf_bytes = content_bytes.replace(b"\r\n", b"\n")
+            crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+            size_match = expected_size in (len(lf_bytes), len(crlf_bytes))
+        except Exception:
+            pass
 
     entry = WaveguidePackageArchiveManifestEntry(
         archive_manifest_entry_id=f"SOL-WAVEGUIDE-ARCHIVE-MANIFEST-ENTRY-{index:03d}",

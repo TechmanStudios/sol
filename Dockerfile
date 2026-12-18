@@ -74,6 +74,12 @@ RUN mkdir -p /app/tools/cloud \
     && uv pip install --no-cache ".[core,llm,cloud]"
 
 COPY --chown=soluser:soluser tools /app/tools
+COPY --chown=soluser:soluser kernel /app/kernel
+COPY --chown=soluser:soluser pure_wave /app/pure_wave
+COPY --chown=soluser:soluser csm /app/csm
+COPY --chown=soluser:soluser benchmarks /app/benchmarks
+COPY --chown=soluser:soluser diagnostics /app/diagnostics
+COPY --chown=soluser:soluser scratch /app/scratch
 COPY --chown=soluser:soluser solKnowledge /app/solKnowledge
 COPY --chown=soluser:soluser KB/sample_kb.md /app/KB/sample_kb.md
 

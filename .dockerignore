@@ -28,7 +28,10 @@ data/
 sol_diagnostics/
 solData/
 sol3d_frames/
-scratch/
+scratch/*
+!scratch/hybrid_subsystem_framework.py
+!scratch/logos_compiler.py
+!scratch/lumina_compiler.py
 tests/
 _tools/
 sandBox/

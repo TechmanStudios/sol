@@ -1,22 +1,22 @@
 # Dream Ledger
 
-Generated: 2026-06-17T05:49:10.999865+00:00
-Nights analyzed: 173 | Cross-night findings: 2324
+Generated: 2026-12-18T17:37:50.828800+00:00
+Nights analyzed: 386 | Cross-night findings: 5006
 
 ## Latest nights
 
 | Night | Sources | Replays | New | Reinf | Decay | Unique basins | Stable | Score (mean / max) |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| DS-20260617-054638 | 5 | 15 | 8 | 0 | 32 | 13 | 13 | 0.289 / 0.746 |
-| DS-20260616-055738 | 5 | 15 | 8 | 1 | 31 | 13 | 13 | 0.319 / 0.823 |
-| DS-20260615-082040 | 3 | 9 | 5 | 1 | 30 | 13 | 13 | 0.525 / 0.900 |
-| DS-20260615-055542 | 5 | 15 | 5 | 1 | 30 | 13 | 13 | 0.176 / 0.454 |
-| DS-20260614-054052 | 5 | 15 | 5 | 1 | 30 | 13 | 13 | 0.194 / 0.502 |
-| DS-20260613-053714 | 5 | 15 | 6 | 1 | 29 | 13 | 13 | 0.215 / 0.554 |
-| DS-20260612-054101 | 5 | 15 | 6 | 1 | 28 | 13 | 13 | 0.237 / 0.612 |
-| DS-20260611-054158 | 5 | 15 | 6 | 1 | 28 | 13 | 13 | 0.262 / 0.675 |
-| DS-20260610-053848 | 5 | 15 | 4 | 1 | 29 | 13 | 13 | 0.289 / 0.746 |
-| DS-20260609-052853 | 5 | 15 | 2 | 1 | 28 | 13 | 13 | 0.319 / 0.824 |
+| DS-20261218-040952 | 5 | 15 | 5 | 1 | 29 | 13 | 13 | 0.237 / 0.612 |
+| DS-20261217-185623 | 1 | 2 | 3 | 0 | 4 | 4 | 4 | 0.350 / 0.350 |
+| DS-20261217-041023 | 5 | 15 | 5 | 2 | 28 | 13 | 13 | 0.262 / 0.675 |
+| DS-20261216-223047 | 1 | 3 | 3 | 0 | 32 | 6 | 6 | 0.000 / 0.000 |
+| DS-20261216-222914 | 1 | 3 | 3 | 0 | 33 | 6 | 6 | 0.000 / 0.000 |
+| DS-20261216-040956 | 5 | 15 | 5 | 1 | 28 | 13 | 13 | 0.289 / 0.746 |
+| DS-20261215-041247 | 5 | 15 | 6 | 0 | 29 | 13 | 13 | 0.319 / 0.823 |
+| DS-20261214-063344 | 3 | 9 | 7 | 0 | 28 | 13 | 13 | 0.525 / 0.900 |
+| DS-20261214-041415 | 5 | 15 | 10 | 0 | 29 | 13 | 13 | 0.176 / 0.454 |
+| DS-20261213-041236 | 5 | 15 | 8 | 0 | 30 | 13 | 13 | 0.194 / 0.502 |
 
 ## New / recurring stable basins
 
@@ -25,34 +25,35 @@ Nights analyzed: 173 | Cross-night findings: 2324
 | `basin:0d23b5e8` | recurring_basin | ✓ | ★ | 6 | 7 | Basin mass_hash=0d23b5e8 observed on 6 night(s) across 7 source cortex session(s); stable on 6 night(s). |
 | `basin:6cb5e793` | recurring_basin | ✓ | ★ | 6 | 6 | Basin mass_hash=6cb5e793 observed on 6 night(s) across 6 source cortex session(s); stable on 6 night(s). |
 | `basin:6339d8ff` | recurring_basin | ✓ | ★ | 5 | 7 | Basin mass_hash=6339d8ff observed on 5 night(s) across 7 source cortex session(s); stable on 5 night(s). |
+| `basin:33d0336b` | recurring_basin | ✓ | ★ | 4 | 5 | Basin mass_hash=33d0336b observed on 4 night(s) across 5 source cortex session(s); stable on 4 night(s). |
 | `basin:44ef3b24` | recurring_basin | ✓ | ★ | 4 | 6 | Basin mass_hash=44ef3b24 observed on 4 night(s) across 6 source cortex session(s); stable on 4 night(s). |
 | `basin:7a295027` | recurring_basin | ✓ | ★ | 4 | 6 | Basin mass_hash=7a295027 observed on 4 night(s) across 6 source cortex session(s); stable on 4 night(s). |
+| `basin:7a7d19f6` | recurring_basin | ✓ | ★ | 4 | 10 | Basin mass_hash=7a7d19f6 observed on 4 night(s) across 10 source cortex session(s); stable on 4 night(s). |
+| `basin:ab36083e` | recurring_basin | ✓ | ★ | 4 | 14 | Basin mass_hash=ab36083e observed on 4 night(s) across 14 source cortex session(s); stable on 4 night(s). |
+| `basin:ee5d8909` | recurring_basin | ✓ | ★ | 4 | 11 | Basin mass_hash=ee5d8909 observed on 4 night(s) across 11 source cortex session(s); stable on 4 night(s). |
+| `basin:188734be` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=188734be observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
 | `basin:558e9722` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=558e9722 observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
 | `basin:55abb7ef` | recurring_basin | ✓ | ★ | 3 | 6 | Basin mass_hash=55abb7ef observed on 3 night(s) across 6 source cortex session(s); stable on 3 night(s). |
 | `basin:611cc53d` | recurring_basin | ✓ | ★ | 3 | 6 | Basin mass_hash=611cc53d observed on 3 night(s) across 6 source cortex session(s); stable on 3 night(s). |
 | `basin:733a3b6b` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=733a3b6b observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
-| `basin:7a7d19f6` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=7a7d19f6 observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
+| `basin:74b4d5b7` | recurring_basin | ✓ | ★ | 3 | 10 | Basin mass_hash=74b4d5b7 observed on 3 night(s) across 10 source cortex session(s); stable on 3 night(s). |
 | `basin:843f2c24` | recurring_basin | ✓ | ★ | 3 | 6 | Basin mass_hash=843f2c24 observed on 3 night(s) across 6 source cortex session(s); stable on 3 night(s). |
 | `basin:b6660578` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=b6660578 observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
 | `basin:c057bf0f` | recurring_basin | ✓ | ★ | 3 | 6 | Basin mass_hash=c057bf0f observed on 3 night(s) across 6 source cortex session(s); stable on 3 night(s). |
 | `basin:c5b94d9d` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=c5b94d9d observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
 | `basin:cf52afe5` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=cf52afe5 observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
-| `basin:d42df9d2` | recurring_basin | ✓ | ★ | 3 | 5 | Basin mass_hash=d42df9d2 observed on 3 night(s) across 5 source cortex session(s); stable on 3 night(s). |
-| `basin:ee5d8909` | recurring_basin | ✓ | ★ | 3 | 6 | Basin mass_hash=ee5d8909 observed on 3 night(s) across 6 source cortex session(s); stable on 3 night(s). |
-| `basin:030d13cf` | recurring_basin | ✓ | · | 2 | 10 | Basin mass_hash=030d13cf observed on 2 night(s) across 10 source cortex session(s); stable on 2 night(s). |
-| `basin:060b29c6` | recurring_basin | ✓ | · | 2 | 5 | Basin mass_hash=060b29c6 observed on 2 night(s) across 5 source cortex session(s); stable on 2 night(s). |
-| `basin:0737ef06` | recurring_basin | ✓ | · | 2 | 5 | Basin mass_hash=0737ef06 observed on 2 night(s) across 5 source cortex session(s); stable on 2 night(s). |
 
 ## Shifted dominant basin
 
 | Finding | Class | Stable | Promote | Nights | Sources | Description |
 |---|---|:-:|:-:|---:|---:|---|
-| `dominant_basin_turnover` | basin_turnover | ✓ | · | 170 | 0 | Dominant basin shifted on 170/173 nights. |
+| `dominant_basin_turnover` | basin_turnover | ✓ | · | 382 | 0 | Dominant basin shifted on 382/386 nights. |
 
 ## Possible information-transfer mechanisms
 
 | Finding | Class | Stable | Promote | Nights | Sources | Description |
 |---|---|:-:|:-:|---:|---:|---|
+| `source:CX-20260615-081845` | recurring_source | ✓ | ★ | 40 | 1 | Source cortex session CX-20260615-081845 replayed on 40 night(s) with mean replay score 0.251. |
 | `source:CX-20260316-064244` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260316-064244 replayed on 38 night(s) with mean replay score 0.264. |
 | `source:CX-20260323-063706` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260323-063706 replayed on 38 night(s) with mean replay score 0.264. |
 | `source:CX-20260330-064835` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260330-064835 replayed on 38 night(s) with mean replay score 0.264. |
@@ -62,14 +63,13 @@ Nights analyzed: 173 | Cross-night findings: 2324
 | `source:CX-20260427-070645` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260427-070645 replayed on 38 night(s) with mean replay score 0.264. |
 | `source:CX-20260504-071553` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260504-071553 replayed on 38 night(s) with mean replay score 0.264. |
 | `source:CX-20260511-072752` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260511-072752 replayed on 38 night(s) with mean replay score 0.264. |
-| `source:CX-20260223-063438` | recurring_source | ✓ | ★ | 37 | 1 | Source cortex session CX-20260223-063438 replayed on 37 night(s) with mean replay score 0.266. |
-| `source:CX-20260302-062850` | recurring_source | ✓ | ★ | 37 | 1 | Source cortex session CX-20260302-062850 replayed on 37 night(s) with mean replay score 0.262. |
-| `source:CX-20260309-063136` | recurring_source | ✓ | ★ | 37 | 1 | Source cortex session CX-20260309-063136 replayed on 37 night(s) with mean replay score 0.252. |
-| `source:CX-20260217-062310` | recurring_source | ✓ | ★ | 36 | 1 | Source cortex session CX-20260217-062310 replayed on 36 night(s) with mean replay score 0.307. |
-| `source:CX-20260518-073932` | recurring_source | ✓ | ★ | 33 | 1 | Source cortex session CX-20260518-073932 replayed on 33 night(s) with mean replay score 0.299. |
-| `source:CX-20260217-013501` | recurring_source | ✓ | ★ | 30 | 1 | Source cortex session CX-20260217-013501 replayed on 30 night(s) with mean replay score 0.408. |
-| `source:CX-20260525-074955` | recurring_source | ✓ | ★ | 26 | 1 | Source cortex session CX-20260525-074955 replayed on 26 night(s) with mean replay score 0.362. |
-| `source:CX-20260216-063358` | recurring_source | ✓ | ★ | 24 | 1 | Source cortex session CX-20260216-063358 replayed on 24 night(s) with mean replay score 0.424. |
-| `source:CX-20260601-080455` | recurring_source | ✓ | ★ | 19 | 1 | Source cortex session CX-20260601-080455 replayed on 19 night(s) with mean replay score 0.448. |
-| `source:CX-20260214-074804` | recurring_source | ✓ | ★ | 18 | 1 | Source cortex session CX-20260214-074804 replayed on 18 night(s) with mean replay score 0.523. |
-| `source:CX-20260214-070812` | recurring_source | ✓ | ★ | 11 | 1 | Source cortex session CX-20260214-070812 replayed on 11 night(s) with mean replay score 0.693. |
+| `source:CX-20260518-073932` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260518-073932 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260525-074955` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260525-074955 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260601-080455` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260601-080455 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260608-075956` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260608-075956 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260622-081916` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260622-081916 replayed on 38 night(s) with mean replay score 0.265. |
+| `source:CX-20260629-080102` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260629-080102 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260706-074626` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260706-074626 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260713-071917` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260713-071917 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260720-071646` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260720-071646 replayed on 38 night(s) with mean replay score 0.264. |
+| `source:CX-20260727-072053` | recurring_source | ✓ | ★ | 38 | 1 | Source cortex session CX-20260727-072053 replayed on 38 night(s) with mean replay score 0.264. |

@@ -262,9 +262,11 @@ class SOLConjectureFoundry:
         # actually exhibit non-zero 2D GF(2) subcube parity!
         nonlinear_outputs_found = 0
         for t_name, spec in self.tasks_spec.items():
-            if spec.get("is_sequential"):
+            if spec.get("is_sequential") or not spec.get("input_space") or "expected_fn" not in spec:
                 continue
-            out_count = len(spec["outputs"])
+            sample_out = spec["expected_fn"](*spec["input_space"][0])
+            out_arity = len(sample_out) if isinstance(sample_out, (tuple, list)) else 1
+            out_count = min(len(spec["outputs"]), out_arity)
             for o_idx in range(out_count):
                 if compute_2d_gf2_subcube_parity(spec["input_space"], spec["expected_fn"], o_idx):
                     nonlinear_outputs_found += 1

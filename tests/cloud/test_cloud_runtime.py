@@ -1005,6 +1005,8 @@ class TestVertexLlmAndTelemetry:
             mock_openai_cls.assert_called_once_with(
                 base_url="https://aiplatform.googleapis.com/v1/projects/sol-prod/locations/global/endpoints/openapi",
                 api_key="ya29.initial_token",
+                max_retries=0,
+                timeout=300.0,
             )
 
             # Simulate 60-minute OAuth token expiry mid-soak -> automatic refresh updates client.api_key!

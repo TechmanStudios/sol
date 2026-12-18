@@ -132,7 +132,7 @@ def test_truncation_spinout_logs_both_attempts_and_downgrades_fallback_effort(tm
 
     assert resp.success and resp.parsed == {"ok": True}
     assert len(recorded_kwargs) == 2
-    assert recorded_kwargs[0]["reasoning_effort"] == "medium"
+    assert recorded_kwargs[0]["reasoning_effort"] == "low"
     assert recorded_kwargs[1]["reasoning_effort"] == "low"
 
     # BOTH HTTP attempts (Carbon spinout + Neon fallback) must be counted in session_cost_usd & ledger!

@@ -14,13 +14,21 @@ from pathlib import Path
 SACRED_ENGINE_REL_PATH = "tools/sol-core/sol_engine.py"
 SACRED_GRAPH_REL_PATH = "tools/sol-core/default_graph.json"
 
-# Canonical LF-normalized SHA256 digests at HEAD
-DEFAULT_EXPECTED_ENGINE_SHA256 = (
-    "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f"
-)
-DEFAULT_EXPECTED_GRAPH_SHA256 = (
-    "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc"
-)
+# Canonical LF-normalized SHA256 digests (sourced from tools/sol-core/integrity.py)
+try:
+    from integrity import (
+        CANONICAL_SOL_ENGINE_SHA256 as DEFAULT_EXPECTED_ENGINE_SHA256,
+        SACRED_DEFAULT_GRAPH_SHA256 as DEFAULT_EXPECTED_GRAPH_SHA256,
+        SACRED_ENGINE_REL_PATH,
+        SACRED_GRAPH_REL_PATH,
+    )
+except ImportError:
+    DEFAULT_EXPECTED_ENGINE_SHA256 = (
+        "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f"
+    )
+    DEFAULT_EXPECTED_GRAPH_SHA256 = (
+        "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc"
+    )
 
 
 @dataclass(frozen=True)

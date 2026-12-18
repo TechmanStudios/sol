@@ -18,6 +18,7 @@
       "name": "Google (Gemini)",
       "endpoint": "https://generativelanguage.googleapis.com",
       "env_var": "GOOGLE_API_KEY",
+      "fallback_env_var": "GEMINI_API_KEY",
       "sdk": "openai"
     },
     "openai": {

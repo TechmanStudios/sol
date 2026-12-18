@@ -1,0 +1,31 @@
+{"ts": "2026-12-14T06:31:59.461671Z", "event": "session_start", "session_id": "CX-20261214-063159", "config": {"max_protocols": "3", "max_total_steps": "100000", "gap_type_filter": "None", "dry_run": "False", "out_dir": "/home/runner/work/sol/sol/data/cortex_sessions", "strict_guardrails": "True", "verbose": "True"}}
+{"ts": "2026-12-14T06:32:00.458404Z", "event": "meta_gap_prioritized", "top_gap": "unpromoted:CL-1", "boosted_priority": 4.7138}
+{"ts": "2026-12-14T06:32:00.468953Z", "event": "knowledge_scan", "total_gaps": 702, "by_type": {"unpromoted": 6, "unfalsified": 4, "replication": 391, "unexplored_param": 4, "open_question": 225, "weak_evidence": 71, "headless_baseline": 1}}
+{"ts": "2026-12-14T06:32:00.503393Z", "event": "gap_selected", "gap_id": "unpromoted:CL-1", "gap_type": "unpromoted", "priority": 2, "description": "CL-1 (Robust): Baseline restore is non-negotiable for comparability \u2014 no proof packet found"}
+{"ts": "2026-12-14T06:32:00.504460Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-1", "memory_context": "Memory nodes: 28 | Memory edges: 146 | Avg confidence: 0.373 | Tags: basin(28), entropy(28), rhoMax(28)"}
+{"ts": "2026-12-14T06:32:00.504617Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-1", "template": "dt_compression"}
+{"ts": "2026-12-14T06:32:00.504646Z", "event": "hypothesis_generated", "hypothesis_id": "H-001", "template": "dt_compression", "question": "Does dt compress time-to-failure in headless sol-core as it does in the dashboard?"}
+{"ts": "2026-12-14T06:32:00.504780Z", "event": "hypothesis_augmented", "hypothesis_id": "H-001", "memory_falsifiers": 2}
+{"ts": "2026-12-14T06:32:00.505077Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261214-063159/protocols/h-001_protocol.json"}
+{"ts": "2026-12-14T06:32:00.587770Z", "event": "execution_start", "hypothesis_id": "H-001", "series": "h-001"}
+{"ts": "2026-12-14T06:32:37.248184Z", "event": "execution_complete", "hypothesis_id": "H-001", "elapsed_sec": 36.66, "sanity_passed": true, "anomalies": [], "total_session_steps": 12500}
+{"ts": "2026-12-14T06:32:37.248408Z", "event": "meta_recorded", "hypothesis_id": "H-001", "template": "dt_compression", "gap_type": "unpromoted"}
+{"ts": "2026-12-14T06:32:37.265040Z", "event": "gap_selected", "gap_id": "unpromoted:CL-2", "gap_type": "unpromoted", "priority": 2, "description": "CL-2 (Supported): Degree-power anchored CapLaw generalizes beyond superhubs and is dt-robust at coarse scale \u2014 no proof "}
+{"ts": "2026-12-14T06:32:37.265992Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-2", "memory_context": "Memory nodes: 28 | Memory edges: 146 | Avg confidence: 0.373 | Tags: basin(28), entropy(28), rhoMax(28)"}
+{"ts": "2026-12-14T06:32:37.266232Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-2", "template": "baseline_golden"}
+{"ts": "2026-12-14T06:32:37.266276Z", "event": "hypothesis_generated", "hypothesis_id": "H-002", "template": "baseline_golden", "question": "What are the canonical metric outputs for standard injection protocols?"}
+{"ts": "2026-12-14T06:32:37.266380Z", "event": "hypothesis_augmented", "hypothesis_id": "H-002", "memory_falsifiers": 1}
+{"ts": "2026-12-14T06:32:37.266594Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261214-063159/protocols/h-002_protocol.json"}
+{"ts": "2026-12-14T06:32:37.266628Z", "event": "execution_start", "hypothesis_id": "H-002", "series": "h-002"}
+{"ts": "2026-12-14T06:32:38.731095Z", "event": "execution_complete", "hypothesis_id": "H-002", "elapsed_sec": 1.46, "sanity_passed": true, "anomalies": [], "total_session_steps": 13000}
+{"ts": "2026-12-14T06:32:38.731279Z", "event": "meta_recorded", "hypothesis_id": "H-002", "template": "baseline_golden", "gap_type": "unpromoted"}
+{"ts": "2026-12-14T06:32:38.747896Z", "event": "gap_selected", "gap_id": "unpromoted:CL-3", "gap_type": "unpromoted", "priority": 2, "description": "CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins \u2014 no p"}
+{"ts": "2026-12-14T06:32:38.748980Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-3", "memory_context": "Memory nodes: 28 | Memory edges: 146 | Avg confidence: 0.373 | Tags: basin(28), entropy(28), rhoMax(28)"}
+{"ts": "2026-12-14T06:32:38.749127Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-3", "template": "threshold_scan"}
+{"ts": "2026-12-14T06:32:38.749160Z", "event": "hypothesis_generated", "hypothesis_id": "H-003", "template": "threshold_scan", "question": "At what value of damping does the system behavior qualitatively change?"}
+{"ts": "2026-12-14T06:32:38.749283Z", "event": "hypothesis_augmented", "hypothesis_id": "H-003", "memory_falsifiers": 2}
+{"ts": "2026-12-14T06:32:38.749508Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261214-063159/protocols/h-003_protocol.json"}
+{"ts": "2026-12-14T06:32:38.749536Z", "event": "execution_start", "hypothesis_id": "H-003", "series": "h-003"}
+{"ts": "2026-12-14T06:33:13.961792Z", "event": "execution_complete", "hypothesis_id": "H-003", "elapsed_sec": 35.21, "sanity_passed": true, "anomalies": [], "total_session_steps": 25000}
+{"ts": "2026-12-14T06:33:13.961983Z", "event": "meta_recorded", "hypothesis_id": "H-003", "template": "threshold_scan", "gap_type": "unpromoted"}
+{"ts": "2026-12-14T06:33:13.962005Z", "event": "budget_stop", "reason": "max_protocols reached (3/3)"}

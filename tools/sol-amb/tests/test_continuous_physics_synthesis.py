@@ -403,8 +403,9 @@ def test_rsi_and_auto_run_parameter_sweep_acceleration(tmp_path: Path) -> None:
         "run": {"steps": 120, "reps": 3, "metrics_every": 12, "baseline": "fresh"},
     }
     hyp_stub = {"id": "H-ISO"}
-    dc_raw = dream_cycle.DreamCycle(dry_run=False, enable_amb=False, amb_ledger_path=ledger_file)
-    dc_amb = dream_cycle.DreamCycle(dry_run=False, enable_amb=True, amb_ledger_path=ledger_file)
+    iso_mg = tmp_path / "iso_memory_graph.json"
+    dc_raw = dream_cycle.DreamCycle(dry_run=False, enable_amb=False, amb_ledger_path=ledger_file, memory_graph_path=iso_mg)
+    dc_amb = dream_cycle.DreamCycle(dry_run=False, enable_amb=True, amb_ledger_path=ledger_file, memory_graph_path=iso_mg)
     basins_raw = dc_raw._replay(dream_proto, hyp_stub, "DS-RAW")
     basins_amb = dc_amb._replay(dream_proto, hyp_stub, "DS-AMB")
     assert dc_amb._amb_replay_steps_saved == 714

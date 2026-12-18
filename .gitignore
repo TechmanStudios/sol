@@ -36,10 +36,12 @@ Desktop.ini
 *.mp4
 *.gif
 *.zip
+!docs/SOL_WAVEGUIDE_PACKAGE_ASSEMBLY.zip
 
 # Temporary / scratch files
 _*.txt
 _*.py
+!__init__.py
 !tools/cloud/__init__.py
 !tools/sol-amb/sol_amb/__init__.py
 scratch/archive/
@@ -54,8 +56,6 @@ solData/testResults/
 sol_diagnostics/
 # Overnight RSI run outputs (large JSON/CSV per run)
 data/overnight_rsi/
-data/sovereign_burnin/
-data/_bq_sync_cursor.json
 # Generated self-train scratch outputs (local runs/smokes)
 data/sol_self_train/
 data/sol_self_train_fast_task_launch_smoke/
@@ -79,6 +79,7 @@ solData/testResults/cogload_replications/
 
 # PDFs (binary, track separately if needed)
 *.pdf
+!solResearch/SOL_mathFoundation _v2.pdf
 
 # Backup archives
 backUps/
@@ -95,3 +96,7 @@ backUps/
 *.rej
 .idea/
 *.iml
+
+# GCP Cloud runtime local state
+data/sovereign_burnin/
+data/_bq_sync_cursor.json

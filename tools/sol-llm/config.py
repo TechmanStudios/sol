@@ -31,6 +31,14 @@ def _load_json_config() -> dict:
     return {}
 
 
+def load_config() -> dict:
+    """Public helper returning the parsed models.json dictionary alongside normalized MODELS."""
+    cfg = _load_json_config()
+    if "slots" in cfg and "models" not in cfg:
+        cfg["models"] = cfg["slots"]
+    return cfg
+
+
 def _save_json_config(cfg: dict) -> None:
     """Write config back to models.json."""
     with open(_MODELS_JSON, "w", encoding="utf-8") as f:
@@ -82,6 +90,7 @@ _DEFAULT_PROVIDERS = {
         "name": "Google (Gemini AI Studio)",
         "endpoint": "https://generativelanguage.googleapis.com",
         "env_var": "GOOGLE_API_KEY",
+        "fallback_env_var": "GEMINI_API_KEY",
         "sdk": "openai",
     },
     "vertex": {

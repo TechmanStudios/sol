@@ -10,7 +10,7 @@ from .judge import Judge
 from .memory_store import MemoryStore
 from .models import Policy, RunResult, TaskSpec
 from .runner import Runner
-from .teacher import Teacher
+from .teacher import ReflectiveGeminiTeacher, Teacher
 
 
 RUNTIME_MODE_PROFILES: dict[str, dict[str, dict]] = {
@@ -140,6 +140,8 @@ def run_generation_loop(
     generations: int,
     out_dir: Path,
     mode: str = "default",
+    use_reflective_teacher: bool = False,
+    live: bool = False,
     *,
     teacher_mode: str = "random",
     require_lean_pcc: bool = False,
@@ -149,24 +151,58 @@ def run_generation_loop(
     llm_backend: Any = None,
     reset_baseline: bool = False,
 ) -> Path:
-    from typing import Any as _Any  # local safety
-
     out_dir.mkdir(parents=True, exist_ok=True)
     active_policy_path = out_dir / "policy_current.json"
     if reset_baseline and active_policy_path.exists():
         active_policy_path.unlink()
 
-    tasks = _apply_runtime_mode(_load_tasks(Path(config["task_file"])), mode)
-    baseline_knobs = config["baseline_knobs"]
+    task_file_path = Path(config["task_file"])
+    if not task_file_path.exists():
+        sol_root = Path(__file__).resolve().parents[3]
+        alt_path = sol_root / config["task_file"]
+        if alt_path.exists():
+            task_file_path = alt_path
+
+    tasks = _apply_runtime_mode(_load_tasks(task_file_path), mode)
+    baseline_knobs = dict(config["baseline_knobs"])
     knob_bounds = {k: tuple(v) for k, v in config["knob_bounds"].items()}
 
     runner = Runner(use_memory_overlay=use_memory_overlay, memory_graph_path=memory_graph_path)
     judge = Judge(config["judge_weights"])
+    is_reflective = bool(
+        use_reflective_teacher
+        or teacher_mode == "reflective"
+        or config.get("use_reflective_teacher")
+        or config.get("teacher_mode") == "reflective"
+    )
+    is_live = bool(live or config.get("live", False))
     if teacher_mode == "neuro_symbolic":
         from .pcc_teacher import NeuroSymbolicTeacher
 
         ns_teacher = NeuroSymbolicTeacher(knob_bounds, backend=llm_backend)
         teacher = None
+    elif is_reflective:
+        ns_teacher = None
+        for rk, rbounds in {
+            "damping": (0.5, 2.0),
+            "c_press": (0.05, 0.2),
+            "psi_diffusion": (0.01, 0.06),
+            "cap_threshold": (0.20, 0.50),
+        }.items():
+            knob_bounds.setdefault(rk, rbounds)
+        for rk, rval in {
+            "damping": 1.0,
+            "c_press": 0.1,
+            "psi_diffusion": 0.05,
+            "cap_threshold": 0.45,
+        }.items():
+            baseline_knobs.setdefault(rk, rval)
+        teacher = ReflectiveGeminiTeacher(
+            knob_bounds=knob_bounds,
+            step_scale=config.get("teacher_step_scale", 0.15),
+            model="gemini-4-carbon",
+            live=is_live,
+        )
     else:
         ns_teacher = None
         teacher = Teacher(knob_bounds, config.get("teacher_step_scale", 0.15))
@@ -190,6 +226,7 @@ def run_generation_loop(
         )
 
     policy = _load_or_init_policy(active_policy_path, baseline_knobs)
+    prev_interaction_id: str | None = None
 
     for generation in range(policy.generation + 1, policy.generation + generations + 1):
         gen_dir = out_dir / f"gen_{generation:03d}"
@@ -201,6 +238,7 @@ def run_generation_loop(
         baseline_full = judge.score(policy.policy_id, baseline_results)
         baseline_anchor = judge.score(policy.policy_id, _subset(baseline_results, tasks, anchor=True))
 
+        reflective_spec_dict: dict | None = None
         if ns_teacher is not None:
             proposal = ns_teacher.propose(
                 policy,
@@ -208,6 +246,14 @@ def run_generation_loop(
                 baseline_full=baseline_full,
                 baseline_anchor=baseline_anchor,
             )
+        elif isinstance(teacher, ReflectiveGeminiTeacher):
+            proposal, r_spec = teacher.propose_reflective(
+                baseline=policy,
+                generation=generation,
+                previous_interaction_id=prev_interaction_id,
+            )
+            prev_interaction_id = r_spec.interaction_id
+            reflective_spec_dict = r_spec.to_dict()
         else:
             proposal = teacher.propose(policy, generation)
         candidate_results = _eval_policy(proposal.candidate, tasks, runner)
@@ -235,12 +281,15 @@ def run_generation_loop(
             "mode": mode,
             "runtime_profile": RUNTIME_MODE_PROFILES.get(mode, RUNTIME_MODE_PROFILES["default"]),
         })
-        memory.append_event("proposal", {
+        proposal_event: dict[str, Any] = {
             "proposal_id": proposal.proposal_id,
             "parent_policy_id": proposal.parent_policy_id,
             "candidate": asdict(proposal.candidate),
             "rationale": proposal.rationale,
-        })
+        }
+        if reflective_spec_dict is not None:
+            proposal_event["reflective_spec"] = reflective_spec_dict
+        memory.append_event("proposal", proposal_event)
         memory.append_event("scores", {
             "baseline_full": asdict(baseline_full),
             "baseline_anchor": asdict(baseline_anchor),
@@ -256,7 +305,7 @@ def run_generation_loop(
         summary = {
             "generation": generation,
             "mode": mode,
-            "teacher_mode": teacher_mode,
+            "teacher_mode": "reflective" if is_reflective else teacher_mode,
             "require_lean_pcc": require_lean_pcc,
             "use_memory_overlay": use_memory_overlay,
             "baseline_policy_id": policy.policy_id,
@@ -265,8 +314,14 @@ def run_generation_loop(
             "reason": decision.reason,
             "delta_anchor": decision.delta_anchor_score,
             "delta_full": decision.delta_full_score,
-            "lean_theorem": (decision.pcc_receipt or {}).get("full_theorem_name") if decision.pcc_receipt else None,
+            "baseline_anchor_score": baseline_anchor.aggregate,
+            "candidate_anchor_score": candidate_anchor.aggregate,
+            "baseline_full_score": baseline_full.aggregate,
+            "candidate_full_score": candidate_full.aggregate,
+            "lean_theorem": (decision.pcc_receipt or {}).get("full_theorem_name") if getattr(decision, "pcc_receipt", None) else None,
         }
+        if reflective_spec_dict is not None:
+            summary["reflective_spec"] = reflective_spec_dict
         (gen_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
         if decision.accepted:

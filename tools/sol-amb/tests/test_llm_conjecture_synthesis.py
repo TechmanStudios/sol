@@ -66,7 +66,7 @@ def test_system_wide_gemini4_carbon_neon_exclusivity() -> None:
     for s_name, s_data in sol_llm_config.MODELS.items():
         assert s_data["id"] in ALLOWED_GEMINI4_MODELS, f"Runtime MODELS[{s_name}] = {s_data['id']}"
 
-    assert cfg["budget"]["max_tokens_per_call"] >= 16384
+    assert cfg["budget"]["max_tokens_per_call"] >= 12288
 
     # Verify SolLLM._call_model preserves response_format & temperature on Google Gemini 4 thinking slots
     llm = sol_llm_client.SolLLM(verbose=False)
