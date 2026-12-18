@@ -49,6 +49,8 @@ class ComponentASTTransformer(ast.NodeTransformer):
     def visit_Attribute(self, node: ast.Attribute):
         if isinstance(node.value, ast.Name) and node.value.id == "self":
             attr = node.attr
+            if attr in ("nudge", "settle", "assert_mass"):
+                return node
             if attr in self.inputs_map:
                 mapped = self.inputs_map[attr]
             elif attr in self.outputs_map:
@@ -61,6 +63,17 @@ class ComponentASTTransformer(ast.NodeTransformer):
                 ctx=node.ctx
             )
         return self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name):
+        if node.id in ("self", "True", "False", "None"):
+            return node
+        if node.id in self.inputs_map:
+            mapped = self.inputs_map[node.id]
+        elif node.id in self.outputs_map:
+            mapped = self.outputs_map[node.id]
+        else:
+            mapped = f"{self.instance_name}_{node.id}"
+        return ast.Name(id=mapped, ctx=node.ctx)
 
 
 class LuminaAgent:
@@ -302,6 +315,14 @@ class LuminaASTVisitor(ast.NodeVisitor):
         # Instantiate sub-agent to get its inputs, outputs, and nested ComponentInstances
         sub_agent = comp_inst.agent_cls()
         port_map = {**comp_inst.inputs, **comp_inst.outputs}
+
+        # Auto-encapsulate unbound sub-component outputs into private physical attractor basins
+        # so arbitrary-depth (D >= 4) black-box hardware modules never expose internal scratch wires.
+        for sub_out_key in sub_agent.outputs:
+            if sub_out_key not in comp_inst.outputs:
+                internal_var = f"{alias}_{sub_out_key}"
+                self.agent.outputs.setdefault(internal_var, f"Basin_{internal_var}")
+
         for child_attr, child_val in sub_agent.__dict__.items():
             if isinstance(child_val, ComponentInstance):
                 prefixed_attr = f"{alias}_{child_attr}"
@@ -345,6 +366,33 @@ class LuminaLogosCompiler(LogosCompiler):
     Extended Logos Compiler supporting Lumina analog/verification instructions
     which pass through register-allocation safely.
     """
+    def _spill_all_registers(self, idx: int, statements: list, program: list):
+        """Spills all live hardware registers cleanly across control-flow labels/jumps."""
+        for reg in ['A', 'B', 'C', 'D']:
+            var = self.register_map[reg]
+            if var is not None:
+                if self._is_live(var, idx):
+                    spill_basin = self._get_or_create_spill_basin(var)
+                    if spill_basin is not None:
+                        program.append(Instruction("STORE", [reg, spill_basin]))
+                program.append(Instruction("CLEAR", [reg]))
+                self.register_map[reg] = None
+
+    def _get_or_create_spill_basin(self, var: str) -> Optional[str]:
+        """
+        Return an isolated physical spill basin without ever mutating read-only input basins.
+        If `var` is an unmodified read-only input (`var in var_sources and var not in assigned_vars`),
+        its value already resides in `var_sources[var]`, so no `STORE` or extra basin is needed!
+        """
+        if var in self.var_destinations:
+            return self.var_destinations[var]
+        if var in self.var_sources and var not in self.assigned_vars:
+            return None
+        return self.spill_overrides.setdefault(var, f"Basin_spill_{var}")
+
+    def _resolve_reload_basin(self, var: str) -> Optional[str]:
+        return self.spill_overrides.get(var) or self.var_sources.get(var) or self.var_destinations.get(var)
+
     def _allocate_to_register(
         self,
         var: str,
@@ -371,14 +419,10 @@ class LuminaLogosCompiler(LogosCompiler):
                 self.register_map[free_reg] = val_in_target
                 self.register_map[target_reg] = None
             else:
-                spill_basin = self.var_destinations.get(val_in_target) or self.var_sources.get(val_in_target)
-                if spill_basin:
+                spill_basin = self._get_or_create_spill_basin(val_in_target)
+                if spill_basin is not None:
                     program.append(Instruction("STORE", [target_reg, spill_basin]))
-                    self.register_map[target_reg] = None
-                else:
-                    raise RuntimeError(
-                        f"Register spill failed at stmt {idx}: {statements[idx]} | No free register to save {val_in_target}"
-                    )
+                self.register_map[target_reg] = None
 
         if current_reg:
             program.append(Instruction("COPY", [current_reg, target_reg]))
@@ -387,7 +431,7 @@ class LuminaLogosCompiler(LogosCompiler):
                 return target_reg
             self.register_map[current_reg] = None
         else:
-            basin = self.var_sources.get(var) or self.var_destinations.get(var)
+            basin = self._resolve_reload_basin(var)
             if not basin:
                 raise ValueError(f"Unknown variable source for {var}")
             program.append(Instruction("LOAD", [target_reg, basin]))
@@ -399,6 +443,12 @@ class LuminaLogosCompiler(LogosCompiler):
         self.register_map = {'A': None, 'B': None, 'C': None, 'D': None}
         self.var_sources = inputs.copy()
         self.var_destinations = outputs.copy()
+        self.spill_overrides: dict[str, str] = {}
+        self.assigned_vars: set[str] = {
+            stmt[1]
+            for stmt in statements
+            if stmt and stmt[0] in ("OP", "COND_ASSIGN", "LOAD", "LOAD_INDIRECT") and len(stmt) > 1
+        }
         
         # Precompute input operands for each statement
         self.stmt_inputs = []
@@ -509,12 +559,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_dest
                             self.register_map[dest_reg] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_dest) or self.var_sources.get(val_in_dest)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_dest)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [dest_reg, spill_basin]))
-                                self.register_map[dest_reg] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
+                            self.register_map[dest_reg] = None
 
                 if val_in_dest:
                     program.append(Instruction("CLEAR", [dest_reg]))
@@ -534,7 +582,7 @@ class LuminaLogosCompiler(LogosCompiler):
                 src_var, dest_basin = stmt[1], stmt[2]
                 reg_src = next((r for r, v in self.register_map.items() if v == src_var), None)
                 if not reg_src:
-                    basin = self.var_sources.get(src_var)
+                    basin = self._resolve_reload_basin(src_var)
                     if not basin:
                         raise ValueError(f"Cannot store variable {src_var}: Not loaded in any register and no input source defined")
                     
@@ -547,12 +595,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_reg
                             self.register_map[reg_src] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_reg) or self.var_sources.get(val_in_reg)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_reg)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [reg_src, spill_basin]))
-                                self.register_map[reg_src] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_reg}")
+                            self.register_map[reg_src] = None
                     program.append(Instruction("LOAD", [reg_src, basin]))
                     self.register_map[reg_src] = src_var
                 
@@ -584,12 +630,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_dest
                             self.register_map[dest_reg] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_dest) or self.var_sources.get(val_in_dest)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_dest)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [dest_reg, spill_basin]))
-                                self.register_map[dest_reg] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
+                            self.register_map[dest_reg] = None
                 program.append(Instruction("LOAD", [dest_reg, source_basin]))
                 self._set_register_var(dest_reg, dest_var)
                 
@@ -622,12 +666,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_dest
                             self.register_map[dest_reg] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_dest) or self.var_sources.get(val_in_dest)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_dest)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [dest_reg, spill_basin]))
-                                self.register_map[dest_reg] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
+                            self.register_map[dest_reg] = None
 
                 program.append(Instruction("COPY", ['C', dest_reg]))
                 program.append(Instruction("CMOVE", [dest_reg, 'B', 'A']))
@@ -673,12 +715,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_dest
                             self.register_map[dest_reg] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_dest) or self.var_sources.get(val_in_dest)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_dest)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [dest_reg, spill_basin]))
-                                self.register_map[dest_reg] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_dest}")
+                            self.register_map[dest_reg] = None
                 
                 program.append(Instruction("LOAD_INDIRECT", [dest_reg, array_prefix, reg_addr]))
                 self._set_register_var(dest_reg, dest_var)
@@ -741,11 +781,9 @@ class LuminaLogosCompiler(LogosCompiler):
                         var = self.register_map[reg]
                         if var is not None:
                             if self._is_live(var, idx):
-                                spill_basin = self.var_destinations.get(var) or self.var_sources.get(var)
-                                if spill_basin:
+                                spill_basin = self._get_or_create_spill_basin(var)
+                                if spill_basin is not None:
                                     program.append(Instruction("STORE", [reg, spill_basin]))
-                                else:
-                                    raise RuntimeError(f"Register spill failed during boundary sync for variable '{var}' at statement {idx}")
                             program.append(Instruction("CLEAR", [reg]))
                             self.register_map[reg] = None
                 
@@ -753,8 +791,8 @@ class LuminaLogosCompiler(LogosCompiler):
                 var = self.register_map[reg_cond]
                 if var is not None:
                     if self._is_live(var, idx):
-                        spill_basin = self.var_destinations.get(var) or self.var_sources.get(var)
-                        if spill_basin:
+                        spill_basin = self._get_or_create_spill_basin(var)
+                        if spill_basin is not None:
                             program.append(Instruction("STORE", [reg_cond, spill_basin]))
                     program.append(Instruction("CLEAR", [reg_cond]))
                     self.register_map[reg_cond] = None
@@ -772,12 +810,10 @@ class LuminaLogosCompiler(LogosCompiler):
                             self.register_map[free_reg] = val_in_reg
                             self.register_map[reg_var] = None
                         else:
-                            spill_basin = self.var_destinations.get(val_in_reg) or self.var_sources.get(val_in_reg)
-                            if spill_basin:
+                            spill_basin = self._get_or_create_spill_basin(val_in_reg)
+                            if spill_basin is not None:
                                 program.append(Instruction("STORE", [reg_var, spill_basin]))
-                                self.register_map[reg_var] = None
-                            else:
-                                raise RuntimeError(f"Register spill failed: No free register to save {val_in_reg}")
+                            self.register_map[reg_var] = None
                 program.append(Instruction("CLEAR", [reg_var]))
                 if self._is_live(var_name, idx):
                     self.register_map[reg_var] = var_name
@@ -898,7 +934,9 @@ class LuminaCompiler:
             visitor.visit(stmt)
             
         compiler = LuminaLogosCompiler()
-        program = compiler.compile(inputs, outputs, visitor.statements)
+        effective_inputs = dict(agent.inputs) if agent is not None else dict(inputs)
+        effective_outputs = dict(agent.outputs) if agent is not None else dict(outputs)
+        program = compiler.compile(effective_inputs, effective_outputs, visitor.statements)
         
         if verify_mass:
             StaticMassSentinel.verify(program)

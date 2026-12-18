@@ -192,6 +192,9 @@ class ManifoldGroup:
         # Build engine
         self.engine = SOLEngine.from_graph(self.raw_nodes, self.raw_edges, c_press=c_press, damping=damping)
         self.engine.integration_mode = "rk4"
+        self._edge_by_pair: dict[tuple[str, str], dict] = {
+            (e["from"], e["to"]): e for e in self.engine.physics.edges
+        }
         
         # Set physical parameters matching physical ALU guidelines
         self.engine.physics.conductance_max = 200.0
@@ -225,11 +228,19 @@ class ManifoldGroup:
     def get_node(self, node_id: str) -> dict:
         return self.engine.physics.node_by_id[node_id]
         
+    def find_edge(self, from_id: str, to_id: str) -> Optional[dict]:
+        return self._edge_by_pair.get((from_id, to_id))
+
     def get_edge(self, from_id: str, to_id: str) -> dict:
+        edge = self._edge_by_pair.get((from_id, to_id))
+        if edge is not None:
+            return edge
         return next(e for e in self.engine.physics.edges if e["from"] == from_id and e["to"] == to_id)
         
     def set_edge_connection(self, from_id: str, to_id: str, connected: bool):
-        edge = self.get_edge(from_id, to_id)
+        edge = self._edge_by_pair.get((from_id, to_id))
+        if edge is None:
+            edge = self.get_edge(from_id, to_id)
         if connected:
             edge["from_idx"] = self.engine.physics.node_index_by_id[from_id]
             edge["to_idx"] = self.engine.physics.node_index_by_id[to_id]
@@ -359,14 +370,12 @@ class MicroInstructionSequencer:
                 # Dynamic wormhole connection
                 self.set_wormhole_connections(basin_name, is_load=True)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 15.0 if b_name == basin_name else 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 15.0 if b_name == basin_name else 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 
                 # Drive bridge belief to transfer value
                 hub_val = self.group.get_node(self.group.semantic.basins[basin_name].hub_id)["psi"]
@@ -390,14 +399,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(None)
                 self.set_wormhole_connections(None, is_load=True)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
                 self.group.step(self.dt)
@@ -440,14 +447,12 @@ class MicroInstructionSequencer:
                 # Dynamic wormhole connection
                 self.set_wormhole_connections(basin_name, is_load=True)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 15.0 if b_name == basin_name else 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 15.0 if b_name == basin_name else 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 
                 # Drive bridge belief to transfer value
                 hub_val = self.group.get_node(self.group.semantic.basins[basin_name].hub_id)["psi"]
@@ -471,14 +476,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(None)
                 self.set_wormhole_connections(None, is_load=True)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
                 self.group.step(self.dt)
@@ -498,14 +501,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(reg)
                 self.set_wormhole_connections(basin_name, is_load=False)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 15.0 if b_name == basin_name else 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 15.0 if b_name == basin_name else 0.0001
                 
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
@@ -528,14 +529,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(None)
                 self.set_wormhole_connections(None, is_load=False)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
                 self.group.step(dt=self.dt)
@@ -574,14 +573,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(reg)
                 self.set_wormhole_connections(basin_name, is_load=False)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 15.0 if b_name == basin_name else 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 15.0 if b_name == basin_name else 0.0001
                 
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
@@ -604,14 +601,12 @@ class MicroInstructionSequencer:
                 self.configure_alu_output_routing(None)
                 self.set_wormhole_connections(None, is_load=False)
                 for b_name, b_cfg in self.group.semantic.basins.items():
-                    try:
-                        self.group.get_edge(b_cfg.bridge_id, "P_Sum")["w0"] = 0.0001
-                    except StopIteration:
-                        pass
-                    try:
-                        self.group.get_edge("P_Sum", b_cfg.bridge_id)["w0"] = 0.0001
-                    except StopIteration:
-                        pass
+                    e_in = self.group.find_edge(b_cfg.bridge_id, "P_Sum")
+                    if e_in is not None:
+                        e_in["w0"] = 0.0001
+                    e_out = self.group.find_edge("P_Sum", b_cfg.bridge_id)
+                    if e_out is not None:
+                        e_out["w0"] = 0.0001
                 self.apply_holding_biases_processing()
                 self.apply_holding_biases_semantic()
                 self.group.step(dt=self.dt)

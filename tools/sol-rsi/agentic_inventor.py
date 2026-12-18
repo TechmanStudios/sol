@@ -235,6 +235,93 @@ TASKS = {
             ("Basin_Q1bar", 60),
         ],
     },
+    "program_counter_2bit": {
+        "inputs": {
+            "en": "Basin_EN",
+            "load_branch": "Basin_LoadBranch",
+            "target0": "Basin_T0",
+            "target1": "Basin_T1",
+        },
+        "outputs": {
+            "pc0": "Basin_PC0",
+            "pc1": "Basin_PC1",
+        },
+        "verify_outputs": ("pc0", "pc1"),
+        "is_sequential": True,
+        "sequence": [
+            # ((en, load_branch, target0, target1), (expected_pc0, expected_pc1))
+            ((1, 0, 0, 0), (1, 0)),  # 00 + 1 -> 01
+            ((1, 0, 1, 1), (0, 1)),  # 01 + 1 -> 10 (target ignored when load_branch=0)
+            ((1, 0, 0, 0), (1, 1)),  # 10 + 1 -> 11
+            ((1, 0, 0, 0), (0, 0)),  # 11 + 1 -> 00 (mod-4 wrap-around!)
+            ((1, 1, 0, 1), (0, 1)),  # Branch taken -> load 10 (pc0=0, pc1=1)
+            ((0, 1, 1, 0), (0, 1)),  # Hold (en=0) immune to branch=1, target=01 glitch!
+            ((0, 0, 1, 1), (0, 1)),  # Hold (en=0) immune to target=11 glitch!
+            ((1, 0, 0, 0), (1, 1)),  # Resume increment 10 + 1 -> 11
+        ],
+        "basins_def": [
+            ("Basin_EN", 0),
+            ("Basin_LoadBranch", 10),
+            ("Basin_T0", 20),
+            ("Basin_T1", 30),
+            ("Basin_PC0", 40),
+            ("Basin_PC1", 50),
+        ],
+    },
+    "micro_cpu_2bit": {
+        "inputs": {
+            "run_en": "Basin_RunEN",
+            "i0_op": "Basin_I0_OP",
+            "i0_b0": "Basin_I0_B0",
+            "i0_b1": "Basin_I0_B1",
+            "i0_jnz": "Basin_I0_JNZ",
+            "i1_op": "Basin_I1_OP",
+            "i1_b0": "Basin_I1_B0",
+            "i1_b1": "Basin_I1_B1",
+            "i1_jnz": "Basin_I1_JNZ",
+            "i2_op": "Basin_I2_OP",
+            "i2_b0": "Basin_I2_B0",
+            "i2_b1": "Basin_I2_B1",
+            "i2_jnz": "Basin_I2_JNZ",
+            "i3_op": "Basin_I3_OP",
+            "i3_b0": "Basin_I3_B0",
+            "i3_b1": "Basin_I3_B1",
+            "i3_jnz": "Basin_I3_JNZ",
+        },
+        "outputs": {
+            "pc0": "Basin_PC0",
+            "pc1": "Basin_PC1",
+            "acc0": "Basin_ACC0",
+            "acc1": "Basin_ACC1",
+        },
+        "verify_outputs": ("pc0", "pc1", "acc0", "acc1"),
+        "is_sequential": True,
+        # Stored Program A (Countdown JNZ Loop):
+        #   ROM[0] (PC=00): ADD 2  (op=1, b0=0, b1=1, jnz=0) -> ACC=10, PC=01
+        #   ROM[1] (PC=01): ADD 3  (op=1, b0=1, b1=1, jnz=0) -> ACC=(ACC-1 mod 4), PC=10
+        #   ROM[2] (PC=10): JNZ 01 (op=0, b0=1, b1=0, jnz=1) -> if ACC!=0 PC=01 else PC=11 (ACC unchanged)
+        #   ROM[3] (PC=11): XOR 3  (op=0, b0=1, b1=1, jnz=0) -> ACC=ACC^11=11, PC=00
+        "sequence": [
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (1, 0, 0, 1)),  # Cycle 1: PC=00->01, ACC=00->10 (2)
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (0, 1, 1, 0)),  # Cycle 2: PC=01->10, ACC=10->01 (1)
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (1, 0, 1, 0)),  # Cycle 3: PC=10->01 (JNZ TAKEN!), ACC=01 (1)
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (0, 1, 0, 0)),  # Cycle 4: PC=01->10, ACC=01->00 (0)
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (1, 1, 0, 0)),  # Cycle 5: PC=10->11 (JNZ EXIT!), ACC=00 (0)
+            ((1, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (0, 0, 1, 1)),  # Cycle 6: PC=11->00, ACC=00^11->11 (3)
+            ((0, 1,0,1,0, 1,1,1,0, 0,1,0,1, 0,1,1,0), (0, 0, 1, 1)),  # Cycle 7: Halted (run_en=0) -> PC=00, ACC=11 frozen!
+        ],
+        "basins_def": [
+            ("Basin_RunEN", 0),
+            ("Basin_I0_OP", 10), ("Basin_I0_B0", 20), ("Basin_I0_B1", 30), ("Basin_I0_JNZ", 40),
+            ("Basin_I1_OP", 50), ("Basin_I1_B0", 60), ("Basin_I1_B1", 70), ("Basin_I1_JNZ", 80),
+            ("Basin_I2_OP", 90), ("Basin_I2_B0", 100), ("Basin_I2_B1", 110), ("Basin_I2_JNZ", 120),
+            ("Basin_I3_OP", 130), ("Basin_I3_B0", 140), ("Basin_I3_B1", 150), ("Basin_I3_JNZ", 160),
+            ("Basin_PC0", 170),
+            ("Basin_PC1", 180),
+            ("Basin_ACC0", 190),
+            ("Basin_ACC1", 200),
+        ],
+    },
 }
 
 def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:
@@ -242,12 +329,38 @@ def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:
     hub_id = group.semantic.basins[basin_name].hub_id
     return 1 if float(group.get_node(hub_id).get("psi", -1.0)) >= 0.0 else 0
 
+def extend_basins_for_program(
+    basins_def: List[Tuple[str, int]],
+    program: List[Instruction],
+) -> Tuple[List[Tuple[str, int]], List[str]]:
+    """
+    Auto-append physical semantic attractor basins for any encapsulated child wires
+    or compiler spill basins (`Basin_*`) referenced by `LOAD`/`STORE` in `program`.
+    Returns `(extended_basins_def, newly_added_basin_names)`.
+    """
+    extended = list(basins_def)
+    known = {b_name for b_name, _ in extended}
+    next_idx = (max((idx for _, idx in extended), default=-10) + 10)
+    added: List[str] = []
+    for inst in program:
+        op = inst.op.upper()
+        if op in ("LOAD", "STORE") and len(inst.args) >= 2:
+            b_name = str(inst.args[1])
+            if b_name not in known:
+                known.add(b_name)
+                extended.append((b_name, next_idx))
+                added.append(b_name)
+                next_idx += 10
+    return extended, added
+
+
 def build_custom_group(basins_def: List[Tuple[str, int]]) -> ManifoldGroup:
     nodes = []
     edges = []
     basins = []
+    nodes_per_basin = 2 if len(basins_def) >= 20 else 10
     for b_name, start_idx in basins_def:
-        b_nodes, b_edges, b_cfg = UniversalManifold.build_semantic_basin(b_name, num_nodes=10, start_idx=start_idx)
+        b_nodes, b_edges, b_cfg = UniversalManifold.build_semantic_basin(b_name, num_nodes=nodes_per_basin, start_idx=start_idx)
         nodes.extend(b_nodes)
         edges.extend(b_edges)
         basins.append(b_cfg)
@@ -258,11 +371,14 @@ def build_custom_group(basins_def: List[Tuple[str, int]]) -> ManifoldGroup:
 
 def run_trial(task_name: str, inputs_val: Any, program: List[Instruction]) -> Tuple[List[dict], bool, str]:
     task = TASKS[task_name]
-    group = build_custom_group(task["basins_def"])
+    ext_basins_def, extra_basins = extend_basins_for_program(task["basins_def"], program)
+    group = build_custom_group(ext_basins_def)
     
-    # Prime outputs to clean default state initially
+    # Prime architectural & auto-encapsulated outputs to clean default state initially
     for key in task["outputs"]:
         group.prime_basin(task["outputs"][key], active=False)
+    for b_extra in extra_basins:
+        group.prime_basin(b_extra, active=False)
         
     for reg in ('A', 'B', 'C', 'D'):
         group.prime_register(reg, active=False)

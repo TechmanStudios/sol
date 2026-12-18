@@ -248,9 +248,29 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
             set_waveguide_channel_pcc_promoted(False)
             if build_micro_isa_v1_opcode_spec()["WG_CHAN_SEND"]["status"] != TRACE_VALIDATED:
                 raise RuntimeError("WG_CHAN_SEND failed clean restoration to TRACE_VALIDATED!")
+        from sol_waveguide_channel_dependency import classify_waveguide_channel_hazard
+        from sol_waveguide_predication import detect_waveguide_branch_diamonds
+        if classify_waveguide_channel_hazard(
+            {"reads_channels": [], "writes_channels": [0], "reads_registers": ["R1"], "writes_registers": []},
+            {"reads_channels": [], "writes_channels": [1], "reads_registers": ["R2"], "writes_registers": []},
+        ) != "NO_CHANNEL_HAZARD":
+            raise RuntimeError("Waveguide channel independence check FAILED during smoke check!")
+        dias, _ = detect_waveguide_branch_diamonds(
+            [
+                WideWordProgramInstruction("CMP", "R0", "R1"),
+                WideWordProgramInstruction("JZ", "L_END"),
+                WideWordProgramInstruction("ADD", "R2", "R2", 1),
+                WideWordProgramInstruction("XOR", "R3", "R2", 1),
+                WideWordProgramInstruction("HALT"),
+            ],
+            {"L_END": 3},
+        )
+        if len(dias) != 1:
+            raise RuntimeError("Waveguide branch-diamond predication smoke check FAILED!")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
         result["pcc_waveguide_channels_ok"] = True
+        result["pcc_waveguide_scheduler_predication_ok"] = True
 
     return result
 

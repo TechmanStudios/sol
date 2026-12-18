@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 25 | 0 | 1,761 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 29 | 0 | 1,819 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 193 claims | 0 open questions | 32,832 trials | 913 min compute
+**Totals:** 197 claims | 0 open questions | 32,890 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -188,6 +188,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C157 | amb_neuro_symbolic | [LEAN-PCC] Multi-instance 2-bit Lumina Accumulator (2x gated_d_latch) + Depth-3 Micro-ALU execute 5-cycle coupled 2-bit CPU datapath microprogram on continuous RK4 LogosVM |
 | C158 | amb_neuro_symbolic | [LEAN-PCC] 8-channel Waveguide WG_CHAN_SEND/RECV/ROUTE isolation, clear-on-recv linear consumption & fanout proof promotes WG_CHAN_* to opt-in EXTENSION_COMPLIANT |
 | C159 | amb_neuro_symbolic | [LEAN-PCC] Micro-ISA v1 Predicated Memory-Safety Gate proves static-immediate PLOAD_RO memory invariance (M'=M) and compile-time PSTORE_WO / dynamic-alias rejection |
+| C160 | amb_neuro_symbolic | [LEAN-PCC] Depth-3 branching & modulo-4 incrementing 2-bit Lumina Program Counter (accumulator_2bit + multiplexer + half_adder) verified on continuous RK4 LogosVM with 0-axiom proof |
+| C161 | amb_neuro_symbolic | [LEAN-PCC] Depth-4 self-sequencing stored-program 2-bit Lumina Micro-CPU executes autonomous JNZ countdown loop and reprogrammed ROM microprograms on continuous RK4 SOLEngine physics |
+| C162 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Scoreboard & 8-Channel WG_CHAN_* Wavefront Scheduler proves intra-batch hazard freedom, causal dependency ordering, and parallel cycle compression |
+| C163 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Branch-Diamond Predication & Flag-Visibility Gate proves conditional-select register/flag equivalence and compile-time rejection of STORE/flag-leaking diamonds |
 
 ## Open Questions
 

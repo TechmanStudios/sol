@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,761 across 3 experiment suites
-**Claims:** 25 (C135–C159)
+**Total trials:** ~1,819 across 3 experiment suites
+**Claims:** 29 (C135–C163)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C159`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C163`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -51,6 +51,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C157 | Depth-3 Proof-Carrying Lumina | Accumulator2BitAgent (2x gated_d_latch, 39 LogosVM ops) and MicroALU2BitAgent execute 5-cycle coupled CPU datapath program (CLR->ADD->HOLD-GLITCH->ADD->XOR => 10, 53610 RK4 steps). | `AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_sound` / `AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Extends C154 & Coding Library v3 into coupled ALU+Accumulator CPU datapath | 19 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (accumulator_2bit) |
 | C158 | Proof-Carrying Waveguide Channels | Formal 8-channel Waveguide sandbox state-machine proof guarantees orthogonal channel non-interference, clear_on_recv empty-flag determinism, and predicated WG_CHAN_ROUTE fanout across 32/64-bit trace replay. | `AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_sound` / `AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Upgrades Micro-ISA v1 WG_CHAN_SEND/RECV/ROUTE to opt-in EXTENSION_COMPLIANT | 14 trials — WaveguideControlMemoryBridge + channel_fanout recognizer + trace replay + Neon audit |
 | C159 | Proof-Carrying Waveguide Channels | Compile-time Micro-ISA v1 admission gate rejects PSTORE_WO and register-indirect PLOAD_RO aliases while proving static-immediate PLOAD_RO induces 0 memory-shard mutations (M'=M) across all predicate values. | `AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_sound` / `AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Formalizes Micro-ISA v1 Section 4 memory safety & alias barrier | 10 trials — validate_v1_candidate_lowering_safety + 0 memory writes across all Neon probes |
+| C160 | Depth-4 Stored-Program Lumina CPU | ProgramCounter2BitAgent (87 LogosVM ops) passes 8 canonical + 8 Neon hold/branch/mod-4 wrap-around cycles (67440 RK4 steps). | `AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_sound` / `AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Extends C157 & Coding Library v4 with encapsulated synchronous branch/mod-4 PC | 16 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (program_counter_2bit) |
+| C161 | Depth-4 Stored-Program Lumina CPU | Depth-4 MicroCPU2BitAgent (443 LogosVM ops, 26 encapsulated wire basins) fetches, decodes, branches, and terminates 7-cycle JNZ countdown loop (ACC->11, PC->00) + 6-cycle Neon ROM (280605 RK4 steps). | `AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_sound` / `AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Closes full stored-program von Neumann/Harvard control loop on continuous RK4 physics | 14 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (micro_cpu_2bit) |
+| C162 | Proof-Carrying Waveguide Scheduler | Waveguide scoreboard compresses 11 serial ops into 4 wavefront batches (2.75x) with 7/7 channel hazard classes & 100% trace equivalence. | `AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_sound` / `AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Extends C158 WG_CHAN_* PCC across superscalar wavefront scheduling | 14 trials — sol_waveguide_scoreboard_scheduler + sol_waveguide_channel_dependency + Neon audit |
+| C163 | Proof-Carrying Waveguide Scheduler | Waveguide branch-diamond predication lowers safe skip and if_else diamonds to branchless conditional-select plans with 100% register/flag parity while rejecting externally-visible flag leaks, STORE arms, and nested branches. | `AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_sound` / `AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Formalizes sol_waveguide_predication control-flow lowering & safety gate | 14 trials — detect_waveguide_branch_diamonds + 4/4 unsafe rejections + Neon polarity equivalence |
 
 ---
 
@@ -75,4 +79,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,761 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,819 independent engine runs, ~28 minutes of compute.*

@@ -1,0 +1,256 @@
+{
+  "generated_utc": "2026-12-18T03:30:42.672287+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 111.632,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.9942,
+    "stage_b_total_cost_usd": 0.2711,
+    "total_cost_usd": 1.2653,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "L5_program_counter_2bit": {
+      "mission_id": "L5_program_counter_2bit",
+      "claim_id": "C160",
+      "category": "Depth-4 Stored-Program Lumina CPU",
+      "component_name": "program_counter_2bit",
+      "uses_components": [
+        "accumulator_2bit",
+        "multiplexer",
+        "half_adder"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass ProgramCounter2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'en': 'Basin_EN',\n            'load_branch': 'Basin_LoadBranch',\n            'target0': 'Basin_T0',\n            'target1': 'Basin_T1',\n        }\n        self.outputs = {\n            'pc0': 'Basin_PC0',\n            'pc1': 'Basin_PC1',\n        }\n        self.ha0 = self.use_component(\n            'half_adder',\n            inputs={'x': 'pc0', 'y': 'one'},\n            outputs={'sum': 'inc0', 'cout': 'c0'},\n        )\n        self.mux0 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'inc0', 'b': 'target0', 'sel': 'load_branch'},\n            outputs={'out': 'next0'},\n        )\n        self.mux1 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'inc1', 'b': 'target1', 'sel': 'load_branch'},\n            outputs={'out': 'next1'},\n        )\n        self.reg = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'next0', 'd1': 'next1', 'en': 'en'},\n            outputs={'q0': 'pc0', 'q1': 'pc1'},\n        )\n\n    def flow(self):\n        one = self.pc0 | (~self.pc0)\n        self.ha0.run()\n        inc1 = self.pc1 ^ c0\n        self.mux0.run()\n        self.mux1.run()\n        self.reg.run()",
+      "lean_namespace": "AMB.Lumina.ProgramCounterBranch2Bit",
+      "theorem_name": "program_counter_branch_2bit_sound",
+      "witness_name": "program_counter_branch_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_sound",
+      "full_witness_name": "AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Lumina.ProgramCounterBranch2Bit\n\ndef b2n (b : Bool) : Nat :=\n  if b then 1 else 0\n\ndef pcVal (pc0 pc1 : Bool) : Nat :=\n  2 * b2n pc1 + b2n pc0\n\ndef halfAdder (x y : Bool) : Bool \u00d7 Bool :=\n  (xor x y, and x y)\n\ndef mux2 (a b sel : Bool) : Bool :=\n  or (and a (not sel)) (and b sel)\n\ndef dLatchNext (d en q : Bool) : Bool :=\n  or (and en d) (and (not en) q)\n\ndef pcStep (en br t0 t1 pc0 pc1 : Bool) : Bool \u00d7 Bool :=\n  let (inc0, c0) := halfAdder pc0 true\n  let inc1 := xor pc1 c0\n  let next0 := mux2 inc0 t0 br\n  let next1 := mux2 inc1 t1 br\n  (dLatchNext next0 en pc0, dLatchNext next1 en pc1)\n\ndef pcInc4 (pc0 pc1 : Bool) : Bool \u00d7 Bool :=\n  let s1 := pcStep true false false false pc0 pc1\n  let s2 := pcStep true false false false s1.1 s1.2\n  let s3 := pcStep true false false false s2.1 s2.2\n  pcStep true false false false s3.1 s3.2\n\ntheorem program_counter_branch_2bit_sound :\n    \u2200 br t0 t1 pc0 pc1 : Bool,\n      pcStep false br t0 t1 pc0 pc1 = (pc0, pc1) \u2227\n      pcStep true true t0 t1 pc0 pc1 = (t0, t1) \u2227\n      (let (n0, n1) := pcStep true false t0 t1 pc0 pc1; pcVal n0 n1 = (pcVal pc0 pc1 + 1) % 4) \u2227\n      pcInc4 pc0 pc1 = (pc0, pc1) := by\n  intro br t0 t1 pc0 pc1\n  cases br <;> cases t0 <;> cases t1 <;> cases pc0 <;> cases pc1 <;> exact \u27e8rfl, rfl, rfl, rfl\u27e9\n\ntheorem program_counter_branch_2bit_witness :\n    \u2203 pc0 pc1 : Bool,\n      pcStep true false false false pc0 pc1 = (false, false) \u2227\n      pcStep true true false true false false = (false, true) := by\n  exact \u27e8true, true, rfl, rfl\u27e9\n\nend AMB.Lumina.ProgramCounterBranch2Bit",
+      "mathematical_insight": "A 2-bit branching program counter composes a ripple-carry half-adder incrementer with 2-to-1 branch multiplexers and gated D-latch state transitions, forming an exact Z/4Z cyclic group action under sequential incrementing while supporting hold (en = false) and direct jump (en = true, br = true) modes.",
+      "metrics": {
+        "hierarchy_depth": 3,
+        "canonical_steps_verified": 8,
+        "neon_steps_verified": 8,
+        "logos_vm_instructions": 87,
+        "total_rk4_steps": 67440,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.2776,
+          "latency_sec": 117.04,
+          "thinking_tokens": 13671,
+          "visible_output_tokens": 682,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.0197,
+          "latency_sec": 9.52,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 761,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T03:16:39.752984+00:00"
+    },
+    "L6_depth4_stored_program_micro_cpu_2bit": {
+      "mission_id": "L6_depth4_stored_program_micro_cpu_2bit",
+      "claim_id": "C161",
+      "category": "Depth-4 Stored-Program Lumina CPU",
+      "component_name": "micro_cpu_2bit",
+      "uses_components": [
+        "program_counter_2bit",
+        "micro_alu_2bit",
+        "accumulator_2bit",
+        "multiplexer"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass MicroCPU2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'run_en': 'Basin_RunEN',\n            'i0_op': 'Basin_I0_OP', 'i0_b0': 'Basin_I0_B0', 'i0_b1': 'Basin_I0_B1', 'i0_jnz': 'Basin_I0_JNZ',\n            'i1_op': 'Basin_I1_OP', 'i1_b0': 'Basin_I1_B0', 'i1_b1': 'Basin_I1_B1', 'i1_jnz': 'Basin_I1_JNZ',\n            'i2_op': 'Basin_I2_OP', 'i2_b0': 'Basin_I2_B0', 'i2_b1': 'Basin_I2_B1', 'i2_jnz': 'Basin_I2_JNZ',\n            'i3_op': 'Basin_I3_OP', 'i3_b0': 'Basin_I3_B0', 'i3_b1': 'Basin_I3_B1', 'i3_jnz': 'Basin_I3_JNZ',\n        }\n        self.outputs = {\n            'pc0': 'Basin_PC0',\n            'pc1': 'Basin_PC1',\n            'acc0': 'Basin_ACC0',\n            'acc1': 'Basin_ACC1',\n        }\n\n        self.mux_op_01 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i0_op', 'b': 'i1_op', 'sel': 'pc0'},\n            outputs={'out': 'op_01'},\n        )\n        self.mux_op_23 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i2_op', 'b': 'i3_op', 'sel': 'pc0'},\n            outputs={'out': 'op_23'},\n        )\n        self.mux_op = self.use_component(\n            'multiplexer',\n            inputs={'a': 'op_01', 'b': 'op_23', 'sel': 'pc1'},\n            outputs={'out': 'dec_op'},\n        )\n\n        self.mux_b0_01 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i0_b0', 'b': 'i1_b0', 'sel': 'pc0'},\n            outputs={'out': 'b0_01'},\n        )\n        self.mux_b0_23 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i2_b0', 'b': 'i3_b0', 'sel': 'pc0'},\n            outputs={'out': 'b0_23'},\n        )\n        self.mux_b0 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'b0_01', 'b': 'b0_23', 'sel': 'pc1'},\n            outputs={'out': 'dec_b0'},\n        )\n\n        self.mux_b1_01 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i0_b1', 'b': 'i1_b1', 'sel': 'pc0'},\n            outputs={'out': 'b1_01'},\n        )\n        self.mux_b1_23 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i2_b1', 'b': 'i3_b1', 'sel': 'pc0'},\n            outputs={'out': 'b1_23'},\n        )\n        self.mux_b1 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'b1_01', 'b': 'b1_23', 'sel': 'pc1'},\n            outputs={'out': 'dec_b1'},\n        )\n\n        self.mux_jnz_01 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i0_jnz', 'b': 'i1_jnz', 'sel': 'pc0'},\n            outputs={'out': 'jnz_01'},\n        )\n        self.mux_jnz_23 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'i2_jnz', 'b': 'i3_jnz', 'sel': 'pc0'},\n            outputs={'out': 'jnz_23'},\n        )\n        self.mux_jnz = self.use_component(\n            'multiplexer',\n            inputs={'a': 'jnz_01', 'b': 'jnz_23', 'sel': 'pc1'},\n            outputs={'out': 'dec_jnz'},\n        )\n\n        self.alu = self.use_component(\n            'micro_alu_2bit',\n            inputs={'op': 'dec_op', 'a0': 'acc0', 'b0': 'dec_b0', 'a1': 'acc1', 'b1': 'dec_b1'},\n            outputs={'y0': 'alu_y0', 'y1': 'alu_y1', 'cout': 'alu_cout'},\n        )\n        self.acc = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'alu_y0', 'd1': 'alu_y1', 'en': 'acc_we'},\n            outputs={'q0': 'acc0', 'q1': 'acc1'},\n        )\n        self.pc = self.use_component(\n            'program_counter_2bit',\n            inputs={'en': 'run_en', 'load_branch': 'take_br', 'target0': 'dec_b0', 'target1': 'dec_b1'},\n            outputs={'pc0': 'pc0', 'pc1': 'pc1'},\n        )\n\n    def flow(self):\n        self.mux_op_01.run()\n        self.mux_op_23.run()\n        self.mux_op.run()\n\n        self.mux_b0_01.run()\n        self.mux_b0_23.run()\n        self.mux_b0.run()\n\n        self.mux_b1_01.run()\n        self.mux_b1_23.run()\n        self.mux_b1.run()\n\n        self.mux_jnz_01.run()\n        self.mux_jnz_23.run()\n        self.mux_jnz.run()\n\n        self.take_br = self.dec_jnz & (self.acc0 | self.acc1)\n        self.acc_we = self.run_en & (~self.dec_jnz)\n\n        self.alu.run()\n\n        self.acc.run()\n        self.pc.run()",
+      "lean_namespace": "AMB.Lumina.Depth4StoredProgramMicroCPU2Bit",
+      "theorem_name": "depth4_stored_program_micro_cpu_2bit_sound",
+      "witness_name": "depth4_stored_program_micro_cpu_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_sound",
+      "full_witness_name": "AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Lumina.Depth4StoredProgramMicroCPU2Bit\n\nstructure Inst4 where\n  op : Bool\n  b0 : Bool\n  b1 : Bool\n  jnz : Bool\n  deriving DecidableEq\n\nstructure CPUState where\n  pc0 : Bool\n  pc1 : Bool\n  acc0 : Bool\n  acc1 : Bool\n  deriving DecidableEq\n\nstructure ROM4 where\n  i0 : Inst4\n  i1 : Inst4\n  i2 : Inst4\n  i3 : Inst4\n  deriving DecidableEq\n\ndef mux2 (a b sel : Bool) : Bool :=\n  or (and a (not sel)) (and b sel)\n\ndef mux2Inst (a b : Inst4) (sel : Bool) : Inst4 :=\n  { op := mux2 a.op b.op sel\n  , b0 := mux2 a.b0 b.b0 sel\n  , b1 := mux2 a.b1 b.b1 sel\n  , jnz := mux2 a.jnz b.jnz sel }\n\ndef fetchROM (rom : ROM4) (pc0 pc1 : Bool) : Inst4 :=\n  mux2Inst (mux2Inst rom.i0 rom.i1 pc0) (mux2Inst rom.i2 rom.i3 pc0) pc1\n\ndef halfAdder (a b : Bool) : Bool \u00d7 Bool :=\n  (xor a b, and a b)\n\ndef fullAdder (a b cin : Bool) : Bool \u00d7 Bool :=\n  let (s1, c1) := halfAdder a b\n  let (sum, c2) := halfAdder s1 cin\n  (sum, or c1 c2)\n\ndef rippleAdder2Bit (a0 b0 a1 b1 : Bool) : Bool \u00d7 Bool \u00d7 Bool :=\n  let (s0, c0) := halfAdder a0 b0\n  let (s1, cout) := fullAdder a1 b1 c0\n  (s0, s1, cout)\n\ndef microALU2Bit (op a0 b0 a1 b1 : Bool) : Bool \u00d7 Bool \u00d7 Bool :=\n  let (add0, add1, cout) := rippleAdder2Bit a0 b0 a1 b1\n  let xor0 := xor a0 b0\n  let xor1 := xor a1 b1\n  (mux2 xor0 add0 op, mux2 xor1 add1 op, mux2 false cout op)\n\ndef dLatchNext (d en q : Bool) : Bool :=\n  mux2 q d en\n\ndef pcStep (runEn takeBr t0 t1 pc0 pc1 : Bool) : Bool \u00d7 Bool :=\n  let (inc0, inc1, _cout) := rippleAdder2Bit pc0 true pc1 false\n  let nxt0 := mux2 inc0 t0 takeBr\n  let nxt1 := mux2 inc1 t1 takeBr\n  (dLatchNext nxt0 runEn pc0, dLatchNext nxt1 runEn pc1)\n\ndef cpuStep (runEn : Bool) (rom : ROM4) (s : CPUState) : CPUState :=\n  let inst := fetchROM rom s.pc0 s.pc1\n  let takeBr := and inst.jnz (or s.acc0 s.acc1)\n  let accWe := and runEn (not inst.jnz)\n  let (y0, y1, _cout) := microALU2Bit inst.op s.acc0 inst.b0 s.acc1 inst.b1\n  let (npc0, npc1) := pcStep runEn takeBr inst.b0 inst.b1 s.pc0 s.pc1\n  let nacc0 := dLatchNext y0 accWe s.acc0\n  let nacc1 := dLatchNext y1 accWe s.acc1\n  { pc0 := npc0, pc1 := npc1, acc0 := nacc0, acc1 := nacc1 }\n\ndef cpuRunN : Nat \u2192 Bool \u2192 ROM4 \u2192 CPUState \u2192 CPUState\n  | 0, _runEn, _rom, s => s\n  | n + 1, runEn, rom, s => cpuRunN n runEn rom (cpuStep runEn rom s)\n\ndef countdownROM : ROM4 :=\n  { i0 := { op := true, b0 := false, b1 := true, jnz := false }\n  , i1 := { op := true, b0 := true, b1 := true, jnz := false }\n  , i2 := { op := false, b0 := true, b1 := false, jnz := true }\n  , i3 := { op := false, b0 := true, b1 := true, jnz := false } }\n\ntheorem mux2_false (a b : Bool) : mux2 a b false = a := by\n  cases a <;> cases b <;> rfl\n\ntheorem dLatchNext_false (d q : Bool) : dLatchNext d false q = q := by\n  exact mux2_false q d\n\ntheorem depth4_stored_program_micro_cpu_2bit_sound :\n    \u2200 (rom : ROM4) (s : CPUState),\n      cpuStep false rom s = s \u2227\n      ((fetchROM rom s.pc0 s.pc1).jnz = true \u2192\n        (cpuStep true rom s).acc0 = s.acc0 \u2227 (cpuStep true rom s).acc1 = s.acc1) \u2227\n      cpuRunN 6 true countdownROM { pc0 := false, pc1 := false, acc0 := false, acc1 := false } =\n        { pc0 := false, pc1 := false, acc0 := true, acc1 := true } := by\n  intro rom s\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 cases s with\n    | mk pc0 pc1 acc0 acc1 =>\n      simp [cpuStep, pcStep, dLatchNext, mux2_false]\n  \u00b7 intro hjnz\n    simp [cpuStep, hjnz, dLatchNext, mux2_false]\n  \u00b7 rfl\n\ntheorem depth4_stored_program_micro_cpu_2bit_witness :\n    \u2203 s0 : CPUState,\n      cpuRunN 3 true countdownROM s0 = { pc0 := true, pc1 := false, acc0 := true, acc1 := false } \u2227\n      cpuRunN 6 true countdownROM s0 = { pc0 := false, pc1 := false, acc0 := true, acc1 := true } :=\n  \u27e8{ pc0 := false, pc1 := false, acc0 := false, acc1 := false }, \u27e8rfl, rfl\u27e9\u27e9\n\nend AMB.Lumina.Depth4StoredProgramMicroCPU2Bit",
+      "mathematical_insight": "Composing boolean multiplexers (`mux2`), a 2-bit ripple-carry adder/XOR ALU (`microALU2Bit`), gated D-latches (`dLatchNext`), and a branch-capable program counter (`pcStep`) yields a complete stored-program 2-bit micro-CPU (`cpuStep`). Structural simplification (`mux2 a b false = a`) algebraically proves clock-enable freeze (`runEn = false`) and accumulator write-protection under `JNZ` across arbitrary 16-bit ROM configurations without full state-ROM explosion, while concrete symbolic evaluation verifies the 6-cycle `countdownROM` loop trajectory: loading `ACC = 2`, decrementing via `ADD 3` (`-1 mod 4`), taking `JNZ 1` at cycle 3 (`PC = 1, ACC = 1`), decrementing to `ACC = 0`, falling through `JNZ` to `XOR 3` at `PC = 3`, and wrapping back to `PC = 0` with `ACC = 3` at cycle 6.",
+      "metrics": {
+        "hierarchy_depth": 4,
+        "countdown_loop_cycles_verified": 7,
+        "countdown_final_pc": "00",
+        "countdown_final_acc": "11",
+        "countdown_trace": [
+          {
+            "cycle": 1,
+            "run_en": 1,
+            "pc_binary": "01",
+            "acc_binary": "10"
+          },
+          {
+            "cycle": 2,
+            "run_en": 1,
+            "pc_binary": "10",
+            "acc_binary": "01"
+          },
+          {
+            "cycle": 3,
+            "run_en": 1,
+            "pc_binary": "01",
+            "acc_binary": "01"
+          },
+          {
+            "cycle": 4,
+            "run_en": 1,
+            "pc_binary": "10",
+            "acc_binary": "00"
+          },
+          {
+            "cycle": 5,
+            "run_en": 1,
+            "pc_binary": "11",
+            "acc_binary": "00"
+          },
+          {
+            "cycle": 6,
+            "run_en": 1,
+            "pc_binary": "00",
+            "acc_binary": "11"
+          },
+          {
+            "cycle": 7,
+            "run_en": 0,
+            "pc_binary": "00",
+            "acc_binary": "11"
+          }
+        ],
+        "neon_rom_cycles_verified": 6,
+        "neon_rom_final_acc": "00",
+        "logos_vm_instructions": 443,
+        "encapsulated_extra_basins": 26,
+        "total_rk4_steps": 280605,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.5138,
+          "latency_sec": 244.34,
+          "thinking_tokens": 25660,
+          "visible_output_tokens": 2346,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.0434,
+          "latency_sec": 12.4,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1870,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T03:25:07.331827+00:00"
+    },
+    "W3_scoreboard_channel_wavefront_scheduler": {
+      "mission_id": "W3_scoreboard_channel_wavefront_scheduler",
+      "claim_id": "C162",
+      "category": "Proof-Carrying Waveguide Scheduler",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness",
+      "theorem_name": "scoreboard_channel_wavefront_sound",
+      "witness_name": "scoreboard_channel_wavefront_witness",
+      "full_theorem_name": "AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_sound",
+      "full_witness_name": "AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness\n\nstructure OpEffect where\n  readReg : Option Nat\n  writeReg : Option Nat\n  readChan : Option Nat\n  writeChan : Option Nat\n  payload : Nat\n  isFence : Bool\n  deriving DecidableEq\n\ndef optOverlap (x y : Option Nat) : Bool :=\n  match x, y with\n  | some a, some b => a == b\n  | _, _ => false\n\ndef hasScoreboardHazard (e1 e2 : OpEffect) : Bool :=\n  e1.isFence || e2.isFence ||\n  optOverlap e1.writeReg e2.readReg || optOverlap e1.readReg e2.writeReg || optOverlap e1.writeReg e2.writeReg ||\n  optOverlap e1.writeChan e2.readChan || optOverlap e1.readChan e2.writeChan || optOverlap e1.writeChan e2.writeChan ||\n  optOverlap e1.readChan e2.readChan\n\ndef schedulePair (e1 e2 : OpEffect) : Nat \u00d7 Nat :=\n  (0, if hasScoreboardHazard e1 e2 then 1 else 0)\n\ndef execWrite (st : (Nat \u2192 Nat) \u00d7 (Nat \u2192 Nat)) (e : OpEffect) : (Nat \u2192 Nat) \u00d7 (Nat \u2192 Nat) :=\n  let regs' := match e.writeReg with\n    | some r => (fun i => if i = r then e.payload else st.1 i)\n    | none => st.1\n  let chans' := match e.writeChan with\n    | some c => (fun i => if i = c then e.payload else st.2 i)\n    | none => st.2\n  (regs', chans')\n\ntheorem scoreboard_channel_wavefront_sound : \u2200 (e1 e2 : OpEffect),\n    ((schedulePair e1 e2).1 = (schedulePair e1 e2).2 \u2192 hasScoreboardHazard e1 e2 = false) \u2227\n    (hasScoreboardHazard e1 e2 = true \u2192 (schedulePair e1 e2).1 < (schedulePair e1 e2).2) \u2227\n    (\u2200 (st : (Nat \u2192 Nat) \u00d7 (Nat \u2192 Nat)) (c1 c2 v1 v2 : Nat), c1 \u2260 c2 \u2192\n      let s1 : OpEffect := { readReg := none, writeReg := none, readChan := none, writeChan := some c1, payload := v1, isFence := false };\n      let s2 : OpEffect := { readReg := none, writeReg := none, readChan := none, writeChan := some c2, payload := v2, isFence := false };\n      \u2200 k : Nat, (execWrite (execWrite st s1) s2).2 k = (execWrite (execWrite st s2) s1).2 k) := by\n  intro e1 e2\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 unfold schedulePair\n    cases hasScoreboardHazard e1 e2 <;> simp\n  \u00b7 intro h\n    unfold schedulePair\n    simp [h]\n  \u00b7 intro st c1 c2 v1 v2 hne s1 s2 k\n    simp only [s1, s2, execWrite]\n    split <;> split <;> first | rfl | omega\n\ntheorem scoreboard_channel_wavefront_witness :\n    \u2203 (e_par1 e_par2 e_raw : OpEffect),\n      schedulePair e_par1 e_par2 = (0, 0) \u2227 schedulePair e_par1 e_raw = (0, 1) := by\n  refine \u27e8\n    { readReg := none, writeReg := none, readChan := none, writeChan := some 0, payload := 10, isFence := false },\n    { readReg := none, writeReg := none, readChan := none, writeChan := some 1, payload := 20, isFence := false },\n    { readReg := none, writeReg := none, readChan := some 0, writeChan := none, payload := 0, isFence := false },\n    ?_\u27e9\n  decide\n\nend AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness",
+      "mathematical_insight": "The Waveguide Scoreboard models register and channel hazards (RAW, WAR, WAW, read-read routing conflicts, and fences) via boolean overlap predicates. Assigning operations to identical wavefront batches guarantees complete hazard freedom, whereas any detected hazard enforces strict causal separation across consecutive wavefront ticks. For parallel channel operations targeting distinct indices (c1 \u2260 c2), state updates commute pointwise across the channel file.",
+      "metrics": {
+        "serial_cycle_estimate": 11,
+        "scheduled_wavefront_batches": 4,
+        "cycle_savings": 7,
+        "compression_ratio": 2.75,
+        "hazard_classes_verified": 7,
+        "neon_probes_verified": 6,
+        "schedule_trace_equivalence": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.0801,
+          "latency_sec": 40.36,
+          "thinking_tokens": 3486,
+          "visible_output_tokens": 610,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 4,
+          "cost_usd": 0.1404,
+          "latency_sec": 45.21,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 4837,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T03:26:34.757153+00:00"
+    },
+    "W4_branch_diamond_predication": {
+      "mission_id": "W4_branch_diamond_predication",
+      "claim_id": "C163",
+      "category": "Proof-Carrying Waveguide Scheduler",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.WaveguideScheduler.BranchDiamondPredicationSoundness",
+      "theorem_name": "branch_diamond_predication_sound",
+      "witness_name": "branch_diamond_predication_witness",
+      "full_theorem_name": "AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_sound",
+      "full_witness_name": "AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.WaveguideScheduler.BranchDiamondPredicationSoundness\n\ninductive ArmKind where\n  | pureALU (val : Nat) (writesFlags : Bool)\n  | memStore (addr val : Nat)\n  | nestedBranch\n  deriving DecidableEq\n\ninductive PostMergeOp where\n  | clobberFlagsALU (mask : Nat)\n  | branchReadsFlags\n  deriving DecidableEq\n\nstructure MachineState where\n  (reg : Nat)\n  (flags : Nat)\n  (mem : Nat)\n  deriving DecidableEq\n\ndef isArmSafe (arm : ArmKind) (post : PostMergeOp) : Bool :=\n  match arm with\n  | ArmKind.pureALU _ wf =>\n    if wf then\n      match post with\n      | PostMergeOp.clobberFlagsALU _ => true\n      | PostMergeOp.branchReadsFlags => false\n    else true\n  | ArmKind.memStore _ _ => false\n  | ArmKind.nestedBranch => false\n\ndef admitIfElseDiamond (thenArm elseArm : ArmKind) (post : PostMergeOp) : Bool :=\n  and (isArmSafe thenArm post) (isArmSafe elseArm post)\n\ndef applyPost (post : PostMergeOp) (s : MachineState) : MachineState :=\n  match post with\n  | PostMergeOp.clobberFlagsALU m => { s with flags := m }\n  | PostMergeOp.branchReadsFlags => s\n\ndef execArm (arm : ArmKind) (s : MachineState) : MachineState :=\n  match arm with\n  | ArmKind.pureALU v wf => { s with reg := v, flags := if wf then v else s.flags }\n  | ArmKind.memStore _ v => { s with mem := v }\n  | ArmKind.nestedBranch => s\n\ndef execBranchingIfElse (taken : Bool) (thenArm elseArm : ArmKind) (post : PostMergeOp) (s : MachineState) : MachineState :=\n  applyPost post (if taken then execArm elseArm s else execArm thenArm s)\n\ndef execPredicatedSelect (taken : Bool) (thenArm elseArm : ArmKind) (post : PostMergeOp) (s : MachineState) : MachineState :=\n  let sThen := execArm thenArm s\n  let sElse := execArm elseArm s\n  applyPost post { reg := if taken then sElse.reg else sThen.reg, flags := s.flags, mem := s.mem }\n\ntheorem branch_diamond_predication_sound :\n    \u2200 (taken : Bool) (thenArm elseArm : ArmKind) (post : PostMergeOp) (s : MachineState) (a v : Nat),\n      admitIfElseDiamond (ArmKind.memStore a v) elseArm post = false \u2227\n      admitIfElseDiamond (ArmKind.pureALU v true) elseArm PostMergeOp.branchReadsFlags = false \u2227\n      (admitIfElseDiamond thenArm elseArm post = true \u2192\n        execPredicatedSelect taken thenArm elseArm post s = execBranchingIfElse taken thenArm elseArm post s) := by\n  intro taken thenArm elseArm post s a v\n  refine \u27e8rfl, rfl, ?_\u27e9\n  cases s\n  cases thenArm with\n  | memStore _ _ => intro h; cases h\n  | nestedBranch => intro h; cases h\n  | pureALU v1 wf1 =>\n    cases elseArm with\n    | memStore _ _ =>\n      cases wf1 <;> cases post <;> (intro h; cases h)\n    | nestedBranch =>\n      cases wf1 <;> cases post <;> (intro h; cases h)\n    | pureALU v2 wf2 =>\n      cases taken <;> cases wf1 <;> cases wf2 <;> cases post <;> (intro h; first | rfl | cases h)\n\ntheorem branch_diamond_predication_witness :\n    \u2203 (d_then d_else : ArmKind) (p : PostMergeOp),\n      admitIfElseDiamond d_then d_else p = true \u2227\n      (execPredicatedSelect false d_then d_else p { reg := 0, flags := 0, mem := 7 }).reg = 17 \u2227\n      (execPredicatedSelect true d_then d_else p { reg := 0, flags := 0, mem := 7 }).reg = 42 := by\n  refine \u27e8ArmKind.pureALU 17 true, ArmKind.pureALU 42 false, PostMergeOp.clobberFlagsALU 1, ?_\u27e9\n  exact \u27e8rfl, rfl, rfl\u27e9\n\nend AMB.WaveguideScheduler.BranchDiamondPredicationSoundness",
+      "mathematical_insight": "In Boolean `and a b`, `and a false` does not reduce definitionally to `false` until `a` reduces to a concrete constructor (`true` or `false`). Case-splitting on `wf1` and `post` prior to introducing and eliminating `h : admitIfElseDiamond ... = true` evaluates `isArmSafe thenArm post` to a concrete Boolean, allowing `cases h` to discharge all inadmissible diamond arms cleanly while `rfl` verifies exact state equivalence on all admitted pure-ALU branches.",
+      "metrics": {
+        "diamonds_predicated_per_run": 2,
+        "unsafe_hazards_rejected": 4,
+        "neon_probes_verified": 8,
+        "register_and_flag_parity": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.1227,
+          "latency_sec": 69.61,
+          "thinking_tokens": 5789,
+          "visible_output_tokens": 528,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 2,
+          "cost_usd": 0.0676,
+          "latency_sec": 36.65,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 2484,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T03:30:42.672287+00:00"
+    }
+  }
+}

@@ -30,3 +30,4 @@ import AMB.SOLHippocampalDreams
 import AMB.SOLAutonomousRSI
 import AMB.SOLSupercompilerIntuition
 import AMB.SOLDepth3ALUWaveguideChannels
+import AMB.SOLDepth4MicroCPUScheduler

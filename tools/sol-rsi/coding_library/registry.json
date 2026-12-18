@@ -67,5 +67,34 @@
       "gated_d_latch"
     ],
     "timestamp": "2026-12-18T02:05:58.254575+00:00"
+  },
+  "program_counter_2bit": {
+    "path": "components/program_counter_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_sound",
+    "lean_witness": "AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_witness",
+    "axioms": [],
+    "uses_components": [
+      "accumulator_2bit",
+      "multiplexer",
+      "half_adder"
+    ],
+    "timestamp": "2026-12-18T03:16:39.752984+00:00"
+  },
+  "micro_cpu_2bit": {
+    "path": "components/micro_cpu_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_witness",
+    "axioms": [
+      "propext"
+    ],
+    "uses_components": [
+      "program_counter_2bit",
+      "micro_alu_2bit",
+      "accumulator_2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T03:25:07.331827+00:00"
   }
 }

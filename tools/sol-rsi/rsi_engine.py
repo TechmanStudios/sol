@@ -495,18 +495,19 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         except (OSError, json.JSONDecodeError):
             score.pcc_library_components = 0
 
-    d3_pcc_file = _DATA_DIR / "rsi" / "amb_depth3_waveguide_pcc.json"
-    if d3_pcc_file.exists():
-        try:
-            d3_data = json.loads(d3_pcc_file.read_text(encoding="utf-8"))
-            for m_rec in (d3_data.get("missions") or {}).values():
-                if isinstance(m_rec, dict):
-                    if m_rec.get("component_name"):
-                        score.pcc_library_components += 1
-                    else:
-                        score.pcc_superopt_passes += 1
-        except (OSError, json.JSONDecodeError):
-            pass
+    for pcc_fname in ("amb_depth3_waveguide_pcc.json", "amb_depth4_cpu_scheduler_pcc.json"):
+        pcc_file = _DATA_DIR / "rsi" / pcc_fname
+        if pcc_file.exists():
+            try:
+                pcc_data = json.loads(pcc_file.read_text(encoding="utf-8"))
+                for m_rec in (pcc_data.get("missions") or {}).values():
+                    if isinstance(m_rec, dict):
+                        if m_rec.get("component_name"):
+                            score.pcc_library_components += 1
+                        else:
+                            score.pcc_superopt_passes += 1
+            except (OSError, json.JSONDecodeError):
+                pass
 
     # --- Composite fitness (0-100 scale) ---
     weights = _load_genome().get("fitness_weights", DEFAULT_FITNESS_WEIGHTS)

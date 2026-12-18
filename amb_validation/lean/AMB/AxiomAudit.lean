@@ -252,3 +252,13 @@ import AMB
 #print axioms AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_witness
 #print axioms AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_sound
 #print axioms AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_witness
+
+-- SOL-AMB v0.58.0 Depth-4 Stored-Program Lumina Micro-CPU (Coding Library v4) + PCC Waveguide Scoreboard & Diamond Predication (C160-C163)
+#print axioms AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_sound
+#print axioms AMB.Lumina.ProgramCounterBranch2Bit.program_counter_branch_2bit_witness
+#print axioms AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_sound
+#print axioms AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_witness
+#print axioms AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_sound
+#print axioms AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_witness
+#print axioms AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_sound
+#print axioms AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_witness
