@@ -44,5 +44,28 @@
     "axioms": [],
     "uses_components": [],
     "timestamp": "2026-12-18T00:19:15.005591+00:00"
+  },
+  "micro_alu_2bit": {
+    "path": "components/micro_alu_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_witness",
+    "axioms": [],
+    "uses_components": [
+      "ripple_adder_2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T02:03:55.315914+00:00"
+  },
+  "accumulator_2bit": {
+    "path": "components/accumulator_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_sound",
+    "lean_witness": "AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_witness",
+    "axioms": [],
+    "uses_components": [
+      "gated_d_latch"
+    ],
+    "timestamp": "2026-12-18T02:05:58.254575+00:00"
   }
 }

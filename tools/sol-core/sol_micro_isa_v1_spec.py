@@ -462,10 +462,19 @@ V1_CANDIDATE_SPEC_RECORDS = {
 }
 
 _waveguide_channel_state_enabled = False
+_waveguide_channel_pcc_promoted = False
+
+_DEFAULT_CHANNEL_SAFETY_CONSTRAINTS = {
+    "WG_CHAN_SEND": ["memory_write_rejected", "unsupported_channel_write"],
+    "WG_CHAN_RECV": ["no_memory_write", "unsupported_channel_read"],
+    "WG_CHAN_ROUTE": ["no_memory_write", "unsupported_channel_route"],
+}
 
 def set_waveguide_channel_state_enabled(enabled: bool) -> None:
-    global _waveguide_channel_state_enabled
+    global _waveguide_channel_state_enabled, _waveguide_channel_pcc_promoted
     _waveguide_channel_state_enabled = enabled
+    if not enabled:
+        _waveguide_channel_pcc_promoted = False
     for op in ("WG_CHAN_SEND", "WG_CHAN_RECV", "WG_CHAN_ROUTE"):
         if enabled:
             V1_CANDIDATE_SPEC_RECORDS[op]["status"] = TRACE_VALIDATED
@@ -477,6 +486,41 @@ def set_waveguide_channel_state_enabled(enabled: bool) -> None:
             V1_CANDIDATE_SPEC_RECORDS[op]["status"] = UNSUPPORTED
             V1_CANDIDATE_SPEC_RECORDS[op]["lowering_strategy"] = None
             V1_CANDIDATE_SPEC_RECORDS[op]["trace_metadata"] = []
+            V1_CANDIDATE_SPEC_RECORDS[op]["safety_constraints"] = list(_DEFAULT_CHANNEL_SAFETY_CONSTRAINTS[op])
+            V1_CANDIDATE_SPEC_RECORDS[op].pop("pcc_theorem_ref", None)
+
+def set_waveguide_channel_pcc_promoted(
+    enabled: bool,
+    pcc_theorems: Optional[Dict[str, str]] = None,
+) -> None:
+    """
+    Opt-in Lean 4.36.0 Proof-Carrying promotion for `WG_CHAN_SEND`, `WG_CHAN_RECV`,
+    and `WG_CHAN_ROUTE` (`TRACE_VALIDATED -> EXTENSION_COMPLIANT`).
+    """
+    global _waveguide_channel_pcc_promoted
+    if enabled and not _waveguide_channel_state_enabled:
+        set_waveguide_channel_state_enabled(True)
+    _waveguide_channel_pcc_promoted = bool(enabled and _waveguide_channel_state_enabled)
+    default_thm = "AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_sound"
+    thm_map = pcc_theorems or {}
+    for op in ("WG_CHAN_SEND", "WG_CHAN_RECV", "WG_CHAN_ROUTE"):
+        if _waveguide_channel_pcc_promoted:
+            V1_CANDIDATE_SPEC_RECORDS[op]["status"] = EXTENSION_COMPLIANT
+            V1_CANDIDATE_SPEC_RECORDS[op]["lowering_strategy"] = f"waveguide_channel_{op.lower().split('_')[-1]}_barrier"
+            V1_CANDIDATE_SPEC_RECORDS[op]["trace_metadata"] = [
+                "micro_isa_v1_candidate", "candidate_opcode", "v0_pc_range"
+            ]
+            V1_CANDIDATE_SPEC_RECORDS[op]["safety_constraints"] = [
+                "no_memory_write", "sandbox_channel_isolated", "pcc_verified"
+            ]
+            V1_CANDIDATE_SPEC_RECORDS[op]["pcc_theorem_ref"] = thm_map.get(op, default_thm)
+        elif _waveguide_channel_state_enabled:
+            V1_CANDIDATE_SPEC_RECORDS[op]["status"] = TRACE_VALIDATED
+            V1_CANDIDATE_SPEC_RECORDS[op]["safety_constraints"] = list(_DEFAULT_CHANNEL_SAFETY_CONSTRAINTS[op])
+            V1_CANDIDATE_SPEC_RECORDS[op].pop("pcc_theorem_ref", None)
+
+def is_waveguide_channel_pcc_promoted() -> bool:
+    return _waveguide_channel_pcc_promoted
 
 def build_micro_isa_v1_opcode_spec() -> Dict[str, Dict[str, Any]]:
     """

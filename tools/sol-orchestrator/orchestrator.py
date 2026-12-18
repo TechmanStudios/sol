@@ -232,8 +232,25 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         )
         if len(sup_ops) >= 10:
             raise RuntimeError(f"Expected <= 6 SWAR VEC_LANE_ADD instructions, got {len(sup_ops)}")
+        from sol_micro_isa_v1_spec import (
+            EXTENSION_COMPLIANT,
+            TRACE_VALIDATED,
+            build_micro_isa_v1_opcode_spec,
+            set_waveguide_channel_pcc_promoted,
+            set_waveguide_channel_state_enabled,
+        )
+        try:
+            set_waveguide_channel_state_enabled(True)
+            set_waveguide_channel_pcc_promoted(True)
+            if build_micro_isa_v1_opcode_spec()["WG_CHAN_SEND"]["status"] != EXTENSION_COMPLIANT:
+                raise RuntimeError("WG_CHAN_SEND failed opt-in EXTENSION_COMPLIANT PCC promotion!")
+        finally:
+            set_waveguide_channel_pcc_promoted(False)
+            if build_micro_isa_v1_opcode_spec()["WG_CHAN_SEND"]["status"] != TRACE_VALIDATED:
+                raise RuntimeError("WG_CHAN_SEND failed clean restoration to TRACE_VALIDATED!")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
+        result["pcc_waveguide_channels_ok"] = True
 
     return result
 

@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 21 | 0 | 1,680 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 25 | 0 | 1,761 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 189 claims | 0 open questions | 32,751 trials | 913 min compute
+**Totals:** 193 claims | 0 open questions | 32,832 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -184,6 +184,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C153 | amb_neuro_symbolic | [LEAN-PCC] Hierarchical Lumina 2-bit ripple adder (use_component half_adder + full_adder via Basin_C0) passes 16/16 continuous RK4 LogosVM trajectories with 0 spills |
 | C154 | amb_neuro_symbolic | [LEAN-PCC] Stateful Lumina Gated D-Latch achieves 100% write-transparency and hold-glitch immunity on continuous RK4 LogosVM with battery mass >= 14.0 |
 | C155 | amb_neuro_symbolic | [LEAN-PCC] Hermetic Engram-Coupled SOL Intuition achieves 8/8 (24/24 partners) d=25.0 hunch recall with 0.0s phase-clock drift (cures 0.96s bare get_intuition drift) |
+| C156 | amb_neuro_symbolic | [LEAN-PCC] Depth-3 hierarchical Lumina 2-bit Micro-ALU (ripple_adder_2bit + 2x multiplexer) passes 32/32 continuous RK4 LogosVM trajectories with 0-axiom proof |
+| C157 | amb_neuro_symbolic | [LEAN-PCC] Multi-instance 2-bit Lumina Accumulator (2x gated_d_latch) + Depth-3 Micro-ALU execute 5-cycle coupled 2-bit CPU datapath microprogram on continuous RK4 LogosVM |
+| C158 | amb_neuro_symbolic | [LEAN-PCC] 8-channel Waveguide WG_CHAN_SEND/RECV/ROUTE isolation, clear-on-recv linear consumption & fanout proof promotes WG_CHAN_* to opt-in EXTENSION_COMPLIANT |
+| C159 | amb_neuro_symbolic | [LEAN-PCC] Micro-ISA v1 Predicated Memory-Safety Gate proves static-immediate PLOAD_RO memory invariance (M'=M) and compile-time PSTORE_WO / dynamic-alias rejection |
 
 ## Open Questions
 

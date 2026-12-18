@@ -1,0 +1,207 @@
+{
+  "generated_utc": "2026-12-18T02:08:17.179156+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 444.288,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.286698,
+    "stage_b_total_cost_usd": 0.225768,
+    "total_cost_usd": 0.512466,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "L3_depth3_micro_alu_2bit": {
+      "mission_id": "L3_depth3_micro_alu_2bit",
+      "claim_id": "C156",
+      "category": "Depth-3 Proof-Carrying Lumina",
+      "component_name": "micro_alu_2bit",
+      "uses_components": [
+        "ripple_adder_2bit",
+        "multiplexer"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass MicroALU2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            \"op\": \"Basin_OP\",\n            \"a0\": \"Basin_A0\",\n            \"b0\": \"Basin_B0\",\n            \"a1\": \"Basin_A1\",\n            \"b1\": \"Basin_B1\",\n        }\n        self.outputs = {\n            \"xor0\": \"Basin_XOR0\",\n            \"xor1\": \"Basin_XOR1\",\n            \"add_s0\": \"Basin_AddS0\",\n            \"add_c0\": \"Basin_AddC0\",\n            \"add_s1\": \"Basin_AddS1\",\n            \"add_cout\": \"Basin_AddCout\",\n            \"y0\": \"Basin_Y0\",\n            \"y1\": \"Basin_Y1\",\n            \"cout\": \"Basin_Cout\",\n        }\n        self.adder = self.use_component(\n            \"ripple_adder_2bit\",\n            inputs={\"a0\": \"a0\", \"b0\": \"b0\", \"a1\": \"a1\", \"b1\": \"b1\"},\n            outputs={\n                \"s0\": \"add_s0\",\n                \"c0\": \"add_c0\",\n                \"s1\": \"add_s1\",\n                \"cout\": \"add_cout\",\n            },\n        )\n        self.mux0 = self.use_component(\n            \"multiplexer\",\n            inputs={\"a\": \"xor0\", \"b\": \"add_s0\", \"sel\": \"op\"},\n            outputs={\"out\": \"y0\"},\n        )\n        self.mux1 = self.use_component(\n            \"multiplexer\",\n            inputs={\"a\": \"xor1\", \"b\": \"add_s1\", \"sel\": \"op\"},\n            outputs={\"out\": \"y1\"},\n        )\n\n    def flow(self):\n        self.xor0 = self.a0 ^ self.b0\n        self.xor1 = self.a1 ^ self.b1\n        self.adder.run()\n        self.mux0.run()\n        self.mux1.run()\n        self.cout = self.op & self.add_cout",
+      "lean_namespace": "AMB.Lumina.Depth3MicroALU2Bit",
+      "theorem_name": "depth3_micro_alu_2bit_sound",
+      "witness_name": "depth3_micro_alu_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_sound",
+      "full_witness_name": "AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Lumina.Depth3MicroALU2Bit\n\n-- Bit to natural number conversion\ndef b2n (b : Bool) : Nat :=\n  if b then 1 else 0\n\n-- Depth-3 hardware primitives\ndef halfAdder (x y : Bool) : Bool \u00d7 Bool :=\n  (xor x y, and x y)\n\ndef fullAdder (x y cin : Bool) : Bool \u00d7 Bool :=\n  (xor (xor x y) cin, or (or (and x y) (and x cin)) (and y cin))\n\ndef mux2 (a b sel : Bool) : Bool :=\n  or (and a (not sel)) (and b sel)\n\n-- Depth-2 ripple carry adder\ndef rippleAdder2Bit (a0 b0 a1 b1 : Bool) : Bool \u00d7 Bool \u00d7 Bool :=\n  let (s0, c0) := halfAdder a0 b0\n  let (s1, cout) := fullAdder a1 b1 c0\n  (s0, s1, cout)\n\n-- Depth-1 2-bit Micro-ALU\ndef microALU2Bit (op a0 b0 a1 b1 : Bool) : Bool \u00d7 Bool \u00d7 Bool :=\n  let xor0 := xor a0 b0\n  let xor1 := xor a1 b1\n  let (s0, s1, c_add) := rippleAdder2Bit a0 b0 a1 b1\n  (mux2 xor0 s0 op, mux2 xor1 s1 op, and op c_add)\n\n-- Soundness Theorem for Depth-3 Hierarchical 2-Bit Micro-ALU\ntheorem depth3_micro_alu_2bit_sound :\n    \u2200 a0 b0 a1 b1 : Bool,\n      microALU2Bit false a0 b0 a1 b1 = (xor a0 b0, xor a1 b1, false) \u2227\n      (let (y0, y1, cout) := microALU2Bit true a0 b0 a1 b1;\n       4 * b2n cout + 2 * b2n y1 + b2n y0 = (2 * b2n a1 + b2n a0) + (2 * b2n b1 + b2n b0)) := by\n  intro a0 b0 a1 b1\n  cases a0 <;> cases b0 <;> cases a1 <;> cases b1 <;> exact \u27e8rfl, rfl\u27e9\n\n-- Concrete Witness Theorem\ntheorem depth3_micro_alu_2bit_witness :\n    \u2203 a0 b0 a1 b1 : Bool,\n      microALU2Bit true a0 b0 a1 b1 = (false, true, true) \u2227\n      microALU2Bit false a0 b0 a1 b1 = (false, false, false) :=\n  \u27e8true, true, true, true, \u27e8rfl, rfl\u27e9\u27e9\n\nend AMB.Lumina.Depth3MicroALU2Bit",
+      "mathematical_insight": "The 2-bit hierarchical micro-ALU composes gate-level primitives (half-adder, full-adder, and 2-to-1 multiplexers) across three structural depths to unify bitwise XOR and 2-bit ripple-carry binary addition under a single mode selector op. Exhaustive case splitting over the finite Boolean domain {false, true}^4 allows the Lean 4 kernel's definitional reduction (rfl) to verify both bitwise logical isolation (op = false) and exact base-2 positional arithmetic soundness (op = true) with zero external axioms.",
+      "metrics": {
+        "hierarchy_depth": 3,
+        "truth_table_passed": 32,
+        "truth_table_total": 32,
+        "logos_vm_instructions": 96,
+        "total_rk4_steps": 175370,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.101633,
+          "latency_sec": 48.99,
+          "thinking_tokens": 4100,
+          "visible_output_tokens": 942,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.021548,
+          "latency_sec": 10.25,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 841,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T02:03:55.315914+00:00"
+    },
+    "L4_stateful_accumulator_2bit": {
+      "mission_id": "L4_stateful_accumulator_2bit",
+      "claim_id": "C157",
+      "category": "Depth-3 Proof-Carrying Lumina",
+      "component_name": "accumulator_2bit",
+      "uses_components": [
+        "gated_d_latch"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass Accumulator2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\"d0\": \"Basin_D0\", \"d1\": \"Basin_D1\", \"en\": \"Basin_EN\"}\n        self.outputs = {\"q0\": \"Basin_Q0\", \"q0bar\": \"Basin_Q0bar\", \"q1\": \"Basin_Q1\", \"q1bar\": \"Basin_Q1bar\"}\n        self.latch0 = self.use_component(\"gated_d_latch\", inputs={\"d\": \"d0\", \"en\": \"en\"}, outputs={\"q\": \"q0\", \"qbar\": \"q0bar\"})\n        self.latch1 = self.use_component(\"gated_d_latch\", inputs={\"d\": \"d1\", \"en\": \"en\"}, outputs={\"q\": \"q1\", \"qbar\": \"q1bar\"})\n\n    def flow(self):\n        self.latch0.run()\n        self.latch1.run()",
+      "lean_namespace": "AMB.Lumina.StatefulAccumulator2Bit",
+      "theorem_name": "stateful_accumulator_2bit_sound",
+      "witness_name": "stateful_accumulator_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_sound",
+      "full_witness_name": "AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "-- Formalization of the Multi-Instance 2-Bit Gated Accumulator & Coupled ALU Datapath Moore-Machine Theorem\n-- Lean 4.36.0 core prelude only, zero external axioms.\n\nnamespace AMB.Lumina.StatefulAccumulator2Bit\n\n-- Single-bit gated D-latch state transition function\ndef dLatchNext (d en q : Bool) : Bool :=\n  or (and en d) (and (not en) q)\n\n-- Dual-rail 2-bit gated accumulator step yielding differential output pairs ((n0, ~n0), (n1, ~n1))\ndef acc2BitStep (d0 d1 en q0 q1 : Bool) : (Bool \u00d7 Bool) \u00d7 (Bool \u00d7 Bool) :=\n  let n0 := dLatchNext d0 en q0\n  let n1 := dLatchNext d1 en q1\n  ((n0, not n0), (n1, not n1))\n\n-- Next-state projection for the 2-bit gated accumulator Moore machine\ndef acc2BitNextState (d0 d1 en q0 q1 : Bool) : Bool \u00d7 Bool :=\n  (dLatchNext d0 en q0, dLatchNext d1 en q1)\n\n-- Universal soundness theorem covering write transparency, bus-glitch immunity, and dual-rail differential invariant\ntheorem stateful_accumulator_2bit_sound :\n    \u2200 d0 d1 g0 g1 q0 q1 : Bool,\n      acc2BitNextState d0 d1 true q0 q1 = (d0, d1) \u2227\n      acc2BitNextState g0 g1 false (dLatchNext d0 true q0) (dLatchNext d1 true q1) = (d0, d1) \u2227\n      (let ((n0, n0b), (n1, n1b)) := acc2BitStep d0 d1 false q0 q1\n       xor n0 n0b = true \u2227 xor n1 n1b = true) := by\n  intro d0 d1 g0 g1 q0 q1\n  cases d0 <;> cases d1 <;> cases g0 <;> cases g1 <;> cases q0 <;> cases q1 <;> exact \u27e8rfl, rfl, rfl, rfl\u27e9\n\n-- Existential witness of the trajectory: initial 00 -> load 01 -> hold across 11 bus glitch -> retained 01\ntheorem stateful_accumulator_2bit_witness :\n    \u2203 q0 q1 : Bool,\n      q0 = false \u2227\n      q1 = false \u2227\n      acc2BitNextState false true true q0 q1 = (false, true) \u2227\n      (let (s0, s1) := acc2BitNextState false true true q0 q1\n       acc2BitNextState true true false s0 s1 = (false, true)) \u2227\n      (let ((n0, n0b), (n1, n1b)) := acc2BitStep true true false false true\n       (n0, n1) = (false, true) \u2227 xor n0 n0b = true \u2227 xor n1 n1b = true) := by\n  exact \u27e8false, false, rfl, rfl, rfl, rfl, rfl, rfl, rfl\u27e9\n\nend AMB.Lumina.StatefulAccumulator2Bit",
+      "mathematical_insight": "The 2-bit gated D-latch accumulator satisfies Moore-machine state isolation via Boolean multiplexing q' = (en \u2227 d) \u2228 (\u00acen \u2227 q). When en = true, the multiplexer collapses orthogonally to (d0, d1) regardless of prior state (q0, q1), providing parallel write transparency. When en = false, any adversarial or transient bus glitch (g0, g1) on the ALU datapath is masked by \u00acen = true and en = false, preserving the latched vector (d0, d1) without metastability or cross-lane interference, while the dual-rail projection (n, \u00acn) strictly maintains the differential complement invariant (n \u2295 \u00acn = true) across all 2^6 input-state combinations via pure definitional reduction in the Lean kernel.",
+      "metrics": {
+        "canonical_steps_verified": 6,
+        "neon_steps_verified": 8,
+        "coupled_cpu_datapath_cycles": 5,
+        "coupled_cpu_final_acc": "10",
+        "logos_vm_instructions": 39,
+        "total_rk4_steps": 53610,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.06886,
+          "latency_sec": 31.33,
+          "thinking_tokens": 3078,
+          "visible_output_tokens": 525,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.02392,
+          "latency_sec": 11.12,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 986,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T02:05:58.255575+00:00"
+    },
+    "W1_multi_channel_isolation_and_fanout": {
+      "mission_id": "W1_multi_channel_isolation_and_fanout",
+      "claim_id": "C158",
+      "category": "Proof-Carrying Waveguide Channels",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.WaveguideChannel.MultiChannelIsolationAndFanout",
+      "theorem_name": "multi_channel_isolation_and_fanout_sound",
+      "witness_name": "multi_channel_isolation_and_fanout_witness",
+      "full_theorem_name": "AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_sound",
+      "full_witness_name": "AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [],
+      "lean_code": "-- 8-Channel Waveguide Sandbox State Machine Verification\n-- Formalizes WG_CHAN_SEND, WG_CHAN_RECV (clear-on-recv), and WG_CHAN_ROUTE\n\nnamespace AMB.WaveguideChannel.MultiChannelIsolationAndFanout\n\nstructure ChanSlot where\n  valid : Bool\n  val : Nat\n  deriving DecidableEq\n\ndef emptyBank : Fin 8 \u2192 ChanSlot :=\n  fun _ => { valid := false, val := 0 }\n\ndef wgSend (bank : Fin 8 \u2192 ChanSlot) (ch : Fin 8) (v : Nat) : Fin 8 \u2192 ChanSlot :=\n  fun i => if i = ch then { valid := true, val := v } else bank i\n\ndef wgRecvClear (bank : Fin 8 \u2192 ChanSlot) (ch : Fin 8) : (Nat \u00d7 Bool) \u00d7 (Fin 8 \u2192 ChanSlot) :=\n  let slot := bank ch\n  if slot.valid then\n    ((slot.val, false), fun i => if i = ch then { valid := false, val := 0 } else bank i)\n  else\n    ((0, true), bank)\n\ndef wgRoute (bank : Fin 8 \u2192 ChanSlot) (dst src : Fin 8) (mask : Nat) : Fin 8 \u2192 ChanSlot :=\n  if mask = 0 then bank\n  else fun i => if i = dst then bank src else bank i\n\ntheorem multi_channel_isolation_and_fanout_sound :\n    \u2200 (bank : Fin 8 \u2192 ChanSlot) (c1 c2 : Fin 8) (v m : Nat),\n      (c1 \u2260 c2 \u2192 wgSend bank c1 v c2 = bank c2) \u2227\n      (let r1 := wgRecvClear (wgSend bank c1 v) c1\n       r1.1 = (v, false) \u2227 (wgRecvClear r1.2 c1).1 = (0, true)) \u2227\n      (wgRoute bank c2 c1 0 = bank \u2227\n       (m > 0 \u2192 wgRoute (wgSend bank c1 v) c2 c1 m c2 = { valid := true, val := v })) := by\n  intro bank c1 c2 v m\n  refine \u27e8?_, ?_, ?_, ?_\u27e9\n  \u00b7 intro hne\n    have hne' : \u00ac(c2 = c1) := fun h => hne h.symm\n    simp [wgSend, hne']\n  \u00b7 simp [wgSend, wgRecvClear]\n  \u00b7 rfl\n  \u00b7 intro hm\n    have hmnz : \u00ac(m = 0) := Nat.ne_of_gt hm\n    simp [wgRoute, wgSend, hmnz]\n\ntheorem multi_channel_isolation_and_fanout_witness :\n    \u2203 (c_src c_dst c_idle : Fin 8) (v : Nat),\n      v = 55 \u2227\n      c_src.val = 0 \u2227\n      c_dst.val = 1 \u2227\n      c_idle.val = 7 \u2227\n      (wgRecvClear (wgRoute (wgSend emptyBank c_src v) c_dst c_src 1) c_dst).1 = (55, false) \u2227\n      (wgRecvClear (wgRecvClear (wgRoute (wgSend emptyBank c_src v) c_dst c_src 1) c_dst).2 c_dst).1 = (0, true) \u2227\n      wgRoute (wgSend emptyBank c_src v) c_dst c_src 1 c_idle = { valid := false, val := 0 } := by\n  refine \u27e8\u27e80, by decide\u27e9, \u27e81, by decide\u27e9, \u27e87, by decide\u27e9, 55, rfl, rfl, rfl, rfl, rfl, rfl, rfl\u27e9\n\nend AMB.WaveguideChannel.MultiChannelIsolationAndFanout",
+      "mathematical_insight": "In Lean 4, `if c1 = c1` relies on the propositional decidability instance `instDecidableEqFin`, which reduces via `simp` (using `ite_true`) rather than pure definitional `dsimp`/`rfl` when `c1 : Fin 8` is an abstract variable. Replacing `dsimp` + `rfl` with `simp [wgSend, wgRecvClear]` discharges both the linear clear-on-receive read `(v, false)` and the subsequent empty-flag read `(0, true)` cleanly without custom axioms.",
+      "metrics": {
+        "channels_verified": 8,
+        "promoted_opcodes": [
+          "WG_CHAN_SEND",
+          "WG_CHAN_RECV",
+          "WG_CHAN_ROUTE"
+        ],
+        "promoted_status": "EXTENSION_COMPLIANT",
+        "kernel_recognized": "channel_fanout",
+        "trace_replay_verified": true,
+        "neon_probes_verified": 2
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.041732,
+          "latency_sec": 29.22,
+          "thinking_tokens": 1755,
+          "visible_output_tokens": 244,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 4,
+          "cost_usd": 0.154808,
+          "latency_sec": 59.54,
+          "thinking_tokens": 1170,
+          "visible_output_tokens": 4791,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T02:07:31.638421+00:00"
+    },
+    "W2_predicated_memory_safety_gate": {
+      "mission_id": "W2_predicated_memory_safety_gate",
+      "claim_id": "C159",
+      "category": "Proof-Carrying Waveguide Channels",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.WaveguideChannel.PredicatedMemorySafetyGate",
+      "theorem_name": "predicated_memory_safety_gate_sound",
+      "witness_name": "predicated_memory_safety_gate_witness",
+      "full_theorem_name": "AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_sound",
+      "full_witness_name": "AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "-- Micro-ISA v1 Predicated Memory-Safety & Static-Alias Admission Gate\n-- Self-contained Lean 4.36.0 core prelude module\n\nnamespace AMB.WaveguideChannel.PredicatedMemorySafetyGate\n\ninductive AddrOperand where\n  | staticImm (addr : Nat)\n  | dynamicReg (reg : Nat)\n  deriving DecidableEq\n\ninductive PredicatedMemInst where\n  | ploadRO (pred : Bool) (addrTrue addrFalse : AddrOperand)\n  | pstoreWO (pred : Bool) (addr : AddrOperand) (val : Nat)\n  deriving DecidableEq\n\ndef isStaticAddr : AddrOperand \u2192 Bool\n  | AddrOperand.staticImm _ => true\n  | AddrOperand.dynamicReg _ => false\n\ndef admitPredicatedInst : PredicatedMemInst \u2192 Bool\n  | PredicatedMemInst.ploadRO _ at_ af => and (isStaticAddr at_) (isStaticAddr af)\n  | PredicatedMemInst.pstoreWO _ _ _ => false\n\ndef execAdmittedMem (mem : Nat \u2192 Nat) (inst : PredicatedMemInst) : Option Nat \u00d7 (Nat \u2192 Nat) :=\n  match inst with\n  | PredicatedMemInst.ploadRO p (AddrOperand.staticImm at_) (AddrOperand.staticImm af) =>\n      (some (if p then mem at_ else mem af), mem)\n  | _ => (none, mem)\n\ntheorem predicated_memory_safety_gate_sound :\n    \u2200 (mem : Nat \u2192 Nat) (inst : PredicatedMemInst) (p : Bool) (a : AddrOperand) (v : Nat),\n      admitPredicatedInst (PredicatedMemInst.pstoreWO p a v) = false \u2227\n      (admitPredicatedInst (PredicatedMemInst.ploadRO p (AddrOperand.dynamicReg v) a) = false \u2227\n       admitPredicatedInst (PredicatedMemInst.ploadRO p a (AddrOperand.dynamicReg v)) = false) \u2227\n      ((execAdmittedMem mem inst).2 = mem \u2227\n       (\u2200 at_ af : Nat,\n         (execAdmittedMem mem (PredicatedMemInst.ploadRO p (AddrOperand.staticImm at_) (AddrOperand.staticImm af))).1 =\n         some (if p then mem at_ else mem af))) := by\n  intro mem inst p a v\n  constructor\n  \u00b7 rfl\n  \u00b7 constructor\n    \u00b7 constructor\n      \u00b7 rfl\n      \u00b7 cases a <;> rfl\n    \u00b7 constructor\n      \u00b7 cases inst with\n        | ploadRO pred at_ af =>\n          cases at_ <;> cases af <;> rfl\n        | pstoreWO pred addr val =>\n          rfl\n      \u00b7 intro at_ af\n        rfl\n\ntheorem predicated_memory_safety_gate_witness :\n    \u2203 (inst_ok inst_bad_store inst_bad_alias : PredicatedMemInst),\n      admitPredicatedInst inst_ok = true \u2227\n      admitPredicatedInst inst_bad_store = false \u2227\n      admitPredicatedInst inst_bad_alias = false \u2227\n      (execAdmittedMem (fun x => x + 10) inst_ok).1 = some 14 :=\n  \u27e8PredicatedMemInst.ploadRO true (AddrOperand.staticImm 4) (AddrOperand.staticImm 8),\n   PredicatedMemInst.pstoreWO true (AddrOperand.staticImm 4) 99,\n   PredicatedMemInst.ploadRO false (AddrOperand.staticImm 4) (AddrOperand.dynamicReg 2),\n   rfl, rfl, rfl, rfl\u27e9\n\nend AMB.WaveguideChannel.PredicatedMemorySafetyGate",
+      "mathematical_insight": "The admission gate enforces static memory-alias safety and strict read-only shard immutability for predicated instructions by rejecting all predicated writes (`PSTORE_WO`) and any predicated loads (`PLOAD_RO`) containing dynamic register-indirect address operands. Structural induction over `PredicatedMemInst` and `AddrOperand` guarantees that the memory state map `mem : Nat -> Nat` is an exact invariant (`M' = M`) across `execAdmittedMem` while static dual-address predicated loads deterministically multiplex between `mem at_` and `mem af` without side-channel or write-aliasing hazards.",
+      "metrics": {
+        "pstore_wo_rejected": true,
+        "dynamic_register_alias_rejected": true,
+        "static_pload_ro_memory_writes": 0,
+        "neon_probes_verified": 6
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.074473,
+          "latency_sec": 33.99,
+          "thinking_tokens": 3591,
+          "visible_output_tokens": 533,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.025492,
+          "latency_sec": 10.79,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1038,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T02:08:17.179156+00:00"
+    }
+  }
+}

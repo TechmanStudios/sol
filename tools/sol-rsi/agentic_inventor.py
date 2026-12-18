@@ -158,6 +158,83 @@ TASKS = {
         ],
         "basins_def": [("Basin_D", 0), ("Basin_EN", 10), ("Basin_Q", 20), ("Basin_Qbar", 30)],
     },
+    "micro_alu_2bit": {
+        "inputs": {
+            "op": "Basin_OP",
+            "a0": "Basin_A0",
+            "b0": "Basin_B0",
+            "a1": "Basin_A1",
+            "b1": "Basin_B1",
+        },
+        "outputs": {
+            "xor0": "Basin_XOR0",
+            "xor1": "Basin_XOR1",
+            "add_s0": "Basin_AddS0",
+            "add_c0": "Basin_AddC0",
+            "add_s1": "Basin_AddS1",
+            "add_cout": "Basin_AddCout",
+            "y0": "Basin_Y0",
+            "y1": "Basin_Y1",
+            "cout": "Basin_Cout",
+        },
+        "verify_outputs": ("y0", "y1", "cout"),
+        "input_space": [
+            (op, a0, b0, a1, b1)
+            for op in (0, 1)
+            for a1 in (0, 1)
+            for a0 in (0, 1)
+            for b1 in (0, 1)
+            for b0 in (0, 1)
+        ],
+        "expected_fn": lambda op, a0, b0, a1, b1: (
+            ((a0 ^ b0), (a1 ^ b1), 0)
+            if op == 0
+            else (
+                (a0 + b0) & 1,
+                (a1 + b1 + ((a0 + b0) >> 1)) & 1,
+                ((a1 + b1 + ((a0 + b0) >> 1)) >> 1) & 1,
+            )
+        ),
+        "verify_fn": lambda got, exp: tuple(got) == tuple(exp),
+        "basins_def": [
+            ("Basin_OP", 0),
+            ("Basin_A0", 10),
+            ("Basin_B0", 20),
+            ("Basin_A1", 30),
+            ("Basin_B1", 40),
+            ("Basin_XOR0", 50),
+            ("Basin_XOR1", 60),
+            ("Basin_AddS0", 70),
+            ("Basin_AddC0", 80),
+            ("Basin_AddS1", 90),
+            ("Basin_AddCout", 100),
+            ("Basin_Y0", 110),
+            ("Basin_Y1", 120),
+            ("Basin_Cout", 130),
+        ],
+    },
+    "accumulator_2bit": {
+        "inputs": {"d0": "Basin_D0", "d1": "Basin_D1", "en": "Basin_EN"},
+        "outputs": {"q0": "Basin_Q0", "q0bar": "Basin_Q0bar", "q1": "Basin_Q1", "q1bar": "Basin_Q1bar"},
+        "is_sequential": True,
+        "sequence": [
+            ((1, 0, 1), (1, 0, 0, 1)),  # Load 01 (d0=1, d1=0, en=1) -> Q=01
+            ((0, 1, 0), (1, 0, 0, 1)),  # Hold under opposing 10 glitch (en=0) -> Q=01
+            ((1, 1, 1), (1, 0, 1, 0)),  # Load 11 (d0=1, d1=1, en=1) -> Q=11
+            ((0, 0, 0), (1, 0, 1, 0)),  # Hold under 00 glitch (en=0) -> Q=11
+            ((0, 1, 1), (0, 1, 1, 0)),  # Load 10 (d0=0, d1=1, en=1) -> Q=10
+            ((1, 0, 0), (0, 1, 1, 0)),  # Hold under opposing 01 glitch (en=0) -> Q=10
+        ],
+        "basins_def": [
+            ("Basin_D0", 0),
+            ("Basin_D1", 10),
+            ("Basin_EN", 20),
+            ("Basin_Q0", 30),
+            ("Basin_Q0bar", 40),
+            ("Basin_Q1", 50),
+            ("Basin_Q1bar", 60),
+        ],
+    },
 }
 
 def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:

@@ -46,6 +46,7 @@ class WaveguideControlMemoryBridgeConfig:
     enable_pcc_superlowering: bool = False
     micro_isa_version: str = "v0"
     enable_waveguide_channel_state: bool = False
+    enable_pcc_channel_promotion: bool = False
     waveguide_channel_count: int = 8
     waveguide_channel_width_bits: int = 32
     waveguide_channel_recv_empty_policy: str = "zero_with_empty_flag"
@@ -302,8 +303,12 @@ def execute_waveguide_control_memory_program(
     state: WaveguideControlMemoryState,
     config: WaveguideControlMemoryBridgeConfig
 ) -> WaveguideControlMemoryExecutionReport:
-    from sol_micro_isa_v1_spec import set_waveguide_channel_state_enabled
-    set_waveguide_channel_state_enabled(config is not None and getattr(config, "enable_waveguide_channel_state", False))
+    from sol_micro_isa_v1_spec import set_waveguide_channel_state_enabled, set_waveguide_channel_pcc_promoted
+    ch_enabled = bool(config is not None and getattr(config, "enable_waveguide_channel_state", False))
+    set_waveguide_channel_state_enabled(ch_enabled)
+    set_waveguide_channel_pcc_promoted(
+        bool(ch_enabled and getattr(config, "enable_pcc_channel_promotion", False))
+    )
 
     # Build clean instructions list and labels map using Pass Manager
     from sol_waveguide_optimization_pass_manager import run_waveguide_optimization_passes

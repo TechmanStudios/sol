@@ -74,6 +74,7 @@ class LuminaAgent:
         if not hasattr(self, "outputs") or not self.outputs:
             self.outputs = {}
         self._components = {}
+        self._component_seq = 0
         self.configure()
 
     def configure(self):
@@ -121,16 +122,13 @@ class LuminaAgent:
             
         # Instantiate sub-agent to register its own sub-components and variables
         sub_agent = agent_cls()
-        
-        instance = ComponentInstance(component_name, agent_cls, inputs, outputs, code)
-        self._components[component_name] = instance
-        
-        # Copy any sub-component instances to parent, prefixed
-        for attr_name, attr_val in sub_agent.__dict__.items():
-            if isinstance(attr_val, ComponentInstance):
-                prefixed_name = f"{component_name}_{attr_name}"
-                setattr(self, prefixed_name, attr_val)
-                
+
+        self._component_seq = getattr(self, "_component_seq", 0) + 1
+        unique_handle = f"{component_name}_{self._component_seq}"
+        instance = ComponentInstance(unique_handle, agent_cls, dict(inputs), dict(outputs), code)
+        self._components[unique_handle] = instance
+        self._components.setdefault(component_name, instance)
+
         return instance
 
 
@@ -262,7 +260,7 @@ class LuminaASTVisitor(ast.NodeVisitor):
                     if method_name == "run" and hasattr(self.agent, instance_name):
                         comp_inst = getattr(self.agent, instance_name)
                         if isinstance(comp_inst, ComponentInstance):
-                            self._inline_component(comp_inst)
+                            self._inline_component(comp_inst, instance_alias=instance_name)
                             return
             # Standard self helper calls (nudge, settle, assert_mass)
             elif isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name) and call.func.value.id == "self":
@@ -273,8 +271,9 @@ class LuminaASTVisitor(ast.NodeVisitor):
                     return
         self.generic_visit(node)
 
-    def _inline_component(self, comp_inst: ComponentInstance):
+    def _inline_component(self, comp_inst: ComponentInstance, instance_alias: Optional[str] = None):
         import textwrap
+        alias = instance_alias or comp_inst.name
         # Get the flow method source code
         try:
             flow_src = textwrap.dedent(inspect.getsource(comp_inst.agent_cls.flow))
@@ -291,7 +290,7 @@ class LuminaASTVisitor(ast.NodeVisitor):
                     flow_src = ast.unparse(node)
                     break
             else:
-                raise ValueError(f"Could not find flow() method in component '{comp_inst.name}' source.")
+                raise ValueError(f"Could not find flow() method in component '{alias}' source.")
                 
         if not flow_src.strip().startswith("def "):
             indented = "\n".join("    " + line for line in flow_src.splitlines())
@@ -300,12 +299,26 @@ class LuminaASTVisitor(ast.NodeVisitor):
         parsed_ast = ast.parse(flow_src)
         func_def = parsed_ast.body[0]
         
-        # Instantiate sub-agent to get its inputs and outputs lists
+        # Instantiate sub-agent to get its inputs, outputs, and nested ComponentInstances
         sub_agent = comp_inst.agent_cls()
+        port_map = {**comp_inst.inputs, **comp_inst.outputs}
+        for child_attr, child_val in sub_agent.__dict__.items():
+            if isinstance(child_val, ComponentInstance):
+                prefixed_attr = f"{alias}_{child_attr}"
+                rebound_inputs = {k: port_map.get(v, f"{alias}_{v}") for k, v in child_val.inputs.items()}
+                rebound_outputs = {k: port_map.get(v, f"{alias}_{v}") for k, v in child_val.outputs.items()}
+                rebound_child = ComponentInstance(
+                    prefixed_attr,
+                    child_val.agent_cls,
+                    rebound_inputs,
+                    rebound_outputs,
+                    child_val.source_code,
+                )
+                setattr(self.agent, prefixed_attr, rebound_child)
         
         # Transform the AST
         transformer = ComponentASTTransformer(
-            instance_name=comp_inst.name,
+            instance_name=alias,
             inputs_map=comp_inst.inputs,
             outputs_map=comp_inst.outputs,
             sub_inputs=sub_agent.inputs,
@@ -313,7 +326,7 @@ class LuminaASTVisitor(ast.NodeVisitor):
         )
         transformed_func = transformer.visit(func_def)
         
-        # Visit statements of the transformed function definition
+        # Visit statements of the transformed function definition (recursively inlines depth >= 3!)
         for stmt in transformed_func.body:
             self.visit(stmt)
 

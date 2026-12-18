@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,680 across 3 experiment suites
-**Claims:** 21 (C135–C155)
+**Total trials:** ~1,761 across 3 experiment suites
+**Claims:** 25 (C135–C159)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C146`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C159`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -47,6 +47,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C153 | Proof-Carrying Lumina | Hierarchical LuminaAgent composing half_adder + full_adder across physical carry latch Basin_C0 (38 LogosVM ops) passes 16/16 4-bit additions (29040 RK4 steps, 0 insulation/mass breaches). | `AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_sound` / `AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Extends C21 & Coding Library v2 with multi-bit hierarchical composition | 16 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (ripple_adder_2bit) |
 | C154 | Proof-Carrying Lumina | Self-referential GatedDLatchAgent (19 LogosVM ops) preserves Basin_Q/Basin_Qbar differential state across canonical + 8-step Neon glitch trajectories (12390 RK4 steps). | `AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_sound` / `AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Extends C38 & Coding Library v2 with proof-carrying sequential latch | 14 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (gated_d_latch) |
 | C155 | Hermetic Engram Intuition | get_engram_intuition achieves 8/8 top-3 partner constellation recall at d=25.0 (min SNR 4.6164x vs 0/8 bare) while hermetically restoring physics._t, _step_count, nodes, and edges to exact 0.0 drift. | `AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_sound` / `AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Couples sol_intuition.py with C146 CA3 Hippocampal Engrams | 12 trials — 8 sequential cues + 4 Neon distractor probes on single shared engine with 0.0 drift |
+| C156 | Depth-3 Proof-Carrying Lumina | Depth-3 MicroALU2BitAgent composing ripple_adder_2bit (half_adder + full_adder) and 2x multiplexer (96 LogosVM ops) passes 32/32 5-bit XOR/ADD trajectories (175370 RK4 steps). | `AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_sound` / `AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Extends C153 & Coding Library v3 to Depth-3 multi-instance composition | 38 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (micro_alu_2bit) |
+| C157 | Depth-3 Proof-Carrying Lumina | Accumulator2BitAgent (2x gated_d_latch, 39 LogosVM ops) and MicroALU2BitAgent execute 5-cycle coupled CPU datapath program (CLR->ADD->HOLD-GLITCH->ADD->XOR => 10, 53610 RK4 steps). | `AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_sound` / `AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Extends C154 & Coding Library v3 into coupled ALU+Accumulator CPU datapath | 19 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (accumulator_2bit) |
+| C158 | Proof-Carrying Waveguide Channels | Formal 8-channel Waveguide sandbox state-machine proof guarantees orthogonal channel non-interference, clear_on_recv empty-flag determinism, and predicated WG_CHAN_ROUTE fanout across 32/64-bit trace replay. | `AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_sound` / `AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Upgrades Micro-ISA v1 WG_CHAN_SEND/RECV/ROUTE to opt-in EXTENSION_COMPLIANT | 14 trials — WaveguideControlMemoryBridge + channel_fanout recognizer + trace replay + Neon audit |
+| C159 | Proof-Carrying Waveguide Channels | Compile-time Micro-ISA v1 admission gate rejects PSTORE_WO and register-indirect PLOAD_RO aliases while proving static-immediate PLOAD_RO induces 0 memory-shard mutations (M'=M) across all predicate values. | `AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_sound` / `AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_witness` (`amb_validation/lean/AMB/SOLDepth3ALUWaveguideChannels.lean`) | Formalizes Micro-ISA v1 Section 4 memory safety & alias barrier | 10 trials — validate_v1_candidate_lowering_safety + 0 memory writes across all Neon probes |
 
 ---
 
@@ -71,4 +75,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,680 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,761 independent engine runs, ~28 minutes of compute.*

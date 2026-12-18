@@ -242,3 +242,13 @@ import AMB
 #print axioms AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness
 #print axioms AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_sound
 #print axioms AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_witness
+
+-- SOL-AMB v0.57.0 Depth-3 Lumina Micro-ALU & Accumulator (Coding Library v3) + PCC Waveguide Channels (C156-C159)
+#print axioms AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_sound
+#print axioms AMB.Lumina.Depth3MicroALU2Bit.depth3_micro_alu_2bit_witness
+#print axioms AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_sound
+#print axioms AMB.Lumina.StatefulAccumulator2Bit.stateful_accumulator_2bit_witness
+#print axioms AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_sound
+#print axioms AMB.WaveguideChannel.MultiChannelIsolationAndFanout.multi_channel_isolation_and_fanout_witness
+#print axioms AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_sound
+#print axioms AMB.WaveguideChannel.PredicatedMemorySafetyGate.predicated_memory_safety_gate_witness
