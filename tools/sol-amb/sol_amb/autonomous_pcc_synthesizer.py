@@ -467,7 +467,7 @@ def run_autonomous_pcc_discovery(
         if llm_inner is not None and not governor.can_launch_wave(llm_inner, force_if_unsolved=True):
             raise RuntimeError(f"Budget cap reached before formalizing {cid}!")
 
-        # Stage A: Fast parallel physics parameter synthesis (`effort="low"`)
+        # Stage A: High-effort parallel physics parameter synthesis (`effort="high"`)
         def _worker_fn(wi: int) -> Dict[str, Any]:
             slot = "reasoning" if (wi % 2 == 0) else "fallback"
             tw = time.perf_counter()
@@ -478,8 +478,8 @@ def run_autonomous_pcc_discovery(
                 task="physics_morphism_search",
                 slot=slot,
                 temperature=0.15 + 0.1 * wi,
-                reasoning_effort="low",
-                max_tokens=2048,
+                reasoning_effort="high",
+                max_tokens=16384,
             )
             if not isinstance(payload, dict):
                 return {"worker": wi, "error": str(err)[:200], "params": {}}
@@ -490,7 +490,7 @@ def run_autonomous_pcc_discovery(
             for fut in concurrent.futures.as_completed([pool.submit(_worker_fn, i) for i in range(max(1, workers))]):
                 cands.append(fut.result())
 
-        # Shared Neon Lakatosian perturbation call (`effort="low"`)
+        # Shared Neon Lakatosian perturbation call (`effort="high"`)
         neon_probes: List[Dict[str, Any]] = []
         n_payload, _n_err, n_model = sol_backend.complete_json_proposal(
             prompt=spec.neon_audit_prompt,
@@ -499,8 +499,8 @@ def run_autonomous_pcc_discovery(
             task="lakatos_adversarial_audit",
             slot="fallback",
             temperature=0.2,
-            reasoning_effort="low",
-            max_tokens=2048,
+            reasoning_effort="high",
+            max_tokens=16384,
         )
         if isinstance(n_payload, dict):
             neon_probes = list(n_payload.get("probes", []))[:3]

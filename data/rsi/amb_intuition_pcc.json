@@ -1,0 +1,39 @@
+{
+  "generated_utc": "2026-12-18T00:25:17.098954+00:00",
+  "reasoning_effort": "high",
+  "elapsed_sec": 286.054,
+  "mission": {
+    "mission_id": "I1_engram_intuition_hermetic_purity",
+    "claim_id": "C155",
+    "lean_namespace": "AMB.Intuition.EngramSnapshotPurity",
+    "theorem_name": "engram_intuition_hermetic_purity_sound",
+    "witness_name": "engram_intuition_hermetic_purity_witness",
+    "full_theorem_name": "AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_sound",
+    "full_witness_name": "AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_witness",
+    "main_axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "witness_axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "lean_code": "namespace AMB.Intuition.EngramSnapshotPurity\n\n-- Host manifold state tracking phase-amplitude fields and discrete clock counters\nstructure HostState where\n  rho : Int\n  psi : Int\n  clock_ticks : Nat\n  step_count : Nat\n  deriving DecidableEq\n\n-- Legacy non-hermetic intuition restores rho and psi but leaks clock_ticks and step_count\ndef legacyIntuitionQuery (s : HostState) (steps : Nat) : HostState :=\n  { s with clock_ticks := s.clock_ticks + steps, step_count := s.step_count + steps }\n\n-- 2-phase snapshot + mutate + hermeticRestore pipeline\ndef snapshot (s : HostState) : HostState := s\n\ndef mutate (s : HostState) (cue : Int) (steps : Nat) : HostState :=\n  { rho := s.rho + cue\n    psi := s.psi + cue\n    clock_ticks := s.clock_ticks + steps\n    step_count := s.step_count + steps }\n\ndef hermeticRestore (snap : HostState) (_mutated : HostState) : HostState :=\n  { rho := snap.rho\n    psi := snap.psi\n    clock_ticks := snap.clock_ticks\n    step_count := snap.step_count }\n\n-- CA3 partner recall SNR margin\ndef engramPartnerMargin (cue partner_gain distractor : Int) : Int :=\n  cue + partner_gain - distractor\n\n-- Hermetic engram intuition query returning (SNR margin, restored HostState)\ndef hermeticEngramQuery (s : HostState) (cue_gain partner_gain bg_gain : Int) (steps : Nat) : Int \u00d7 HostState :=\n  (engramPartnerMargin cue_gain partner_gain bg_gain, hermeticRestore (snapshot s) (mutate s cue_gain steps))\n\n-- Sequential n-query execution for hermetic and legacy pipelines\ndef repeatHermetic : Nat \u2192 HostState \u2192 Int \u2192 Int \u2192 Int \u2192 Nat \u2192 HostState\n  | 0, s, _, _, _, _ => s\n  | n + 1, s, c, p, b, st => repeatHermetic n (hermeticEngramQuery s c p b st).2 c p b st\n\ndef repeatLegacy : Nat \u2192 HostState \u2192 Nat \u2192 HostState\n  | 0, s, _ => s\n  | n + 1, s, st => repeatLegacy n (legacyIntuitionQuery s st) st\n\ntheorem hermeticRestore_eq (s : HostState) (cue : Int) (steps : Nat) :\n    hermeticRestore (snapshot s) (mutate s cue steps) = s := by\n  cases s\n  rfl\n\ntheorem hermeticEngramQuery_state_eq (s : HostState) (cue_gain partner_gain bg_gain : Int) (steps : Nat) :\n    (hermeticEngramQuery s cue_gain partner_gain bg_gain steps).2 = s := by\n  cases s\n  rfl\n\ntheorem repeatHermetic_eq (n : Nat) (s : HostState) (cue_gain partner_gain bg_gain : Int) (steps : Nat) :\n    repeatHermetic n s cue_gain partner_gain bg_gain steps = s := by\n  induction n generalizing s with\n  | zero => rfl\n  | succ k ih =>\n    simp only [repeatHermetic, hermeticEngramQuery_state_eq]\n    exact ih s\n\ntheorem repeatLegacy_clock_ticks (n : Nat) (s : HostState) (steps : Nat) :\n    (repeatLegacy n s steps).clock_ticks = s.clock_ticks + n * steps := by\n  induction n generalizing s with\n  | zero =>\n    simp [repeatLegacy]\n  | succ k ih =>\n    simp only [repeatLegacy, legacyIntuitionQuery]\n    rw [ih]\n    simp only [Nat.succ_mul]\n    omega\n\ntheorem legacy_clock_drift (s : HostState) (steps : Nat) (h : steps > 0) :\n    (legacyIntuitionQuery s steps).clock_ticks \u2260 s.clock_ticks := by\n  simp only [legacyIntuitionQuery]\n  omega\n\ntheorem engramPartnerMargin_pos (cue partner_gain distractor : Int)\n    (h : cue + partner_gain > distractor) :\n    engramPartnerMargin cue partner_gain distractor > 0 := by\n  simp only [engramPartnerMargin]\n  omega\n\n-- Universal soundness theorem combining hermetic n-query invariance, legacy clock drift, and positive CA3 SNR\ntheorem engram_intuition_hermetic_purity_sound\n    (n : Nat) (s : HostState) (cue_gain partner_gain bg_gain : Int) (steps : Nat)\n    (h_steps : steps > 0)\n    (h_snr : cue_gain + partner_gain > bg_gain) :\n    hermeticRestore (snapshot s) (mutate s cue_gain steps) = s \u2227\n    repeatHermetic n s cue_gain partner_gain bg_gain steps = s \u2227\n    (legacyIntuitionQuery s steps).clock_ticks \u2260 s.clock_ticks \u2227\n    engramPartnerMargin cue_gain partner_gain bg_gain > 0 := by\n  refine \u27e8hermeticRestore_eq s cue_gain steps, repeatHermetic_eq n s cue_gain partner_gain bg_gain steps, legacy_clock_drift s steps h_steps, engramPartnerMargin_pos cue_gain partner_gain bg_gain h_snr\u27e9\n\n-- Non-vacuity witness: 8 sequential queries of 26 steps yield 0 hermetic drift vs 208 legacy clock ticks\ntheorem engram_intuition_hermetic_purity_witness :\n    \u2203 (s : HostState) (n steps : Nat) (cue_gain partner_gain bg_gain : Int),\n      n = 8 \u2227\n      steps = 26 \u2227\n      repeatHermetic n s cue_gain partner_gain bg_gain steps = s \u2227\n      (repeatHermetic n s cue_gain partner_gain bg_gain steps).clock_ticks - s.clock_ticks = 0 \u2227\n      (repeatLegacy n s steps).clock_ticks - s.clock_ticks = 208 \u2227\n      engramPartnerMargin cue_gain partner_gain bg_gain > 0 := by\n  refine \u27e8{ rho := 10, psi := 20, clock_ticks := 100, step_count := 5 }, 8, 26, 12, 18, 7, rfl, rfl, ?_, ?_, ?_, ?_\u27e9\n  \u00b7 exact repeatHermetic_eq 8 { rho := 10, psi := 20, clock_ticks := 100, step_count := 5 } 12 18 7 26\n  \u00b7 rw [repeatHermetic_eq]\n    omega\n  \u00b7 rw [repeatLegacy_clock_ticks]\n    omega\n  \u00b7 simp only [engramPartnerMargin]\n    omega\n\nend AMB.Intuition.EngramSnapshotPurity",
+    "mathematical_insight": "Modeling the host manifold state with explicit discrete clock and step counters alongside phase-amplitude fields exposes the exact phase-clock leakage of legacy intuition queries: while rho and psi are restored, each query of k > 0 steps strictly advances clock_ticks by k, accumulating n * k ticks of drift over n sequential queries (e.g. 8 * 26 = 208 ticks). By contrast, a 2-phase snapshot-mutate-hermeticRestore pipeline is structurally idempotent on HostState, yielding exact n-query sequential state invariance (0 clock drift) while preserving a strictly positive CA3 partner recall SNR margin whenever cue_gain + partner_gain > bg_gain.",
+    "metrics": {
+      "bare_exact_3of3_recalls": 0,
+      "bare_partner_hits_of_24": 0,
+      "bare_clock_drift_sec_after_8_queries": 0.96,
+      "engram_exact_3of3_recalls": 8,
+      "engram_partner_hits_of_24": 24,
+      "engram_min_snr_margin": 4.6164,
+      "neon_probes_passed": 4,
+      "neon_probes_total": 4,
+      "hermetic_max_node_edge_diff": 0.0,
+      "hermetic_clock_drift_sec": 0.0,
+      "hermetic_step_count_drift": 0,
+      "memory_hijacks": 0
+    },
+    "verified_at": "2026-12-18T00:25:17.098954+00:00"
+  }
+}

@@ -228,3 +228,17 @@ import AMB
 #print axioms AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_witness
 #print axioms AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_sound
 #print axioms AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_witness
+
+-- SOL-AMB v0.56.0 WideWord Supercompiler, Hierarchical Lumina Coding Library v2 & Hermetic Engram Intuition (C150-C155)
+#print axioms AMB.Supercompiler.SwarVecLaneArith.swar_vec_lane_arith_sound
+#print axioms AMB.Supercompiler.SwarVecLaneArith.swar_vec_lane_arith_witness
+#print axioms AMB.Supercompiler.BranchlessVecMaskSelect.branchless_vec_mask_select_sound
+#print axioms AMB.Supercompiler.BranchlessVecMaskSelect.branchless_vec_mask_select_witness
+#print axioms AMB.Supercompiler.WaveguideSwarPopcnt.waveguide_swar_popcnt_sound
+#print axioms AMB.Supercompiler.WaveguideSwarPopcnt.waveguide_swar_popcnt_witness
+#print axioms AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_sound
+#print axioms AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_witness
+#print axioms AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_sound
+#print axioms AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness
+#print axioms AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_sound
+#print axioms AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_witness

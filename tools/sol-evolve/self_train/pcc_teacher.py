@@ -79,8 +79,8 @@ class NeuroSymbolicTeacher:
             task="physics_morphism_search",
             slot="reasoning",
             temperature=0.15,
-            reasoning_effort="low",
-            max_tokens=2048,
+            reasoning_effort="high",
+            max_tokens=16384,
         )
         if not isinstance(payload, dict):
             raise RuntimeError(f"NeuroSymbolicTeacher failed to parse proposal: {err}")

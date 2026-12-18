@@ -355,7 +355,8 @@ def run_waveguide_optimization_passes(
                     inst,
                     label_counter,
                     width=width,
-                    enable_waveguide_channel_state=getattr(config, "enable_waveguide_channel_state", False)
+                    enable_waveguide_channel_state=getattr(config, "enable_waveguide_channel_state", False),
+                    enable_pcc_superlowering=getattr(config, "enable_pcc_superlowering", False)
                 )
                 
                 for op_item in lowered_ops:

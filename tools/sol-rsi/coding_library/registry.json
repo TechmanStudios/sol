@@ -23,5 +23,26 @@
     "path": "components/sr_latch.py",
     "verification_status": "VERIFIED",
     "timestamp": "2026-06-07T05:20:23.023321+00:00"
+  },
+  "ripple_adder_2bit": {
+    "path": "components/ripple_adder_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_sound",
+    "lean_witness": "AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_witness",
+    "axioms": [],
+    "uses_components": [
+      "half_adder",
+      "full_adder"
+    ],
+    "timestamp": "2026-12-18T00:12:34.894906+00:00"
+  },
+  "gated_d_latch": {
+    "path": "components/gated_d_latch.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_sound",
+    "lean_witness": "AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness",
+    "axioms": [],
+    "uses_components": [],
+    "timestamp": "2026-12-18T00:19:15.005591+00:00"
   }
 }

@@ -115,8 +115,55 @@ TASKS = {
             ((0, 0), (0, 1))   # Hold (Memory) -> Q=0, Qbar=1
         ],
         "basins_def": [("Basin_S", 0), ("Basin_R", 10), ("Basin_Q", 20), ("Basin_Qbar", 30)]
-    }
+    },
+    "ripple_adder_2bit": {
+        "inputs": {"a0": "Basin_A0", "b0": "Basin_B0", "a1": "Basin_A1", "b1": "Basin_B1"},
+        "outputs": {"s0": "Basin_S0", "c0": "Basin_C0", "s1": "Basin_S1", "cout": "Basin_Cout"},
+        "verify_outputs": ("s0", "s1", "cout"),
+        "input_space": [
+            (a0, b0, a1, b1)
+            for a1 in (0, 1)
+            for a0 in (0, 1)
+            for b1 in (0, 1)
+            for b0 in (0, 1)
+        ],
+        "expected_fn": lambda a0, b0, a1, b1: (
+            (a0 + b0) & 1,
+            ((a1 + b1 + ((a0 + b0) >> 1)) & 1),
+            ((a1 + b1 + ((a0 + b0) >> 1)) >> 1) & 1,
+        ),
+        "verify_fn": lambda got, exp: tuple(got) == tuple(exp),
+        "basins_def": [
+            ("Basin_A0", 0),
+            ("Basin_B0", 10),
+            ("Basin_A1", 20),
+            ("Basin_B1", 30),
+            ("Basin_S0", 40),
+            ("Basin_C0", 50),
+            ("Basin_S1", 60),
+            ("Basin_Cout", 70),
+        ],
+    },
+    "gated_d_latch": {
+        "inputs": {"d": "Basin_D", "en": "Basin_EN"},
+        "outputs": {"q": "Basin_Q", "qbar": "Basin_Qbar"},
+        "is_sequential": True,
+        "sequence": [
+            ((1, 1), (1, 0)),  # Enable=1, D=1 -> Write Q=1, Qbar=0
+            ((0, 0), (1, 0)),  # Enable=0, D=0 -> Hold Q=1 (immune to D=0!)
+            ((1, 0), (1, 0)),  # Enable=0, D=1 -> Hold Q=1
+            ((0, 1), (0, 1)),  # Enable=1, D=0 -> Write Q=0, Qbar=1
+            ((1, 0), (0, 1)),  # Enable=0, D=1 -> Hold Q=0 (immune to D=1!)
+            ((0, 0), (0, 1)),  # Enable=0, D=0 -> Hold Q=0
+        ],
+        "basins_def": [("Basin_D", 0), ("Basin_EN", 10), ("Basin_Q", 20), ("Basin_Qbar", 30)],
+    },
 }
+
+def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:
+    """Read binary attractor state directly from the semantic basin hub's `psi` polarity (`>= 0` -> 1, `< 0` -> 0)."""
+    hub_id = group.semantic.basins[basin_name].hub_id
+    return 1 if float(group.get_node(hub_id).get("psi", -1.0)) >= 0.0 else 0
 
 def build_custom_group(basins_def: List[Tuple[str, int]]) -> ManifoldGroup:
     nodes = []
@@ -162,17 +209,19 @@ def run_trial(task_name: str, inputs_val: Any, program: List[Instruction]) -> Tu
             except Exception as e:
                 return [], False, f"Step {step_idx}: Sequencer VM execution error: {e}"
                 
-            # Verify outputs for this step
-            out_keys = list(task["outputs"].keys())
-            got_vals = []
-            for out_name in out_keys:
-                basin_name = task["outputs"][out_name]
-                b_idx = [b[0] for b in task["basins_def"]].index(basin_name)
-                state_key = f"basin_{chr(97 + b_idx)}_state"
-                got_vals.append(history[-1].get(state_key, 0))
-                
+            # Verify outputs for this step (supports arbitrary basin counts)
+            out_keys = list(task.get("verify_outputs") or task["outputs"].keys())
+            got_vals = [read_basin_binary_state(group, task["outputs"][out_name]) for out_name in out_keys]
+
             if got_vals != list(exp_val):
                 return full_history, False, f"Step {step_idx} (Inputs {in_val}): Expected {exp_val}, got {got_vals}"
+
+            # Insulation check: check inputs are not modified
+            for idx, key in enumerate(input_keys):
+                basin_name = task["inputs"][key]
+                got_in = read_basin_binary_state(group, basin_name)
+                if got_in != in_val[idx]:
+                    return full_history, False, f"Step {step_idx}: Insulation breach: input {key} ({basin_name}) changed to {got_in}"
                 
         # Mass preservation check on active registers in the final step
         for reg in ('A', 'B', 'C', 'D'):
@@ -198,28 +247,22 @@ def run_trial(task_name: str, inputs_val: Any, program: List[Instruction]) -> Tu
         except Exception as e:
             return [], False, f"Sequencer VM execution error: {e}"
             
-        # Verify outputs
-        out_keys = list(task["outputs"].keys())
-        got_vals = []
-        for out_name in out_keys:
-            basin_name = task["outputs"][out_name]
-            b_idx = [b[0] for b in task["basins_def"]].index(basin_name)
-            state_key = f"basin_{chr(97 + b_idx)}_state"
-            got_vals.append(history[-1].get(state_key, 0))
-            
+        # Verify outputs (supports >5 semantic basins cleanly via hub psi polarity)
+        out_keys = list(task.get("verify_outputs") or task["outputs"].keys())
+        got_vals = [read_basin_binary_state(group, task["outputs"][out_name]) for out_name in out_keys]
+
         expected_vals = task["expected_fn"](*inputs_val)
         logical_ok = task["verify_fn"](got_vals, expected_vals)
-        
+
         if not logical_ok:
             return history, False, f"Expected {expected_vals}, got {got_vals}"
-            
+
         # Insulation check: check inputs are not modified
         for idx, key in enumerate(input_keys):
             basin_name = task["inputs"][key]
-            b_idx = [b[0] for b in task["basins_def"]].index(basin_name)
-            state_key = f"basin_{chr(97 + b_idx)}_state"
-            if history[-1].get(state_key, 0) != inputs_val[idx]:
-                return history, False, f"Insulation breach: input {key} ({basin_name}) changed to {history[-1].get(state_key, 0)}"
+            got_in = read_basin_binary_state(group, basin_name)
+            if got_in != inputs_val[idx]:
+                return history, False, f"Insulation breach: input {key} ({basin_name}) changed to {got_in}"
                 
         # Mass check: active registers retain mass
         for reg in ('A', 'B', 'C', 'D'):
@@ -294,11 +337,11 @@ def run_rsi_loop(task_name: str, max_cycles: int = 5) -> Tuple[bool, str]:
     print(f"[START] Initializing RSI Agentic Code Inventor for task: {task_name}")
     task = TASKS[task_name]
     
-    # Initialize SolLLM
+    # Initialize SolLLM (Gemini 4 Carbon / Neon)
     try:
         llm = SolLLM()
     except Exception as e:
-        print(f"[ERROR] Failed to load LLM client: {e}. Please ensure GITHUB_TOKEN is configured.")
+        print(f"[ERROR] Failed to load Gemini 4 SolLLM client: {e}. Check GEMINI_API_KEY in .env.")
         return False, ""
         
     prompt = f"""Write a LuminaAgent to implement the '{task_name}' logic.
@@ -312,7 +355,7 @@ This should calculate the expected outputs for all input combinations.
     
     for cycle in range(1, max_cycles + 1):
         print(f"\n--- RSI Cycle {cycle}/{max_cycles} ---")
-        response = llm.complete(prompt, system=SYSTEM_PROMPT, task="code_generation")
+        response = llm.complete(prompt, system=SYSTEM_PROMPT, task="code_generation", reasoning_effort="high", max_tokens=16384)
         
         if not response.success:
             print(f"[ERROR] LLM completion call failed: {response.error}")

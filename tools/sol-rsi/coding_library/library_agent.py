@@ -111,6 +111,32 @@ class LuminaLibraryAgent:
             self._save_registry()
         return synced
 
+    def register_pcc_component(
+        self,
+        name: str,
+        source_code: str,
+        *,
+        lean_theorem: str,
+        lean_witness: str,
+        axioms: Optional[List[str]] = None,
+        uses_components: Optional[List[str]] = None,
+    ) -> Dict[str, object]:
+        """Persist a Lean 4.36.0 Proof-Carrying Lumina component into `components/` and `registry.json`."""
+        comp_file = self.components_dir / f"{name}.py"
+        comp_file.write_text(source_code.rstrip() + "\n", encoding="utf-8")
+        record: Dict[str, object] = {
+            "path": f"components/{name}.py",
+            "verification_status": "VERIFIED_LEAN_PCC",
+            "lean_theorem": lean_theorem,
+            "lean_witness": lean_witness,
+            "axioms": list(axioms or []),
+            "uses_components": list(uses_components or []),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        self.registry[name] = record
+        self._save_registry()
+        return record
+
     def list_components(self) -> List[str]:
         """Return list of all registered logic components."""
         return list(self.registry.keys())

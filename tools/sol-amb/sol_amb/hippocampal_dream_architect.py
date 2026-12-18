@@ -1343,8 +1343,8 @@ def run_closed_loop_autopoietic_brain(
                     task="physics_morphism_search",
                     slot=slot,
                     temperature=temp,
-                    reasoning_effort="low",
-                    max_tokens=4096,
+                    reasoning_effort="high",
+                    max_tokens=16384,
                 )
                 lat = time.perf_counter() - tw0
                 if not isinstance(payload, dict):
@@ -1375,8 +1375,8 @@ def run_closed_loop_autopoietic_brain(
                         task="lakatos_adversarial_audit",
                         slot="fallback",
                         temperature=0.2,
-                        reasoning_effort="low",
-                        max_tokens=2048,
+                        reasoning_effort="high",
+                        max_tokens=16384,
                     )
                     n_lat = time.perf_counter() - tn0
                     if isinstance(n_payload, dict):

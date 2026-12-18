@@ -367,6 +367,8 @@ class FitnessScore:
     lean_pcc_claims: int = 0
     pcc_formalization_ratio: float = 0.0
     pcc_policies_promoted: int = 0
+    pcc_superopt_passes: int = 0
+    pcc_library_components: int = 0
 
     # Composite fitness (weighted sum, 0-100 scale)
     fitness: float = 0.0
@@ -477,6 +479,22 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         except (OSError, json.JSONDecodeError):
             score.pcc_policies_promoted = 0
 
+    sc_pcc_file = _DATA_DIR / "rsi" / "amb_supercompiler_pcc.json"
+    if sc_pcc_file.exists():
+        try:
+            sc_data = json.loads(sc_pcc_file.read_text(encoding="utf-8"))
+            score.pcc_superopt_passes = len(sc_data.get("missions", {}))
+        except (OSError, json.JSONDecodeError):
+            score.pcc_superopt_passes = 0
+
+    lum_pcc_file = _DATA_DIR / "rsi" / "amb_lumina_library_pcc.json"
+    if lum_pcc_file.exists():
+        try:
+            lum_data = json.loads(lum_pcc_file.read_text(encoding="utf-8"))
+            score.pcc_library_components = len(lum_data.get("components", {}))
+        except (OSError, json.JSONDecodeError):
+            score.pcc_library_components = 0
+
     # --- Composite fitness (0-100 scale) ---
     weights = _load_genome().get("fitness_weights", DEFAULT_FITNESS_WEIGHTS)
     base_fitness = 100.0 * (
@@ -485,7 +503,8 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         weights.get("coverage_score", 0.25) * score.coverage_score +
         weights.get("productivity", 0.25) * score.productivity
     )
-    pcc_bonus = 15.0 * score.pcc_formalization_ratio + min(3.0, 0.75 * score.pcc_policies_promoted)
+    pcc_sw_bonus = min(2.0, 0.4 * (score.pcc_superopt_passes + score.pcc_library_components))
+    pcc_bonus = 15.0 * score.pcc_formalization_ratio + min(3.0, 0.75 * score.pcc_policies_promoted) + pcc_sw_bonus
     score.fitness = min(100.0, base_fitness + pcc_bonus)
 
     return score

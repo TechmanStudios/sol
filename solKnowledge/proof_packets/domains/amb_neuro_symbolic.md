@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,563 across 3 experiment suites
-**Claims:** 15 (C135–C149)
+**Total trials:** ~1,680 across 3 experiment suites
+**Claims:** 21 (C135–C155)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -41,6 +41,12 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C147 | Autonomous RSI Discovery | Setting omega=0.0 locks phase=cos(0)=1.0>=0.2 (is_deep_active=False), clamping spirit transport inflow to exact 0.0 across d=2-35 while nominal omega=0.8 sustains deep exchange. | `AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_sound` / `AMB.Autonomous.HeartbeatPhaseKnockout.heartbeat_knockout_phase_sink_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Formalizes & extends C82, C83 | 28 trials — Autonomous Cortex->AMB Two-Stage proof of C83 (3/3 Neon survival) |
 | C148 | Autonomous RSI Discovery | Partitioning E=300.0 across k=5 low-degree stellar basins ignites 5 0.18x-damped stars simultaneously, retaining 1.2432x mass over single-hub mega-blast at d=5.0. | `AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_sound` / `AMB.Autonomous.ClusterSprayRetention.cluster_spray_mass_retention_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Formalizes & extends C108, C110 | 36 trials — Autonomous Cortex->AMB Two-Stage proof of C110 (3/3 Neon survival) |
 | C149 | Proof-Carrying Self-Train | Neuro-symbolic Self-Train policy policy-g001 (damping=0.55, c_press=0.056) improves anchor score by +0.0413 and full score by +0.0395 on MemoryOverlay with 0% hijack and Lean 4.36.0 envelope certification. | `AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_sound` / `AMB.Autonomous.SelfTrainPolicyGate.self_train_policy_promotion_witness` (`amb_validation/lean/AMB/SOLAutonomousRSI.lean`) | Governs sol-evolve Self-Train policy promotion | 24 trials — 4-Gate ProofCarryingGatekeeper promotion (policy-g001) |
+| C150 | WideWord Supercompiler | SWAR MSB-carry-isolated 4-lane VEC_LANE_ADD/SUB lowers in 6-7 branchless Micro-ISA v0 ALU ops (down from 30) with bit-exact 32/64-bit parity. | `AMB.Supercompiler.SwarVecLaneArith.swar_vec_lane_arith_sound` / `AMB.Supercompiler.SwarVecLaneArith.swar_vec_lane_arith_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Superoptimizes Micro-ISA v1 VEC_LANE_ADD / VEC_LANE_SUB | 24 trials — High-effort Carbon+Neon + RC2 pass_admitted + Lean 4.36.0 |
+| C151 | WideWord Supercompiler | Multiplication-free SWAR bit-spread + borrow mask expansion lowers VEC_MASK_SELECT in 13 constant-time v0 ops with 0 branches (down from 50 ops / 12 branch/cmp ops). | `AMB.Supercompiler.BranchlessVecMaskSelect.branchless_vec_mask_select_sound` / `AMB.Supercompiler.BranchlessVecMaskSelect.branchless_vec_mask_select_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Superoptimizes Micro-ISA v1 VEC_MASK_SELECT | 38 trials — High-effort Carbon+Neon + RC2 pass_admitted + Lean 4.36.0 |
+| C152 | WideWord Supercompiler | Parallel multiplication-free SWAR Hamming-weight superkernel executes in 17 cycles (32b) and 19 cycles (64b) vs 230 / 454 loop cycles on WaveguideProgramAdapter. | `AMB.Supercompiler.WaveguideSwarPopcnt.waveguide_swar_popcnt_sound` / `AMB.Supercompiler.WaveguideSwarPopcnt.waveguide_swar_popcnt_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Superoptimizes WideWord Waveguide POPCNT kernel | 13 trials — High-effort Carbon+Neon + RC2 pass_admitted + Lean 4.36.0 |
+| C153 | Proof-Carrying Lumina | Hierarchical LuminaAgent composing half_adder + full_adder across physical carry latch Basin_C0 (38 LogosVM ops) passes 16/16 4-bit additions (29040 RK4 steps, 0 insulation/mass breaches). | `AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_sound` / `AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Extends C21 & Coding Library v2 with multi-bit hierarchical composition | 16 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (ripple_adder_2bit) |
+| C154 | Proof-Carrying Lumina | Self-referential GatedDLatchAgent (19 LogosVM ops) preserves Basin_Q/Basin_Qbar differential state across canonical + 8-step Neon glitch trajectories (12390 RK4 steps). | `AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_sound` / `AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Extends C38 & Coding Library v2 with proof-carrying sequential latch | 14 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (gated_d_latch) |
+| C155 | Hermetic Engram Intuition | get_engram_intuition achieves 8/8 top-3 partner constellation recall at d=25.0 (min SNR 4.6164x vs 0/8 bare) while hermetically restoring physics._t, _step_count, nodes, and edges to exact 0.0 drift. | `AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_sound` / `AMB.Intuition.EngramSnapshotPurity.engram_intuition_hermetic_purity_witness` (`amb_validation/lean/AMB/SOLSupercompilerIntuition.lean`) | Couples sol_intuition.py with C146 CA3 Hippocampal Engrams | 12 trials — 8 sequential cues + 4 Neon distractor probes on single shared engine with 0.0 drift |
 
 ---
 
@@ -65,4 +71,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,563 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,680 independent engine runs, ~28 minutes of compute.*

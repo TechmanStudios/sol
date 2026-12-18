@@ -72,7 +72,8 @@ def lower_v1_candidate_to_v0(
     inst: Any,
     label_counter: int,
     width: int = 32,
-    enable_waveguide_channel_state: bool = False
+    enable_waveguide_channel_state: bool = False,
+    enable_pcc_superlowering: bool = False
 ) -> Tuple[List[Any], int, Dict[str, Any]]:
     """
     Lowers a single v1 candidate instruction to a sequence of v0 instructions.
@@ -112,9 +113,13 @@ def lower_v1_candidate_to_v0(
     elif op == "VEC_INSERT":
         lowered, label_counter, strategy = lower_v1_vec_insert_to_v0(inst, label_counter, width)
     elif op in {"VEC_LANE_ADD", "VEC_LANE_SUB", "VEC_LANE_AND", "VEC_LANE_OR", "VEC_LANE_XOR"}:
-        lowered, label_counter, strategy = lower_v1_lane_bitwise_arithmetic_to_v0(inst, label_counter, width)
+        lowered, label_counter, strategy = lower_v1_lane_bitwise_arithmetic_to_v0(
+            inst, label_counter, width, enable_pcc_superlowering=enable_pcc_superlowering
+        )
     elif op == "VEC_MASK_SELECT":
-        lowered, label_counter, strategy = lower_v1_vec_mask_select_to_v0(inst, label_counter, width)
+        lowered, label_counter, strategy = lower_v1_vec_mask_select_to_v0(
+            inst, label_counter, width, enable_pcc_superlowering=enable_pcc_superlowering
+        )
     elif op == "WG_CHAN_FENCE":
         lowered, label_counter, strategy = lower_v1_wg_chan_fence_to_v0(inst, label_counter, width)
     elif op == "WG_CHAN_SEND":
@@ -400,7 +405,8 @@ def lower_v1_vec_insert_to_v0(inst: Any, label_counter: int, width: int = 32) ->
 def lower_v1_lane_bitwise_arithmetic_to_v0(
     inst: Any,
     label_counter: int,
-    width: int = 32
+    width: int = 32,
+    enable_pcc_superlowering: bool = False
 ) -> Tuple[List[Any], int, str]:
     op = inst.op.upper()
     dst = inst.dst
@@ -409,11 +415,80 @@ def lower_v1_lane_bitwise_arithmetic_to_v0(
     lane_size = width // 4
     mask_val = (1 << lane_size) - 1
     
-    op_type = "ADD" if "ADD" in op else "SUB" if "SUB" in op else "AND" if "AND" in op else "OR" if "OR" in op else "XOR"
+    op_type = "ADD" if "ADD" in op else "SUB" if "SUB" in op else "AND" if "AND" in op else "XOR" if "XOR" in op else "OR"
     
     exclude = [dst, src_a]
     if isinstance(src_b, str):
         exclude.append(src_b)
+
+    if enable_pcc_superlowering:
+        word_mask = (1 << width) - 1
+        lane_msb = 1 << (lane_size - 1)
+        lane_low = lane_msb - 1
+        low_mask = sum(lane_low << (i * lane_size) for i in range(4))
+        msb_mask = sum(lane_msb << (i * lane_size) for i in range(4))
+        active_lanes = mask & 0xF
+        active_mask = sum(mask_val << (i * lane_size) for i in range(4) if (active_lanes & (1 << i)) != 0)
+
+        if active_lanes == 0:
+            return [WideWordProgramInstruction(op="MOV", dst=dst, src1=src_a)], label_counter, f"pcc_swar_lane_{op_type.lower()}_noop"
+
+        t1 = get_scratch_register(exclude)
+        t2 = get_scratch_register(exclude + [t1])
+        ops = []
+
+        if op_type in ("AND", "OR", "XOR"):
+            b_arg = (src_b & word_mask) if isinstance(src_b, int) else src_b
+            if active_lanes == 0xF:
+                ops.append(WideWordProgramInstruction(op=op_type, dst=dst, src1=src_a, src2=b_arg))
+            else:
+                ops.append(WideWordProgramInstruction(op=op_type, dst=t1, src1=src_a, src2=b_arg))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=t1, src2=src_a))
+                ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=active_mask))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=src_a, src2=t1))
+            return ops, label_counter, f"pcc_swar_lane_{op_type.lower()}"
+
+        if op_type == "ADD":
+            ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=src_a, src2=low_mask))
+            if isinstance(src_b, int):
+                b_val = src_b & word_mask
+                ops.append(WideWordProgramInstruction(op="ADD", dst=t1, src1=t1, src2=b_val & low_mask))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=src_a, src2=b_val))
+            else:
+                ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=src_b, src2=low_mask))
+                ops.append(WideWordProgramInstruction(op="ADD", dst=t1, src1=t1, src2=t2))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=src_a, src2=src_b))
+            ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=t2, src2=msb_mask))
+            if active_lanes == 0xF:
+                ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=t1, src2=t2))
+            else:
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=t1, src2=t2))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=t1, src2=src_a))
+                ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=active_mask))
+                ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=src_a, src2=t1))
+            return ops, label_counter, "pcc_swar_lane_add_msb_isolated"
+
+        # op_type == "SUB"
+        ops.append(WideWordProgramInstruction(op="OR", dst=t1, src1=src_a, src2=msb_mask))
+        if isinstance(src_b, int):
+            b_val = src_b & word_mask
+            ops.append(WideWordProgramInstruction(op="SUB", dst=t1, src1=t1, src2=b_val & low_mask))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=src_a, src2=(~b_val) & word_mask))
+            ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=t2, src2=msb_mask))
+        else:
+            ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=src_b, src2=low_mask))
+            ops.append(WideWordProgramInstruction(op="SUB", dst=t1, src1=t1, src2=t2))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=src_a, src2=src_b))
+            ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=t2, src2=msb_mask))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=t2, src2=msb_mask))
+        if active_lanes == 0xF:
+            ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=t1, src2=t2))
+        else:
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=t1, src2=t2))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=t1, src2=src_a))
+            ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=active_mask))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=src_a, src2=t1))
+        return ops, label_counter, "pcc_swar_lane_sub_msb_isolated"
         
     acc = get_scratch_register(exclude)
     ops = []
@@ -456,7 +531,8 @@ def lower_v1_lane_bitwise_arithmetic_to_v0(
 def lower_v1_vec_mask_select_to_v0(
     inst: Any,
     label_counter: int,
-    width: int = 32
+    width: int = 32,
+    enable_pcc_superlowering: bool = False
 ) -> Tuple[List[Any], int, str]:
     dst = inst.dst
     mask = inst.src1
@@ -471,6 +547,67 @@ def lower_v1_vec_mask_select_to_v0(
         exclude.append(src_true)
     if isinstance(src_false, str):
         exclude.append(src_false)
+
+    if enable_pcc_superlowering:
+        word_mask = (1 << width) - 1
+        ops = []
+        if isinstance(mask, int):
+            full_mask = sum(mask_val << (i * lane_size) for i in range(4) if (mask & (1 << i)) != 0)
+            if full_mask == 0:
+                if isinstance(src_false, int):
+                    ops.append(WideWordProgramInstruction(op="LOAD_IMM", dst=dst, src1=src_false & word_mask))
+                else:
+                    ops.append(WideWordProgramInstruction(op="MOV", dst=dst, src1=src_false))
+                return ops, label_counter, "pcc_branchless_vec_mask_select_const"
+            if full_mask == word_mask:
+                if isinstance(src_true, int):
+                    ops.append(WideWordProgramInstruction(op="LOAD_IMM", dst=dst, src1=src_true & word_mask))
+                else:
+                    ops.append(WideWordProgramInstruction(op="MOV", dst=dst, src1=src_true))
+                return ops, label_counter, "pcc_branchless_vec_mask_select_const"
+            t1 = get_scratch_register(exclude)
+            f_reg = src_false
+            if isinstance(src_false, int):
+                f_reg = get_scratch_register(exclude + [t1])
+                ops.append(WideWordProgramInstruction(op="LOAD_IMM", dst=f_reg, src1=src_false & word_mask))
+            if isinstance(src_true, int):
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=f_reg, src2=src_true & word_mask))
+            else:
+                ops.append(WideWordProgramInstruction(op="XOR", dst=t1, src1=f_reg, src2=src_true))
+            ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=full_mask))
+            ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=f_reg, src2=t1))
+            return ops, label_counter, "pcc_branchless_vec_mask_select_const"
+
+        # Register mask: multiplication-free SWAR 4-bit -> 4-lane expansion + XOR-MUX
+        s_pair = 2 * lane_size - 2
+        s_half = lane_size - 1
+        pair_mask = 3 | (3 << (2 * lane_size))
+        lsb_mask = sum(1 << (i * lane_size) for i in range(4))
+        t1 = get_scratch_register(exclude)
+        t2 = get_scratch_register(exclude + [t1])
+
+        ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=mask, src2=0xF))
+        ops.append(WideWordProgramInstruction(op="SHL", dst=t2, src1=t1, src2=s_pair))
+        ops.append(WideWordProgramInstruction(op="OR", dst=t1, src1=t1, src2=t2))
+        ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=pair_mask))
+        ops.append(WideWordProgramInstruction(op="SHL", dst=t2, src1=t1, src2=s_half))
+        ops.append(WideWordProgramInstruction(op="OR", dst=t1, src1=t1, src2=t2))
+        ops.append(WideWordProgramInstruction(op="AND", dst=t1, src1=t1, src2=lsb_mask))
+        ops.append(WideWordProgramInstruction(op="SHL", dst=t2, src1=t1, src2=s_half))
+        ops.append(WideWordProgramInstruction(op="SUB", dst=t1, src1=t2, src2=t1))
+        ops.append(WideWordProgramInstruction(op="OR", dst=t1, src1=t1, src2=t2))
+
+        f_reg = src_false
+        if isinstance(src_false, int):
+            f_reg = get_scratch_register(exclude + [t1, t2])
+            ops.append(WideWordProgramInstruction(op="LOAD_IMM", dst=f_reg, src1=src_false & word_mask))
+        if isinstance(src_true, int):
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=f_reg, src2=src_true & word_mask))
+        else:
+            ops.append(WideWordProgramInstruction(op="XOR", dst=t2, src1=f_reg, src2=src_true))
+        ops.append(WideWordProgramInstruction(op="AND", dst=t2, src1=t2, src2=t1))
+        ops.append(WideWordProgramInstruction(op="XOR", dst=dst, src1=f_reg, src2=t2))
+        return ops, label_counter, "pcc_branchless_vec_mask_select_swar"
         
     acc = get_scratch_register(exclude)
     ops = []

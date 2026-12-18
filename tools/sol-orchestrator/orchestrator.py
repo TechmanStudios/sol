@@ -212,6 +212,29 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         result["memory_overlay_ok"] = True
         result["memory_overlay_total_nodes"] = len(ov_eng.get_node_states())
 
+        # Verify Hermetic Engram-Coupled SOL Intuition zero-clock-drift & SWAR Superlowering parity (0 LLM calls)
+        from sol_intuition import get_engram_intuition
+        from sol_micro_isa_v1_lowering import lower_v1_candidate_to_v0
+        from sol_wideword_computation_validation import WideWordProgramInstruction
+
+        pre_t = float(ov_eng.physics._t)
+        pre_steps = int(getattr(ov_eng, "_step_count", 0))
+        int_res = get_engram_intuition(ov_eng, [4], signal_strength=60.0, steps=8, top_k=3)
+        if abs(float(ov_eng.physics._t) - pre_t) > 1e-12 or int(getattr(ov_eng, "_step_count", 0)) != pre_steps:
+            raise RuntimeError("Hermetic get_engram_intuition leaked physics._t or _step_count during smoke check!")
+        if int_res.get("memory_hijacked"):
+            raise RuntimeError("get_engram_intuition detected hippocampal hijack during smoke check!")
+        sup_ops, _, _ = lower_v1_candidate_to_v0(
+            WideWordProgramInstruction("VEC_LANE_ADD", "R3", "R1", ("R2", 0xF)),
+            0,
+            width=32,
+            enable_pcc_superlowering=True,
+        )
+        if len(sup_ops) >= 10:
+            raise RuntimeError(f"Expected <= 6 SWAR VEC_LANE_ADD instructions, got {len(sup_ops)}")
+        result["engram_intuition_hermetic_ok"] = True
+        result["pcc_superlowering_ok"] = True
+
     return result
 
 

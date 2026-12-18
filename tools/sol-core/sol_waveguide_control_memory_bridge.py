@@ -43,6 +43,7 @@ class WaveguideControlMemoryBridgeConfig:
     enable_memory_alias_analysis: bool = True
     optimization_profile: Optional[str] = None
     enable_micro_isa_v1_candidates: bool = False
+    enable_pcc_superlowering: bool = False
     micro_isa_version: str = "v0"
     enable_waveguide_channel_state: bool = False
     waveguide_channel_count: int = 8

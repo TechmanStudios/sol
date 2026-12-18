@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 15 | 0 | 1,563 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 21 | 0 | 1,680 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 183 claims | 0 open questions | 32,634 trials | 913 min compute
+**Totals:** 189 claims | 0 open questions | 32,751 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -178,6 +178,12 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C147 | amb_neuro_symbolic | [LEAN-PCC] Heartbeat knockout (omega=0) permanently clamps cos(0)=1.0>=0.2, isolating spirit inflow at exact 0.0 across all damping regimes (formalizes C83) |
 | C148 | amb_neuro_symbolic | [LEAN-PCC] Distributed 5-star cluster spray dominates single mega-hub blast mass retention (1.2432x at d=5.0, formalizes C110) |
 | C149 | amb_neuro_symbolic | [LEAN-PCC] Proof-Carrying Self-Train policy policy-g001 (damping=0.55, c_press=0.056) improves anchor +0.041 / full +0.040 with 0 hijacks |
+| C150 | amb_neuro_symbolic | [LEAN-PCC] Multiplication-free SWAR MSB-isolated VEC_LANE_ADD/SUB compresses Micro-ISA v1 lowering 30->6 v0 ops (5.0x) |
+| C151 | amb_neuro_symbolic | [LEAN-PCC] Branchless SWAR 4-bit mask-spread + XOR-MUX VEC_MASK_SELECT eliminates all 4 branch diamonds (50->13 v0 ops, 0 jumps) |
+| C152 | amb_neuro_symbolic | [LEAN-PCC] Constant-time tree-SWAR POPCNT Waveguide superkernel achieves 13.5294x (32b) and 23.8947x (64b) cycle speedup over serial loop |
+| C153 | amb_neuro_symbolic | [LEAN-PCC] Hierarchical Lumina 2-bit ripple adder (use_component half_adder + full_adder via Basin_C0) passes 16/16 continuous RK4 LogosVM trajectories with 0 spills |
+| C154 | amb_neuro_symbolic | [LEAN-PCC] Stateful Lumina Gated D-Latch achieves 100% write-transparency and hold-glitch immunity on continuous RK4 LogosVM with battery mass >= 14.0 |
+| C155 | amb_neuro_symbolic | [LEAN-PCC] Hermetic Engram-Coupled SOL Intuition achieves 8/8 (24/24 partners) d=25.0 hunch recall with 0.0s phase-clock drift (cures 0.96s bare get_intuition drift) |
 
 ## Open Questions
 

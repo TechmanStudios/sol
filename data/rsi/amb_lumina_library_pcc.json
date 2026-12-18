@@ -1,0 +1,62 @@
+{
+  "generated_utc": "2026-12-18T00:19:15.006590+00:00",
+  "reasoning_effort": "high",
+  "elapsed_sec": 749.718,
+  "components": {
+    "ripple_adder_2bit": {
+      "mission_id": "L1_hierarchical_ripple_adder_2bit",
+      "claim_id": "C153",
+      "component_name": "ripple_adder_2bit",
+      "uses_components": [
+        "half_adder",
+        "full_adder"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass RippleAdder2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\"a0\": \"Basin_A0\", \"b0\": \"Basin_B0\", \"a1\": \"Basin_A1\", \"b1\": \"Basin_B1\"}\n        self.outputs = {\"s0\": \"Basin_S0\", \"c0\": \"Basin_C0\", \"s1\": \"Basin_S1\", \"cout\": \"Basin_Cout\"}\n        self.ha = self.use_component(\"half_adder\", inputs={\"x\": \"a0\", \"y\": \"b0\"}, outputs={\"sum\": \"s0\", \"cout\": \"c0\"})\n        self.fa = self.use_component(\"full_adder\", inputs={\"x\": \"a1\", \"y\": \"b1\", \"cin\": \"c0\"}, outputs={\"sum\": \"s1\", \"cout\": \"cout\"})\n\n    def flow(self):\n        self.ha.run()\n        self.fa.run()",
+      "compiled_instruction_count": 38,
+      "lean_namespace": "AMB.Lumina.HierarchicalRippleAdder2Bit",
+      "theorem_name": "hierarchical_ripple_adder_2bit_sound",
+      "witness_name": "hierarchical_ripple_adder_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_sound",
+      "full_witness_name": "AMB.Lumina.HierarchicalRippleAdder2Bit.hierarchical_ripple_adder_2bit_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Lumina.HierarchicalRippleAdder2Bit\n\n-- Convert a Boolean bit to its natural number value (0 or 1).\ndef b2n (b : Bool) : Nat :=\n  if b then 1 else 0\n\n-- 1-bit half adder returning (sum, carry).\ndef halfAdder (x y : Bool) : Bool \u00d7 Bool :=\n  (xor x y, and x y)\n\n-- 1-bit full adder returning (sum, carry_out).\ndef fullAdder (x y cin : Bool) : Bool \u00d7 Bool :=\n  (xor (xor x y) cin, or (or (and x y) (and x cin)) (and y cin))\n\n-- Hierarchical 2-bit ripple-carry adder composing halfAdder and fullAdder.\ndef rippleAdder2Bit (a0 b0 a1 b1 : Bool) : Bool \u00d7 Bool \u00d7 Bool :=\n  let (s0, c0) := halfAdder a0 b0\n  let (s1, cout) := fullAdder a1 b1 c0\n  (s0, s1, cout)\n\n-- Arithmetic soundness of the 2-bit hierarchical ripple-carry adder over all 16 input combinations.\ntheorem hierarchical_ripple_adder_2bit_sound :\n    \u2200 a0 b0 a1 b1 : Bool,\n      (2 * b2n a1 + b2n a0) + (2 * b2n b1 + b2n b0) =\n        let (s0, s1, cout) := rippleAdder2Bit a0 b0 a1 b1\n        4 * b2n cout + 2 * b2n s1 + b2n s0 := by\n  intro a0 b0 a1 b1\n  cases a0 <;> cases b0 <;> cases a1 <;> cases b1 <;> rfl\n\n-- Witnessing full carry propagation: 3 + 3 = 6 (binary 11 + 11 = 110).\ntheorem hierarchical_ripple_adder_2bit_witness :\n    \u2203 a0 b0 a1 b1 : Bool,\n      rippleAdder2Bit a0 b0 a1 b1 = (false, true, true) \u2227\n        (2 * b2n a1 + b2n a0) + (2 * b2n b1 + b2n b0) = 6 := by\n  exact \u27e8true, true, true, true, rfl, rfl\u27e9\n\nend AMB.Lumina.HierarchicalRippleAdder2Bit",
+      "mathematical_insight": "A 2-bit ripple-carry adder decomposes binary addition into a least-significant half adder producing (s0, c0) with b2n a0 + b2n b0 = 2 * b2n c0 + b2n s0, followed by a most-significant full adder producing (s1, cout) with b2n a1 + b2n b1 + b2n c0 = 2 * b2n cout + b2n s1. Substituting the carry relation yields (2 * b2n a1 + b2n a0) + (2 * b2n b1 + b2n b0) = 4 * b2n cout + 2 * b2n s1 + b2n s0, which is verified exhaustively over all 2^4 = 16 Boolean input assignments purely by kernel reduction (rfl) with zero axioms.",
+      "metrics": {
+        "truth_table_passed": 16,
+        "truth_table_total": 16,
+        "logos_vm_instructions": 38,
+        "total_rk4_steps": 29040,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "verified_at": "2026-12-18T00:12:34.895909+00:00"
+    },
+    "gated_d_latch": {
+      "mission_id": "L2_stateful_gated_d_latch",
+      "claim_id": "C154",
+      "component_name": "gated_d_latch",
+      "uses_components": [],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass GatedDLatchAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\"d\": \"Basin_D\", \"en\": \"Basin_EN\"}\n        self.outputs = {\"q\": \"Basin_Q\", \"qbar\": \"Basin_Qbar\"}\n\n    def flow(self):\n        self.q = (self.en & self.d) | (~self.en & self.q)\n        self.qbar = ~self.q",
+      "compiled_instruction_count": 19,
+      "lean_namespace": "AMB.Lumina.StatefulGatedDLatch",
+      "theorem_name": "stateful_gated_d_latch_sound",
+      "witness_name": "stateful_gated_d_latch_witness",
+      "full_theorem_name": "AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_sound",
+      "full_witness_name": "AMB.Lumina.StatefulGatedDLatch.stateful_gated_d_latch_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "-- Formalization of the Stateful Gated D-Latch Moore-Machine Transparency,\n-- Hold-Immunity & Differential Complement Theorem.\n\nnamespace AMB.Lumina.StatefulGatedDLatch\n\n-- Next-state transition function of a gated D-latch.\ndef dLatchNextQ (d en q_prev : Bool) : Bool :=\n  or (and en d) (and (not en) q_prev)\n\n-- Moore-machine step returning the differential output pair (Q, Q_bar).\ndef dLatchStep (d en q_prev : Bool) : Bool \u00d7 Bool :=\n  let q := dLatchNextQ d en q_prev\n  (q, not q)\n\n-- Universal soundness theorem proving write transparency, hold & data-glitch\n-- immunity, and the differential output complement invariant.\ntheorem stateful_gated_d_latch_sound : \u2200 d d_glitch q_prev : Bool,\n    dLatchNextQ d true q_prev = d \u2227\n    (dLatchNextQ d false q_prev = q_prev \u2227\n     dLatchNextQ d_glitch false (dLatchNextQ d true q_prev) = d) \u2227\n    (let (q, qbar) := dLatchStep d false q_prev; xor q qbar = true) := by\n  intro d d_glitch q_prev\n  cases d <;> cases d_glitch <;> cases q_prev <;> exact \u27e8rfl, \u27e8rfl, rfl\u27e9, rfl\u27e9\n\n-- Constructive witness: starting from q0 = false, writing true with en = true,\n-- holding across an opposing d = false glitch with en = false, and retaining true.\ntheorem stateful_gated_d_latch_witness : \u2203 q0 : Bool,\n    dLatchNextQ true true q0 = true \u2227\n    dLatchNextQ false false (dLatchNextQ true true q0) = true \u2227\n    dLatchStep false false (dLatchNextQ true true q0) = (true, false) \u2227\n    xor (dLatchStep false false (dLatchNextQ true true q0)).1\n        (dLatchStep false false (dLatchNextQ true true q0)).2 = true :=\n  \u27e8false, \u27e8rfl, \u27e8rfl, \u27e8rfl, rfl\u27e9\u27e9\u27e9\u27e9\n\nend AMB.Lumina.StatefulGatedDLatch",
+      "mathematical_insight": "A gated D-latch operates as a two-state Boolean Moore machine governed by the multiplexer transition equation Q_next = (EN \u2227 D) \u2228 (\u00acEN \u2227 Q_prev). Exhaustive case analysis over the finite state-input space Bool^3 proves three foundational sequential hardware invariants completely free of axioms: (1) write transparency when EN = true (Q_next = D regardless of Q_prev), (2) hold retention and single-cycle data-glitch immunity when EN = false (Q_next = Q_prev, preserving a latched value D across arbitrary subsequent D_glitch perturbations), and (3) strict differential rail complementarity (Q \u2295 Q_bar = true) across hold transitions.",
+      "metrics": {
+        "canonical_steps_verified": 6,
+        "neon_steps_verified": 8,
+        "logos_vm_instructions": 19,
+        "total_rk4_steps": 12390,
+        "insulation_breaches": 0,
+        "mass_preservation_breaches": 0
+      },
+      "verified_at": "2026-12-18T00:19:15.005591+00:00"
+    }
+  }
+}
