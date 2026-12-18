@@ -1,0 +1,91 @@
+{
+  "schema_version": "sol-evolve-pcc-regression-v1",
+  "candidate": {
+    "name": "pcc_psi_basin_gamma_1_08",
+    "description": "Proof-Carrying psi-selectivity tuning conductance_gamma=1.08",
+    "hypothesis": "Elevating conductance_gamma from 0.75 to 1.08 steepens nonlinear conductance selectivity toward dominant psi basins to achieve IMPROVE routing across single_inject_baseline, damping_sweep_smoke, and dual_inject_timing while remaining safely within numerical stability bounds to preserve < 2% checkpoint mass conservation tolerance and sacred_math_impact='none'.",
+    "change_type": "param_tune",
+    "target": "conductance",
+    "parameters": {
+      "conductance_gamma": 1.08
+    },
+    "expected_improvements": [
+      "Higher active differentiation and entropy gradient sharpness"
+    ],
+    "acceptable_regressions": [
+      "Zero regressions permitted under Pareto PCC gate"
+    ],
+    "sacred_math_impact": "none"
+  },
+  "lean_theorem": "AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound",
+  "lean_witness": "AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness",
+  "promotion_summary": {
+    "promoted": true,
+    "status": "PROMOTED_LEAN_PCC",
+    "candidate_name": "pcc_psi_basin_gamma_1_08",
+    "overall_verdict": "IMPROVE",
+    "protocols_completed": 3,
+    "total_improvements": 11,
+    "total_regressions": 0,
+    "mass_violations": 0,
+    "lean_approved": true,
+    "lean_theorem": "AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound",
+    "rejection_reasons": []
+  },
+  "protocol_final_metrics": {
+    "damping_sweep_smoke": {
+      "damping=0.05": {
+        "entropy": 0.8271125758,
+        "totalFlux": 7.1050338622,
+        "mass": 45.078240539,
+        "maxRho": 12.4528225208,
+        "activeCount": 128,
+        "rhoMaxId": 1
+      },
+      "damping=0.1": {
+        "entropy": 0.8252027737,
+        "totalFlux": 7.0111814539,
+        "mass": 42.6353540649,
+        "maxRho": 11.8688881032,
+        "activeCount": 128,
+        "rhoMaxId": 1
+      },
+      "damping=0.2": {
+        "entropy": 0.8220712771,
+        "totalFlux": 6.8227723971,
+        "mass": 38.1876461798,
+        "maxRho": 10.7587269769,
+        "activeCount": 128,
+        "rhoMaxId": 1
+      },
+      "damping=0.5": {
+        "entropy": 0.8187019576,
+        "totalFlux": 6.2498784685,
+        "mass": 27.6628812444,
+        "maxRho": 7.8548273296,
+        "activeCount": 117,
+        "rhoMaxId": 1
+      }
+    },
+    "dual_inject_timing": {
+      "baseline": {
+        "entropy": 0.9873694464,
+        "totalFlux": 1.0977865489,
+        "mass": 29.6439428616,
+        "maxRho": 0.2934153162,
+        "activeCount": 127,
+        "rhoMaxId": 132
+      }
+    },
+    "single_inject_baseline": {
+      "baseline": {
+        "entropy": 0.9873694464,
+        "totalFlux": 1.0977865489,
+        "mass": 29.6439428616,
+        "maxRho": 0.2934153162,
+        "activeCount": 127,
+        "rhoMaxId": 132
+      }
+    }
+  }
+}

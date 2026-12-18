@@ -47,7 +47,7 @@ from protocol_gen import (
     GUARD_RAILS,
 )
 from sol_engine import SOLEngine
-from sol_intuition import get_intuition
+from sol_intuition import get_engram_intuition, get_intuition
 
 _GAP_KEY_DESC_LEN = 40
 
@@ -144,9 +144,11 @@ def should_continue(session_steps: int, protocols_run: int, config: SessionConfi
 
 
 def select_gap(ranked_gaps: list[Gap], completed_gap_ids: set[str],
-               gap_type_filter: str | None = None, engine: SOLEngine | None = None) -> Gap | None:
+               gap_type_filter: str | None = None, engine: SOLEngine | None = None,
+               *, use_hermetic_engram: bool = True) -> Gap | None:
     """Pick the next gap to pursue, skipping already-addressed ones.
-    If an engine is provided, uses the intuition subroutine to pick the most resonant gap.
+    If an engine is provided, uses the hermetic Engram-coupled intuition subroutine
+    (`0.0s` phase-clock drift, `0.0` node/edge drift) by default to pick the most resonant gap.
     """
     valid_gaps = []
     for gap in ranked_gaps:
@@ -163,8 +165,7 @@ def select_gap(ranked_gaps: list[Gap], completed_gap_ids: set[str],
     if len(valid_gaps) == 1 or engine is None:
         return valid_gaps[0]
         
-    # Use intuition to pick the best gap
-    # We'll inject the gap types and claim IDs as context nodes
+    # Use hermetic intuition (C155) to pick the best gap without leaking physics._t
     best_gap = valid_gaps[0]
     highest_confidence = -1.0
     
@@ -177,7 +178,10 @@ def select_gap(ranked_gaps: list[Gap], completed_gap_ids: set[str],
         words = [w.strip(".,!?") for w in gap.description.split() if len(w) > 4]
         context_nodes.extend(words[:3])
         
-        intuition = get_intuition(engine, context_nodes, signal_strength=50.0)
+        if use_hermetic_engram:
+            intuition = get_engram_intuition(engine, context_nodes, signal_strength=50.0, steps=8)
+        else:
+            intuition = get_intuition(engine, context_nodes, signal_strength=50.0)
         if intuition["confidence"] > highest_confidence:
             highest_confidence = intuition["confidence"]
             best_gap = gap

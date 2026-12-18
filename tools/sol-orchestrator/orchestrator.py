@@ -267,10 +267,22 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         )
         if len(dias) != 1:
             raise RuntimeError("Waveguide branch-diamond predication smoke check FAILED!")
+        from sol_waveguide_autotuning_policy import LOWEST_SIMULATED_CYCLES, select_waveguide_execution_form
+        auto_dec = select_waveguide_execution_form(
+            [],
+            [
+                {"form_id": "raw_strict", "safe": True, "semantic_equivalence": True, "cost": {"simulated_cycles": 10, "trace_steps": 10, "trace_metadata_weight": 1, "barrier_count": 1, "unsupported_penalty": 0, "total_weighted_cost": 10}},
+                {"form_id": "unsafe_fast", "safe": False, "semantic_equivalence": True, "cost": {"simulated_cycles": 1, "trace_steps": 1, "trace_metadata_weight": 1, "barrier_count": 0, "unsupported_penalty": 0, "total_weighted_cost": 500001}},
+            ],
+            LOWEST_SIMULATED_CYCLES,
+        )
+        if auto_dec["selected_form_id"] != "raw_strict":
+            raise RuntimeError("Waveguide autotuner safety fallback smoke check FAILED!")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
         result["pcc_waveguide_channels_ok"] = True
         result["pcc_waveguide_scheduler_predication_ok"] = True
+        result["pcc_cortex_evolve_autotuner_ok"] = True
 
     return result
 

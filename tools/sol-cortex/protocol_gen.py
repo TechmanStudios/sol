@@ -186,6 +186,99 @@ def _auto_metrics_every(steps: int) -> int:
     return 20
 
 
+def validate_protocol_strict_budget(
+    protocol: dict,
+    guard_rails: dict | None = None,
+) -> tuple[bool, list[str]]:
+    """
+    Strict Proof-Carrying Protocol Admission Gate (`C165`):
+    Verifies positive integer bounds (`steps >= 1`, `conditions >= 1`, `reps >= 1`),
+    individual per-dimension caps, multiplicative `steps * conditions * reps <= max_total_steps_per_session`,
+    valid `baseline in {'fresh', 'restore'}`, non-empty `question`, and non-empty `falsifiers`.
+    """
+    gr = guard_rails or GUARD_RAILS
+    violations: list[str] = []
+
+    steps = int(protocol.get("steps", 0) or 0)
+    reps = int(protocol.get("reps", 0) or 0)
+    if steps < 1:
+        violations.append(f"steps={steps} must be >= 1")
+    if steps > int(gr["max_steps_per_run"]):
+        violations.append(f"steps={steps} exceeds max_steps_per_run={gr['max_steps_per_run']}")
+
+    knobs = protocol.get("knobs", {}) or {}
+    n_conditions = 1
+    for k_name, values in knobs.items():
+        if not isinstance(values, list) or len(values) < 1:
+            violations.append(f"knob '{k_name}' must contain at least 1 value")
+            n_conditions = 0
+            break
+        n_conditions *= len(values)
+    if n_conditions > int(gr["max_conditions_per_protocol"]):
+        violations.append(
+            f"conditions={n_conditions} exceeds max_conditions_per_protocol={gr['max_conditions_per_protocol']}"
+        )
+
+    if reps < 1:
+        violations.append(f"reps={reps} must be >= 1")
+    if reps > int(gr["max_reps_per_condition"]):
+        violations.append(f"reps={reps} exceeds max_reps_per_condition={gr['max_reps_per_condition']}")
+
+    total_steps = max(0, steps) * max(0, n_conditions) * max(0, reps)
+    if total_steps > int(gr["max_total_steps_per_session"]):
+        violations.append(
+            f"total_steps={total_steps} exceeds max_total_steps_per_session={gr['max_total_steps_per_session']}"
+        )
+
+    if protocol.get("baseline") not in ("fresh", "restore"):
+        violations.append("baseline mode not declared (must be 'fresh' or 'restore')")
+    if not protocol.get("falsifiers") or not isinstance(protocol.get("falsifiers"), list):
+        violations.append("No falsifiers specified (at least one required)")
+    if not str(protocol.get("question", "")).strip():
+        violations.append("No question specified")
+
+    return (len(violations) == 0), violations
+
+
+def enforce_guardrail_envelope(
+    protocol: dict,
+    guard_rails: dict | None = None,
+) -> dict:
+    """Clamp numeric budget parameters into the legal `GUARD_RAILS` envelope deterministically."""
+    gr = guard_rails or GUARD_RAILS
+    out = dict(protocol)
+    max_steps = int(gr["max_steps_per_run"])
+    max_cond = int(gr["max_conditions_per_protocol"])
+    max_reps = int(gr["max_reps_per_condition"])
+    max_tot = int(gr["max_total_steps_per_session"])
+
+    knobs = dict(out.get("knobs", {}) or {})
+    n_cond = 1
+    for k, vals in list(knobs.items()):
+        clean_vals = list(vals)[:max_cond] if isinstance(vals, list) and vals else [1.0]
+        while n_cond * len(clean_vals) > max_cond and len(clean_vals) > 1:
+            clean_vals.pop()
+        knobs[k] = clean_vals
+        n_cond *= len(clean_vals)
+    if knobs:
+        out["knobs"] = knobs
+
+    reps = max(1, min(max_reps, int(out.get("reps", 1) or 1)))
+    steps = max(1, min(max_steps, int(out.get("steps", 150) or 150)))
+    if steps * n_cond * reps > max_tot:
+        steps = max(1, min(max_steps, max_tot // max(1, n_cond * reps)))
+    out["steps"] = steps
+    out["reps"] = reps
+    if out.get("baseline") not in ("fresh", "restore"):
+        out["baseline"] = "fresh"
+    if not out.get("falsifiers"):
+        out["falsifiers"] = ["Dominant attractor or mass invariant deviates from predicted regime law"]
+    if not str(out.get("question", "")).strip():
+        out["question"] = "Cross-domain regime sweep verification"
+    out["metrics_every"] = _auto_metrics_every(steps)
+    return out
+
+
 def save_protocol(protocol: dict, out_dir: Path) -> Path:
     """Save protocol JSON to disk."""
     out_dir = Path(out_dir)

@@ -194,7 +194,10 @@ def _link_claims_to_packets(claims: list[Claim],
     return cl_to_pp
 
 
-def scan_knowledge(include_pcc_gaps: bool = True) -> list[Gap]:
+def scan_knowledge(
+    include_pcc_gaps: bool = True,
+    include_cross_domain_bridges: bool = True,
+) -> list[Gap]:
     """Main entry point: scan the full knowledge base and return detected gaps."""
     claims = parse_claim_ledger()
     packets = scan_proof_packets()
@@ -286,6 +289,10 @@ def scan_knowledge(include_pcc_gaps: bool = True) -> list[Gap]:
     # --- Gap Type 8: Unproved empirical LEDGER.md claims ready for [LEAN-PCC] formalization ---
     if include_pcc_gaps:
         gaps.extend(scan_unproved_ledger_claims())
+
+    # --- Gap Type 9: Cross-domain phonon_faraday <-> jeans_telekinetic unification bridges ---
+    if include_cross_domain_bridges:
+        gaps.extend(scan_cross_domain_bridge_gaps())
 
     return gaps
 
@@ -450,12 +457,112 @@ def _scan_open_questions() -> list[Gap]:
     return questions
 
 
+_CROSS_DOMAIN_BRIDGE_SPECS: list[dict[str, Any]] = [
+    {
+        "bridge_id": "BRIDGE_FROZEN_ENERGY_SCALE_C102_C132_C133",
+        "phonon_claims": ["C100", "C102"],
+        "jeans_claims": ["C132", "C133"],
+        "regime": "frozen_and_deadzone_d20_to_d100",
+        "lean_namespace": "AMB.Cortex.CrossDomainBridgeSelection",
+        "description": (
+            "Cross-domain bridge C100/C102 (phonon_faraday energy-stable group mapping & d=20 spirit redirection) "
+            "<-> C132/C133 (jeans_telekinetic 200x frozen-regime injection-energy basin invariance & damping kill curve)"
+        ),
+        "suggested_action": (
+            "Verify 200x injection-energy attractor invariance (10..2000 rho) and monotonic damping kill horizon across d=20..100 + Lean 4.36.0 proof"
+        ),
+        "priority_rank": 0,
+    },
+    {
+        "bridge_id": "BRIDGE_FOUR_PHASE_SANDWICH_C94_C96_C134",
+        "phonon_claims": ["C94", "C96"],
+        "jeans_claims": ["C134"],
+        "regime": "four_phase_d2_d5_d20_d65",
+        "lean_namespace": "AMB.Cortex.GuardrailedProtocolSynthesis",
+        "description": (
+            "Cross-domain bridge C94/C96 (phonon_faraday 4-channel -> ghost-zone mass->0 transition) "
+            "<-> C134 (jeans_telekinetic 4-phase non-monotonic Basin Inversion Sandwich)"
+        ),
+        "suggested_action": (
+            "Synthesize guardrailed 4-regime damping sweep protocol (d=2,5,20,65) + Lean 4.36.0 budget admission proof"
+        ),
+        "priority_rank": 1,
+    },
+    {
+        "bridge_id": "BRIDGE_CRITICAL_FLICKER_ADDER_C95_C126_C128",
+        "phonon_claims": ["C95"],
+        "jeans_claims": ["C126", "C128"],
+        "regime": "critical_flicker_d5",
+        "lean_namespace": "AMB.Cortex.CriticalFlickerAdderBridge",
+        "description": (
+            "Cross-domain bridge C95 (phonon_faraday d=5.0 3-input partial full adder) "
+            "<-> C126/C128 (jeans_telekinetic d=5.0 critical flicker maximum & directed transition highway)"
+        ),
+        "suggested_action": (
+            "Test multi-input logic stability across the d=5.0 critical flicker highway"
+        ),
+        "priority_rank": 2,
+    },
+]
+
+
+def scan_cross_domain_bridge_gaps(
+    ledger_path: Path | None = None,
+    amb_packet_path: Path | None = None,
+    *,
+    include_bridged: bool = False,
+) -> list[Gap]:
+    """
+    Mine cross-domain (`phonon_faraday` <-> `jeans_telekinetic`) regime bridges in
+    `LEDGER.md` whose constituent empirical claims exist and (unless
+    `include_bridged=True`) are not yet jointly unified in `domains/amb_neuro_symbolic.md`.
+    """
+    l_path = ledger_path or (_PROOF_PACKETS / "LEDGER.md")
+    a_path = amb_packet_path or (_PROOF_PACKETS / "domains" / "amb_neuro_symbolic.md")
+    if not l_path.exists():
+        return []
+
+    ledger_txt = l_path.read_text(encoding="utf-8", errors="replace")
+    present_ids = set(re.findall(r"^\|\s*(C\d+)\s*\|", ledger_txt, flags=re.MULTILINE))
+    amb_txt = a_path.read_text(encoding="utf-8", errors="replace") if a_path.exists() else ""
+
+    out: list[Gap] = []
+    for spec in _CROSS_DOMAIN_BRIDGE_SPECS:
+        req = list(spec["phonon_claims"]) + list(spec["jeans_claims"])
+        if not all(cid in present_ids for cid in req):
+            continue
+        already_bridged = spec["bridge_id"] in amb_txt
+        if already_bridged and not include_bridged:
+            continue
+        primary_cid = f"{spec['phonon_claims'][0]}+{spec['jeans_claims'][0]}"
+        out.append(
+            Gap(
+                gap_type="cross_domain_bridge",
+                priority=1,
+                claim_id=primary_cid,
+                description=spec["description"],
+                suggested_action=spec["suggested_action"],
+                metadata={
+                    "bridge_id": spec["bridge_id"],
+                    "phonon_claims": list(spec["phonon_claims"]),
+                    "jeans_claims": list(spec["jeans_claims"]),
+                    "regime": spec["regime"],
+                    "lean_namespace": spec["lean_namespace"],
+                    "priority_rank": spec["priority_rank"],
+                    "already_bridged": already_bridged,
+                },
+            )
+        )
+    return out
+
+
 def rank_gaps(gaps: list[Gap]) -> list[Gap]:
     """Rank gaps by priority (ascending = most important first).
-    Within same priority, order: open_question > unpromoted > headless_baseline >
-    weak_evidence > unfalsified > replication > unexplored.
+    Within same priority, order: cross_domain_bridge > open_question > pcc_formalization >
+    unpromoted > headless_baseline > weak_evidence > unfalsified > replication > unexplored.
     """
     type_order = {
+        "cross_domain_bridge": 0,
         "open_question": 0,
         "pcc_formalization": 0,
         "unpromoted": 1,

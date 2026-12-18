@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 29 | 0 | 1,819 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 33 | 0 | 1,900 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 197 claims | 0 open questions | 32,890 trials | 913 min compute
+**Totals:** 201 claims | 0 open questions | 32,971 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -192,6 +192,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C161 | amb_neuro_symbolic | [LEAN-PCC] Depth-4 self-sequencing stored-program 2-bit Lumina Micro-CPU executes autonomous JNZ countdown loop and reprogrammed ROM microprograms on continuous RK4 SOLEngine physics |
 | C162 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Scoreboard & 8-Channel WG_CHAN_* Wavefront Scheduler proves intra-batch hazard freedom, causal dependency ordering, and parallel cycle compression |
 | C163 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Branch-Diamond Predication & Flag-Visibility Gate proves conditional-select register/flag equivalence and compile-time rejection of STORE/flag-leaking diamonds |
+| C164 | amb_neuro_symbolic | [LEAN-PCC] Hermetic Engram-Guided Cortex GapDetector eliminates multi-gap phase-clock drift (0.0s vs legacy get_intuition leak) and unifies 200x frozen-regime energy-scale invariance (C102/C132/C133) |
+| C165 | amb_neuro_symbolic | [LEAN-PCC] Neuro-Symbolic Cortex ProtocolGen enforces strict multiplicative session step-budget guardrails and executes 4-phase Basin Inversion Sandwich sweeps (C94/C96 <-> C134) |
+| C166 | amb_neuro_symbolic | [LEAN-PCC] Proof-Carrying Evolve Pareto A/B Gate (Claim #200) rejects deceptive MIXED mass-violators while promoting 0-regression conductance selectivity and auto-emitting regression contracts |
+| C167 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Cost-Model Autotuner proves universal safety filtering, LOWEST_SIMULATED_CYCLES optimality, and total raw_strict fallback completeness across all 6 policies |
 
 ## Open Questions
 

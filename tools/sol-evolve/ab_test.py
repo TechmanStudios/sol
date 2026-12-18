@@ -190,13 +190,18 @@ def determine_verdict(comparisons: list[dict], candidate: Candidate) -> dict:
 class ABTest:
     """Run an A/B test comparing golden vs candidate-modified engine."""
 
-    def __init__(self, candidate_name: str,
+    def __init__(self, candidate_name: str | Candidate,
                  protocol_names: list[str] | None = None,
                  tolerance: dict | None = None):
-        self.candidate = load_candidate(candidate_name)
+        self.candidate = (
+            candidate_name
+            if isinstance(candidate_name, Candidate)
+            else load_candidate(candidate_name)
+        )
         self.protocols = protocol_names or CANONICAL_PROTOCOLS
         self.tolerance = tolerance or DEFAULT_TOLERANCE
         self.results: dict[str, dict] = {}
+        self.candidate_outputs: dict[str, dict] = {}
 
     def run(self) -> dict:
         """Execute the A/B test across all protocols.
@@ -224,6 +229,7 @@ class ABTest:
 
             # Run candidate
             candidate_output = self._run_candidate(protocol)
+            self.candidate_outputs[proto_name] = candidate_output
 
             # Compare each condition
             condition_results = {}
@@ -340,6 +346,82 @@ class ABTest:
             }
 
         return {"conditions": candidate_conditions}
+
+
+def evaluate_pcc_ab_promotion(
+    ab_report: dict,
+    candidate: Candidate,
+    *,
+    lean_approved: bool,
+    custom_axioms: list[str] | None = None,
+    lean_theorem: str = "",
+) -> dict:
+    """
+    Proof-Carrying Pareto A/B Promotion Gate (`C166` — Claim #200!):
+    Promotes a candidate iff:
+      1) `candidate.sacred_math_impact == "none"`
+      2) `0` metric regressions across all evaluated canonical protocols & checkpoints
+         (rejecting `REGRESS`, `MIXED`, `UNKNOWN`, or missing conditions)
+      3) Strict Pareto dominance (`total_improvements > 0` and `overall_verdict == "IMPROVE"`)
+      4) `lean_approved is True` with `0` custom axioms!
+    """
+    rejection_reasons: list[str] = []
+    if candidate.sacred_math_impact != "none":
+        rejection_reasons.append(f"sacred_math_impact='{candidate.sacred_math_impact}' != 'none'")
+
+    total_regressions = 0
+    total_improvements = 0
+    mass_violations = 0
+    protocols_completed = 0
+
+    for p_name, p_res in (ab_report.get("protocols") or {}).items():
+        if p_res.get("status") != "COMPLETE":
+            rejection_reasons.append(f"protocol '{p_name}' incomplete ({p_res.get('status')})")
+            continue
+        protocols_completed += 1
+        for cond_name, cond_res in (p_res.get("conditions") or {}).items():
+            if "verdict" not in cond_res:
+                rejection_reasons.append(f"condition '{p_name}/{cond_name}' missing verdict")
+                continue
+            v = cond_res["verdict"]
+            total_regressions += int(v.get("regressions", 0))
+            total_improvements += int(v.get("improvements", 0))
+            if v.get("verdict") in ("REGRESS", "MIXED"):
+                rejection_reasons.append(f"condition '{p_name}/{cond_name}' verdict={v.get('verdict')}")
+            for comp in cond_res.get("comparisons", []):
+                for m in comp.get("metrics", []):
+                    if m.get("metric") == "mass" and not m.get("within_tolerance", False):
+                        mass_violations += 1
+
+    if protocols_completed == 0:
+        rejection_reasons.append("zero_protocols_evaluated")
+    if total_regressions > 0:
+        rejection_reasons.append(f"total_regressions={total_regressions} > 0")
+    if mass_violations > 0:
+        rejection_reasons.append(f"mass_conservation_violations={mass_violations}")
+    if total_improvements <= 0 or ab_report.get("overall_verdict") != "IMPROVE":
+        rejection_reasons.append(
+            f"not_strictly_pareto_dominant (overall_verdict={ab_report.get('overall_verdict')}, improvements={total_improvements})"
+        )
+    if not lean_approved:
+        rejection_reasons.append("lean_pcc_not_approved")
+    if custom_axioms:
+        rejection_reasons.append(f"illegal_custom_axioms={custom_axioms}")
+
+    promoted = len(rejection_reasons) == 0
+    return {
+        "promoted": promoted,
+        "status": "PROMOTED_LEAN_PCC" if promoted else "REJECTED",
+        "candidate_name": candidate.name,
+        "overall_verdict": ab_report.get("overall_verdict"),
+        "protocols_completed": protocols_completed,
+        "total_improvements": total_improvements,
+        "total_regressions": total_regressions,
+        "mass_violations": mass_violations,
+        "lean_approved": bool(lean_approved),
+        "lean_theorem": lean_theorem,
+        "rejection_reasons": rejection_reasons,
+    }
 
 
 # ---------------------------------------------------------------------------

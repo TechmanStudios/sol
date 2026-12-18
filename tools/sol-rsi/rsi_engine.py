@@ -495,7 +495,11 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         except (OSError, json.JSONDecodeError):
             score.pcc_library_components = 0
 
-    for pcc_fname in ("amb_depth3_waveguide_pcc.json", "amb_depth4_cpu_scheduler_pcc.json"):
+    for pcc_fname in (
+        "amb_depth3_waveguide_pcc.json",
+        "amb_depth4_cpu_scheduler_pcc.json",
+        "amb_cortex_evolve_pcc.json",
+    ):
         pcc_file = _DATA_DIR / "rsi" / pcc_fname
         if pcc_file.exists():
             try:

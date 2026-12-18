@@ -663,7 +663,7 @@ def execute_waveguide_control_memory_program(
         }
         
     scoreboard_report = None
-    if scoreboard_enabled:
+    if scoreboard_enabled and scheduler_report is not None:
         from sol_waveguide_scoreboard_scheduler import summarize_waveguide_scheduler_report
         scheduler_report.serial_cycle_estimate = cycles
         scheduler_report.scheduled_cycle_estimate = scheduled_cycles

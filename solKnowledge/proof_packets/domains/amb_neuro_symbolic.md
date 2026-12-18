@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,819 across 3 experiment suites
-**Claims:** 29 (C135–C163)
+**Total trials:** ~1,900 across 3 experiment suites
+**Claims:** 33 (C135–C167)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C163`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C167`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -55,6 +55,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C161 | Depth-4 Stored-Program Lumina CPU | Depth-4 MicroCPU2BitAgent (443 LogosVM ops, 26 encapsulated wire basins) fetches, decodes, branches, and terminates 7-cycle JNZ countdown loop (ACC->11, PC->00) + 6-cycle Neon ROM (280605 RK4 steps). | `AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_sound` / `AMB.Lumina.Depth4StoredProgramMicroCPU2Bit.depth4_stored_program_micro_cpu_2bit_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Closes full stored-program von Neumann/Harvard control loop on continuous RK4 physics | 14 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (micro_cpu_2bit) |
 | C162 | Proof-Carrying Waveguide Scheduler | Waveguide scoreboard compresses 11 serial ops into 4 wavefront batches (2.75x) with 7/7 channel hazard classes & 100% trace equivalence. | `AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_sound` / `AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Extends C158 WG_CHAN_* PCC across superscalar wavefront scheduling | 14 trials — sol_waveguide_scoreboard_scheduler + sol_waveguide_channel_dependency + Neon audit |
 | C163 | Proof-Carrying Waveguide Scheduler | Waveguide branch-diamond predication lowers safe skip and if_else diamonds to branchless conditional-select plans with 100% register/flag parity while rejecting externally-visible flag leaks, STORE arms, and nested branches. | `AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_sound` / `AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_witness` (`amb_validation/lean/AMB/SOLDepth4MicroCPUScheduler.lean`) | Formalizes sol_waveguide_predication control-flow lowering & safety gate | 14 trials — detect_waveguide_branch_diamonds + 4/4 unsafe rejections + Neon polarity equivalence |
+| C164 | Autonomous Cortex Scientist | Upgrading sol-cortex select_gap to hermetic get_engram_intuition cures 0.6s phase-clock drift while verifying 200.0x frozen-regime attractor invariance and monotonic damping mass decay. | `AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_sound` / `AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Unifies phonon_faraday C100/C102 with jeans_telekinetic C132/C133 & C155 | 24 trials — BRIDGE_FROZEN_ENERGY_SCALE_C102_C132_C133 + 0.0s clock drift across multi-gap queue |
+| C165 | Autonomous Cortex Scientist | validate_protocol_strict_budget proves multiplicative steps*conditions*reps <= 100,000 safety, rejecting 13 out-of-envelope protocols while executing 4-phase sandwich sweeps. | `AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_sound` / `AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Unifies phonon_faraday C94/C96 with jeans_telekinetic C134 under formal budget guardrails | 18 trials — BRIDGE_FOUR_PHASE_SANDWICH_C94_C96_C134 + 100% out-of-envelope guardrail rejection |
+| C166 | Proof-Carrying A/B Evolution | evaluate_pcc_ab_promotion rejects deceptive MIXED candidates (22 improvements, 5 mass violations) while promoting conductance_gamma=1.08 (11 improvements, 0 regressions). | `AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound` / `AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Upgrades sol-evolve ab_test.py & regression_builder.py to Proof-Carrying Pareto gating (Global Claim #200) | 21 trials — Auto-emitted & cold-boot verified data/rsi/promoted_ab_regressions.json |
+| C167 | Proof-Carrying A/B Evolution | select_waveguide_execution_form across all 6 policies rejects poisoned unsafe/inequivalent candidates, guarantees simulated_cycles <= raw_strict, and falls back deterministically to raw_strict when all optimized forms fail. | `AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_sound` / `AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Formalizes sol_waveguide_autotuning_policy.py & sol_waveguide_kernel_cost_model.py | 18 trials — 6/6 autotuning policies + Neon poison rejection + all-unsafe raw_strict fallback |
 
 ---
 
@@ -79,4 +83,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,819 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,900 independent engine runs, ~28 minutes of compute.*

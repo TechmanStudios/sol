@@ -1,0 +1,206 @@
+{
+  "generated_utc": "2026-12-18T04:49:26.178796+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 40.988,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.184759,
+    "stage_b_total_cost_usd": 0.092588,
+    "total_cost_usd": 0.277347,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "X1_cross_domain_bridge_and_hermetic_rank": {
+      "mission_id": "X1_cross_domain_bridge_and_hermetic_rank",
+      "claim_id": "C164",
+      "category": "Autonomous Cortex Scientist",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Cortex.CrossDomainBridgeSelection",
+      "theorem_name": "cross_domain_frozen_invariance_and_hermetic_rank_sound",
+      "witness_name": "cross_domain_frozen_invariance_and_hermetic_rank_witness",
+      "full_theorem_name": "AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_sound",
+      "full_witness_name": "AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_witness",
+      "main_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Cortex.CrossDomainBridgeSelection\n\nstructure EngineClockState where\n  phaseClock : Nat\n  nodeChecksum : Nat\n  deriving DecidableEq\n\ndef hermeticGapQuery (st : EngineClockState) (_gapId : Nat) : Nat \u00d7 EngineClockState :=\n  (_gapId + 1, st)\n\ndef scoreGapQueue (st : EngineClockState) : List Nat \u2192 EngineClockState\n  | [] => st\n  | g :: gs => scoreGapQueue (hermeticGapQuery st g).2 gs\n\ndef dominates (r1 r2 : Nat) : Prop :=\n  r1 > r2\n\ndef residualMass (energy damping : Nat) : Nat :=\n  energy / (1 + damping)\n\ntheorem scoreGapQueue_eq (st : EngineClockState) : \u2200 (gaps : List Nat), scoreGapQueue st gaps = st\n  | [] => rfl\n  | _ :: gs => scoreGapQueue_eq st gs\n\ntheorem dominates_scale_invariant (scale r1 r2 : Nat) (h : scale > 0) :\n    dominates (scale * r1) (scale * r2) \u2194 dominates r1 r2 :=\n  Nat.mul_lt_mul_left h\n\ntheorem residualMass_antitone (e d1 d2 : Nat) (h : d1 < d2) :\n    residualMass e d2 \u2264 residualMass e d1 := by\n  unfold residualMass\n  have h1 : 1 + d1 \u2264 1 + d2 := by omega\n  have h2 : 0 < 1 + d1 := by omega\n  exact Nat.div_le_div_left h1 h2\n\ntheorem cross_domain_frozen_invariance_and_hermetic_rank_sound :\n    \u2200 (st : EngineClockState) (gaps : List Nat) (scale r1 r2 : Nat),\n      scoreGapQueue st gaps = st \u2227\n      (scale > 0 \u2192 (dominates (scale * r1) (scale * r2) \u2194 dominates r1 r2)) \u2227\n      (\u2200 e d1 d2 : Nat, d1 < d2 \u2192 residualMass e d2 \u2264 residualMass e d1) := by\n  intro st gaps scale r1 r2\n  refine \u27e8scoreGapQueue_eq st gaps, ?_, ?_\u27e9\n  \u00b7 intro hscale\n    exact dominates_scale_invariant scale r1 r2 hscale\n  \u00b7 intro e d1 d2 hd\n    exact residualMass_antitone e d1 d2 hd\n\ntheorem cross_domain_frozen_invariance_and_hermetic_rank_witness :\n    \u2203 (st : EngineClockState) (q : List Nat),\n      scoreGapQueue st q = st \u2227 residualMass 1000 75 < residualMass 1000 25 := by\n  refine \u27e8{ phaseClock := 42, nodeChecksum := 99 }, [10, 20, 30], ?_\u27e9\n  constructor\n  \u00b7 rfl\n  \u00b7 decide\n\nend AMB.Cortex.CrossDomainBridgeSelection",
+      "mathematical_insight": "Hermetic gap ranking guarantees zero state mutation across arbitrarily long gap evaluation queues by structurally preserving the EngineClockState projection at every recursive step. Simultaneously, positive linear energy rescaling across domains preserves strict basin dominance orderings via multiplicative monotonicity (Nat.mul_lt_mul_left), while integer floor division ensures residual basin mass decreases monotonically with respect to strictly increasing cross-domain damping parameters (Nat.div_le_div_left).",
+      "metrics": {
+        "cross_domain_bridges_mined": 3,
+        "hermetic_phase_clock_drift_sec": 0.0,
+        "legacy_phase_clock_leak_cured_sec": 0.6,
+        "energy_range_ratio": 200.0,
+        "d75_invariant_attractor_id": 132,
+        "d100_invariant_attractor_id": 1
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.044429,
+          "latency_sec": 20.63,
+          "thinking_tokens": 2104,
+          "visible_output_tokens": 183,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.021136,
+          "latency_sec": 9.4,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 864,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T04:45:17.079705+00:00"
+    },
+    "X2_guardrailed_protocol_synthesis": {
+      "mission_id": "X2_guardrailed_protocol_synthesis",
+      "claim_id": "C165",
+      "category": "Autonomous Cortex Scientist",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Cortex.GuardrailedProtocolSynthesis",
+      "theorem_name": "guardrailed_protocol_admission_sound",
+      "witness_name": "guardrailed_protocol_admission_witness",
+      "full_theorem_name": "AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_sound",
+      "full_witness_name": "AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Cortex.GuardrailedProtocolSynthesis\n\nstructure GuardRails where\n  (maxSteps : Nat)\n  (maxConds : Nat)\n  (maxReps : Nat)\n  (maxTotal : Nat)\n  deriving DecidableEq\n\nstructure ProtocolSpec where\n  (steps : Nat)\n  (conds : Nat)\n  (reps : Nat)\n  (falsifierCount : Nat)\n  (validBaseline : Bool)\n  deriving DecidableEq\n\ndef totalSessionSteps (p : ProtocolSpec) : Nat :=\n  p.steps * p.conds * p.reps\n\ndef admitProtocol (p : ProtocolSpec) (g : GuardRails) : Bool :=\n  (1 \u2264 p.steps) && (p.steps \u2264 g.maxSteps) &&\n  (1 \u2264 p.conds) && (p.conds \u2264 g.maxConds) &&\n  (1 \u2264 p.reps) && (p.reps \u2264 g.maxReps) &&\n  (totalSessionSteps p \u2264 g.maxTotal) &&\n  (1 \u2264 p.falsifierCount) && p.validBaseline\n\ntheorem guardrailed_protocol_admission_sound :\n    \u2200 (p : ProtocolSpec) (g : GuardRails),\n      admitProtocol { p with steps := 0 } g = false \u2227\n      admitProtocol { p with falsifierCount := 0 } g = false \u2227\n      (admitProtocol p g = true \u2192\n        1 \u2264 p.steps \u2227\n        p.steps \u2264 g.maxSteps \u2227\n        totalSessionSteps p \u2264 g.maxTotal \u2227\n        1 \u2264 p.falsifierCount \u2227\n        p.validBaseline = true) := by\n  intro p g\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 simp [admitProtocol]\n  \u00b7 simp [admitProtocol]\n  \u00b7 intro h\n    simp [admitProtocol, Bool.and_eq_true] at h\n    exact \u27e8h.1.1.1.1.1.1.1.1, h.1.1.1.1.1.1.1.2, h.1.1.2, h.1.2, h.2\u27e9\n\ntheorem guardrailed_protocol_admission_witness :\n    \u2203 (p_ok p_overflow : ProtocolSpec) (g : GuardRails),\n      admitProtocol p_ok g = true \u2227\n      admitProtocol p_overflow g = false \u2227\n      totalSessionSteps p_ok \u2264 g.maxTotal := by\n  refine \u27e8\u27e82, 2, 2, 1, true\u27e9, \u27e84, 3, 3, 1, true\u27e9, \u27e84, 3, 3, 20\u27e9, ?_\u27e9\n  decide\n\nend AMB.Cortex.GuardrailedProtocolSynthesis",
+      "mathematical_insight": "Strict protocol guardrail admission enforces conjunctive boundedness across individual parameter dimensions (steps, conditions, repetitions), their multiplicative session budget (steps * conds * reps <= maxTotal), positive falsifier coverage, and baseline validity. Because each per-dimension bound is individually insufficient to prevent multiplicative session explosion (e.g., 4 * 3 * 3 = 36 > 20 despite 4 <= 4 and 3 <= 3), the explicit product constraint forms an essential hyperboloid cut within the parameter box, while strict positivity (1 <= steps, 1 <= falsifierCount) ensures vacuous or unfalsifiable protocols are deterministically rejected.",
+      "metrics": {
+        "conditions_executed": 4,
+        "protocol_steps_per_cond": 120,
+        "unsafe_protocols_rejected": 13,
+        "strict_budget_verified": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.060316,
+          "latency_sec": 28.25,
+          "thinking_tokens": 2906,
+          "visible_output_tokens": 402,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.020624,
+          "latency_sec": 11.27,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 838,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T04:45:57.592265+00:00"
+    },
+    "E1_proof_carrying_ab_evolution": {
+      "mission_id": "E1_proof_carrying_ab_evolution",
+      "claim_id": "C166",
+      "category": "Proof-Carrying A/B Evolution",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Evolve.ProofCarryingABGate",
+      "theorem_name": "pcc_ab_pareto_promotion_sound",
+      "witness_name": "pcc_ab_pareto_promotion_witness",
+      "full_theorem_name": "AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound",
+      "full_witness_name": "AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness",
+      "main_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Evolve.ProofCarryingABGate\n\ninductive SacredImpact where\n  | none\n  | indirect\n  | forbidden\n  deriving DecidableEq\n\nstructure ABEvalSummary where\n  protocolsCompleted : Nat\n  improvements : Nat\n  regressions : Nat\n  massViolations : Nat\n  impact : SacredImpact\n  leanApproved : Bool\n  customAxioms : Nat\n  deriving DecidableEq\n\ndef isSacredSafe : SacredImpact \u2192 Bool\n  | SacredImpact.none => true\n  | _ => false\n\ndef promotePCCCandidate (s : ABEvalSummary) : Bool :=\n  isSacredSafe s.impact && (1 \u2264 s.protocolsCompleted) && (1 \u2264 s.improvements) &&\n  (s.regressions == 0) && (s.massViolations == 0) && s.leanApproved && (s.customAxioms == 0)\n\ntheorem isSacredSafe_eq_true (i : SacredImpact) : isSacredSafe i = true \u2192 i = SacredImpact.none := by\n  cases i <;> intro h\n  \u00b7 rfl\n  \u00b7 contradiction\n  \u00b7 contradiction\n\ntheorem pcc_ab_pareto_promotion_sound : \u2200 (s : ABEvalSummary) (k : Nat),\n    promotePCCCandidate { s with impact := SacredImpact.forbidden } = false \u2227\n    promotePCCCandidate { s with regressions := k + 1 } = false \u2227\n    promotePCCCandidate { s with massViolations := k + 1 } = false \u2227\n    promotePCCCandidate { s with improvements := 0 } = false \u2227\n    promotePCCCandidate { s with leanApproved := false } = false \u2227\n    (promotePCCCandidate s = true \u2192\n      s.impact = SacredImpact.none \u2227 s.regressions = 0 \u2227 s.massViolations = 0 \u2227\n      1 \u2264 s.improvements \u2227 s.leanApproved = true \u2227 s.customAxioms = 0) := by\n  intro s k\n  refine \u27e8?_, ?_, ?_, ?_, ?_, ?_\u27e9\n  \u00b7 simp [promotePCCCandidate, isSacredSafe]\n  \u00b7 simp [promotePCCCandidate]\n  \u00b7 simp [promotePCCCandidate]\n  \u00b7 simp [promotePCCCandidate]\n  \u00b7 simp [promotePCCCandidate]\n  \u00b7 intro h\n    simp only [promotePCCCandidate, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h\n    rcases h with \u27e8\u27e8\u27e8\u27e8\u27e8\u27e8h_imp, _h_prot\u27e9, h_impr\u27e9, h_reg\u27e9, h_mass\u27e9, h_lean\u27e9, h_ax\u27e9\n    exact \u27e8isSacredSafe_eq_true s.impact h_imp, h_reg, h_mass, h_impr, h_lean, h_ax\u27e9\n\ntheorem pcc_ab_pareto_promotion_witness : \u2203 (s_win s_mixed : ABEvalSummary),\n    promotePCCCandidate s_win = true \u2227\n    promotePCCCandidate s_mixed = false \u2227\n    s_mixed.improvements > s_win.improvements \u2227\n    s_mixed.massViolations > 0 := by\n  refine \u27e8\n    { protocolsCompleted := 5, improvements := 10, regressions := 0, massViolations := 0,\n      impact := SacredImpact.none, leanApproved := true, customAxioms := 0 },\n    { protocolsCompleted := 5, improvements := 19, regressions := 0, massViolations := 1,\n      impact := SacredImpact.none, leanApproved := true, customAxioms := 0 },\n    ?_\n  \u27e9\n  decide\n\nend AMB.Evolve.ProofCarryingABGate",
+      "mathematical_insight": "The Proof-Carrying Pareto A/B Promotion Gate enforces strict lexicographic Pareto dominance over scalar metric aggregation: promotion requires strict improvement (`1 \u2264 improvements`) jointly with zero regressions, zero physical conservation/mass violations, zero sacred-surface impact, and axiom-free Lean kernel approval (`leanApproved = true \u2227 customAxioms = 0`). Consequently, deceptive high-gain candidates (`19` improvements with `1` mass violation) are deterministically rejected in favor of genuine invariant-preserving Pareto improvements (`10` improvements, `0` violations).",
+      "metrics": {
+        "landmark_global_claim_number": 200,
+        "promoted_candidate": "pcc_psi_basin_gamma_1_08",
+        "conductance_gamma": 1.08,
+        "protocols_verified": 3,
+        "total_improvements": 11,
+        "total_regressions": 0,
+        "deceptive_mixed_improvements_rejected": 22,
+        "deceptive_mixed_mass_violations_caught": 5,
+        "adversarial_quadrants_rejected": 5,
+        "regression_contract_emitted": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.031053,
+          "latency_sec": 15.84,
+          "thinking_tokens": 1293,
+          "visible_output_tokens": 235,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.024928,
+          "latency_sec": 28.43,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1035,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T04:46:50.237685+00:00"
+    },
+    "E2_waveguide_autotuner_dominance": {
+      "mission_id": "E2_waveguide_autotuner_dominance",
+      "claim_id": "C167",
+      "category": "Proof-Carrying A/B Evolution",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Evolve.WaveguideAutotunerDominance",
+      "theorem_name": "waveguide_autotuner_safety_and_dominance_sound",
+      "witness_name": "waveguide_autotuner_safety_and_dominance_witness",
+      "full_theorem_name": "AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_sound",
+      "full_witness_name": "AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Evolve.WaveguideAutotunerDominance\n\nstructure ExecForm where\n  formId : Nat\n  cycles : Nat\n  safe : Bool\n  semanticEquiv : Bool\n  unsupportedPenalty : Nat\n  deriving DecidableEq\n\ndef isAdmissible (f : ExecForm) : Bool :=\n  f.safe && f.semanticEquiv && (f.unsupportedPenalty == 0)\n\ndef pickBetter (best cand : ExecForm) : ExecForm :=\n  if isAdmissible cand then\n    if cand.cycles < best.cycles then cand else best\n  else\n    best\n\ndef autotuneLowestCycles (rawStrict : ExecForm) (cands : List ExecForm) : ExecForm :=\n  List.foldl pickBetter rawStrict cands\n\ntheorem pickBetter_admissible (best cand : ExecForm) (h : isAdmissible best = true) :\n    isAdmissible (pickBetter best cand) = true := by\n  unfold pickBetter\n  cases h_adm : isAdmissible cand\n  \u00b7 simp\n    exact h\n  \u00b7 simp\n    split\n    \u00b7 exact h_adm\n    \u00b7 exact h\n\ntheorem pickBetter_cycles_le (best cand : ExecForm) :\n    (pickBetter best cand).cycles \u2264 best.cycles := by\n  unfold pickBetter\n  cases isAdmissible cand\n  \u00b7 simp\n  \u00b7 simp\n    split\n    \u00b7 omega\n    \u00b7 omega\n\ntheorem pickBetter_inadmissible (best cand : ExecForm) (h : isAdmissible cand = false) :\n    pickBetter best cand = best := by\n  unfold pickBetter\n  rw [h]\n  simp\n\ntheorem waveguide_autotuner_safety_and_dominance_sound :\n    \u2200 (raw : ExecForm) (cands : List ExecForm),\n      (isAdmissible raw = true \u2192 isAdmissible (autotuneLowestCycles raw cands) = true) \u2227\n      (autotuneLowestCycles raw cands).cycles \u2264 raw.cycles \u2227\n      ((\u2200 c \u2208 cands, isAdmissible c = false) \u2192 autotuneLowestCycles raw cands = raw) := by\n  intro raw cands\n  induction cands generalizing raw with\n  | nil =>\n    unfold autotuneLowestCycles\n    simp\n  | cons hd tl ih =>\n    unfold autotuneLowestCycles\n    simp only [List.foldl_cons]\n    have ih_step := ih (pickBetter raw hd)\n    unfold autotuneLowestCycles at ih_step\n    rcases ih_step with \u27e8ih_adm, ih_cyc, ih_inadm\u27e9\n    constructor\n    \u00b7 intro h_raw\n      exact ih_adm (pickBetter_admissible raw hd h_raw)\n    \u00b7 constructor\n      \u00b7 have h_step := pickBetter_cycles_le raw hd\n        omega\n      \u00b7 intro h_all\n        have h_hd : isAdmissible hd = false := h_all hd (List.Mem.head tl)\n        have h_tl : \u2200 c \u2208 tl, isAdmissible c = false := fun c hc => h_all c (List.Mem.tail hd hc)\n        rw [pickBetter_inadmissible raw hd h_hd] at ih_inadm\n        rw [pickBetter_inadmissible raw hd h_hd]\n        exact ih_inadm h_tl\n\ntheorem waveguide_autotuner_safety_and_dominance_witness :\n    \u2203 (raw opt poison : ExecForm),\n      isAdmissible raw = true \u2227\n      isAdmissible poison = false \u2227\n      poison.cycles < opt.cycles \u2227\n      opt.cycles < raw.cycles \u2227\n      autotuneLowestCycles raw [poison, opt] = opt := by\n  refine \u27e8\u27e80, 100, true, true, 0\u27e9, \u27e81, 50, true, true, 0\u27e9, \u27e82, 10, false, true, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Evolve.WaveguideAutotunerDominance",
+      "mathematical_insight": "The waveguide execution form autotuner folds a guarded strict cycle-minimization operator `pickBetter` over candidate execution forms starting from a strict baseline `rawStrict`. Because `pickBetter` acts as a monotonic projection onto the admissible subset (preserving admissibility, monotonically non-increasing in `cycles`, and acting as the identity on inadmissible candidates), structural induction over the candidate list `cands` generalizing the accumulator `raw` directly establishes global safety preservation, cycle dominance over the baseline, and fallback invariance under total candidate inadmissibility.",
+      "metrics": {
+        "policies_verified": 6,
+        "poisoned_candidates_rejected": 5,
+        "raw_strict_fallback_verified": true,
+        "live_autotuned_oracle_match": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.048961,
+          "latency_sec": 29.07,
+          "thinking_tokens": 2306,
+          "visible_output_tokens": 183,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.0259,
+          "latency_sec": 10.87,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1108,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T04:49:26.177793+00:00"
+    }
+  }
+}

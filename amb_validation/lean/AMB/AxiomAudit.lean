@@ -262,3 +262,13 @@ import AMB
 #print axioms AMB.WaveguideScheduler.ScoreboardChannelWavefrontSoundness.scoreboard_channel_wavefront_witness
 #print axioms AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_sound
 #print axioms AMB.WaveguideScheduler.BranchDiamondPredicationSoundness.branch_diamond_predication_witness
+
+-- SOL-AMB v0.59.0 Closed-Loop Cortex Scientist & Proof-Carrying A/B Evolution — Crossing 200 Claims! (C164-C167)
+#print axioms AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_sound
+#print axioms AMB.Cortex.CrossDomainBridgeSelection.cross_domain_frozen_invariance_and_hermetic_rank_witness
+#print axioms AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_sound
+#print axioms AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_witness
+#print axioms AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound
+#print axioms AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness
+#print axioms AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_sound
+#print axioms AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_witness

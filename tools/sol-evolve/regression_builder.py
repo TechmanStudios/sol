@@ -264,6 +264,134 @@ def verify_golden(golden_dir: Path | None = None, tolerance: float = 1e-9) -> di
     return report
 
 
+def emit_promoted_ab_regression_contract(
+    candidate_dict: dict,
+    candidate_outputs: dict[str, dict],
+    *,
+    lean_theorem: str,
+    lean_witness: str,
+    ab_promotion_summary: dict,
+    out_path: Path,
+) -> dict:
+    """
+    Persist a deterministic post-promotion regression contract (`promoted_ab_regressions.json`)
+    capturing exact final-metric checkpoints for every promoted Proof-Carrying `Candidate`
+    without mutating sacred baseline golden files in `tests/regression/golden/`.
+    """
+    protocol_envelopes: dict[str, Any] = {}
+    for proto_name, out in sorted(candidate_outputs.items()):
+        cond_map: dict[str, Any] = {}
+        for cond_label, cond_data in sorted((out.get("conditions") or {}).items()):
+            fm = cond_data.get("final_metrics") or {}
+            cond_map[cond_label] = {
+                "entropy": round(float(fm.get("entropy", 0.0)), 10),
+                "totalFlux": round(float(fm.get("totalFlux", 0.0)), 10),
+                "mass": round(float(fm.get("mass", 0.0)), 10),
+                "maxRho": round(float(fm.get("maxRho", 0.0)), 10),
+                "activeCount": int(fm.get("activeCount", 0)),
+                "rhoMaxId": fm.get("rhoMaxId"),
+            }
+        protocol_envelopes[proto_name] = cond_map
+
+    contract = {
+        "schema_version": "sol-evolve-pcc-regression-v1",
+        "candidate": candidate_dict,
+        "lean_theorem": lean_theorem,
+        "lean_witness": lean_witness,
+        "promotion_summary": ab_promotion_summary,
+        "protocol_final_metrics": protocol_envelopes,
+    }
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(contract, indent=2, default=str), encoding="utf-8")
+    return contract
+
+
+def verify_promoted_ab_regression_contract(
+    contract: dict,
+    *,
+    tolerance: float = 1e-8,
+) -> dict:
+    """
+    Re-execute a promoted Proof-Carrying `Candidate` deterministically across its
+    recorded canonical protocols and verify bit-exact/1e-8 reproduction on 0-LLM cold boot.
+    """
+    from candidates import Candidate, _apply_param_tune, apply_candidate
+
+    c_info = contract["candidate"]
+    cand = Candidate(
+        name=c_info["name"],
+        description=c_info.get("description", ""),
+        hypothesis=c_info.get("hypothesis", ""),
+        change_type=c_info.get("change_type", "param_tune"),
+        target=c_info.get("target", "physics"),
+        parameters=dict(c_info.get("parameters", {})),
+        expected_improvements=list(c_info.get("expected_improvements", [])),
+        acceptable_regressions=list(c_info.get("acceptable_regressions", [])),
+        sacred_math_impact=c_info.get("sacred_math_impact", "none"),
+        apply_fn=_apply_param_tune,
+    )
+    mismatches: list[str] = []
+    protocols_checked = 0
+    for proto_name, expected_conds in (contract.get("protocol_final_metrics") or {}).items():
+        proto_path = PROTOCOL_DIR / f"{proto_name}.json"
+        if not proto_path.exists():
+            mismatches.append(f"missing protocol {proto_name}")
+            continue
+        protocol = json.loads(proto_path.read_text(encoding="utf-8"))
+        inv = protocol.get("invariants", {})
+        dt = inv.get("dt", 0.12)
+        c_press = inv.get("c_press", 0.1)
+        damping = inv.get("damping", 0.2)
+        seed = inv.get("rng_seed", 42)
+        steps = protocol.get("steps", 200)
+        injections = protocol.get("injections", [{"label": "grail", "amount": 50}])
+        knobs = protocol.get("knobs", {})
+        conditions: dict[str, dict] = {}
+        if not knobs:
+            conditions["baseline"] = {"dt": dt, "c_press": c_press, "damping": damping}
+        else:
+            import itertools
+            knob_names = sorted(knobs.keys())
+            for combo in itertools.product(*(knobs[k] for k in knob_names)):
+                p = {"dt": dt, "c_press": c_press, "damping": damping}
+                parts = []
+                for name, val in zip(knob_names, combo):
+                    p[name] = val
+                    parts.append(f"{name}={val}")
+                conditions["_".join(parts)] = p
+
+        for cond_label, exp_fm in expected_conds.items():
+            params = conditions[cond_label]
+            eng = SOLEngine.from_default_graph(
+                dt=params["dt"], c_press=params["c_press"], damping=params["damping"], rng_seed=seed
+            )
+            apply_candidate(eng, cand)
+            for inj in injections:
+                if inj.get("at_step", 0) == 0:
+                    eng.inject(inj["label"], inj["amount"])
+            deferred = [inj for inj in injections if inj.get("at_step", 0) > 0]
+            for step_i in range(steps):
+                for inj in deferred:
+                    if inj.get("at_step") == step_i:
+                        eng.inject(inj["label"], inj["amount"])
+                eng.step()
+            fm = eng.compute_metrics()
+            for k in ("entropy", "totalFlux", "mass", "maxRho"):
+                if abs(float(fm[k]) - float(exp_fm[k])) > tolerance:
+                    mismatches.append(f"{proto_name}/{cond_label} {k}: got {fm[k]}, expected {exp_fm[k]}")
+            if int(fm["activeCount"]) != int(exp_fm["activeCount"]):
+                mismatches.append(f"{proto_name}/{cond_label} activeCount mismatch")
+        protocols_checked += 1
+
+    return {
+        "verified": len(mismatches) == 0 and protocols_checked > 0,
+        "protocols_checked": protocols_checked,
+        "mismatches": mismatches,
+        "lean_theorem": contract.get("lean_theorem", ""),
+    }
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
