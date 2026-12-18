@@ -1,0 +1,242 @@
+{
+  "generated_utc": "2026-12-18T11:03:57.337180+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 39.421,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.516351,
+    "stage_b_total_cost_usd": 0.133816,
+    "total_cost_usd": 0.650167,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "L7_scratchpad_regfile_2x2bit": {
+      "mission_id": "L7_scratchpad_regfile_2x2bit",
+      "claim_id": "C172",
+      "category": "Proof-Carrying Lumina",
+      "component_name": "regfile_2x2bit",
+      "uses_components": [
+        "accumulator_2bit",
+        "multiplexer"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass RegFile2x2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'we': 'Basin_WE',\n            'waddr': 'Basin_WAddr',\n            'wdata0': 'Basin_WD0',\n            'wdata1': 'Basin_WD1',\n            'raddr': 'Basin_RAddr',\n        }\n        self.outputs = {\n            'rdata0': 'Basin_RD0',\n            'rdata1': 'Basin_RD1',\n            'm0_0': 'Basin_M0_0',\n            'm0_1': 'Basin_M0_1',\n            'm1_0': 'Basin_M1_0',\n            'm1_1': 'Basin_M1_1',\n        }\n        self.word0 = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'wdata0', 'd1': 'wdata1', 'en': 'we0'},\n            outputs={'q0': 'm0_0', 'q1': 'm0_1'},\n        )\n        self.word1 = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'wdata0', 'd1': 'wdata1', 'en': 'we1'},\n            outputs={'q0': 'm1_0', 'q1': 'm1_1'},\n        )\n        self.rmux0 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'm0_0', 'b': 'm1_0', 'sel': 'raddr'},\n            outputs={'out': 'rdata0'},\n        )\n        self.rmux1 = self.use_component(\n            'multiplexer',\n            inputs={'a': 'm0_1', 'b': 'm1_1', 'sel': 'raddr'},\n            outputs={'out': 'rdata1'},\n        )\n\n    def flow(self):\n        self.we0 = self.we & (~self.waddr)\n        self.we1 = self.we & self.waddr\n        self.word0.run()\n        self.word1.run()\n        self.rmux0.run()\n        self.rmux1.run()",
+      "lean_namespace": "AMB.Lumina.ScratchpadRegFile2x2Bit",
+      "theorem_name": "scratchpad_regfile_2x2bit_sound",
+      "witness_name": "scratchpad_regfile_2x2bit_witness",
+      "full_theorem_name": "AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_sound",
+      "full_witness_name": "AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Lumina.ScratchpadRegFile2x2Bit\n\nstructure Word2 where\n  b0 : Bool\n  b1 : Bool\n  deriving DecidableEq\n\nstructure RegFileState where\n  m0 : Word2\n  m1 : Word2\n  deriving DecidableEq\n\ndef stepRegFile (s : RegFileState) (we waddr : Bool) (wdata : Word2) : RegFileState :=\n  if we then\n    if waddr then { s with m1 := wdata } else { s with m0 := wdata }\n  else\n    s\n\ndef readRegFile (s : RegFileState) (raddr : Bool) : Word2 :=\n  if raddr then s.m1 else s.m0\n\ntheorem scratchpad_regfile_2x2bit_sound :\n    \u2200 (s : RegFileState) (waddr : Bool) (wdata : Word2),\n      stepRegFile s false waddr wdata = s \u2227\n      (stepRegFile s true false wdata).m0 = wdata \u2227\n      (stepRegFile s true false wdata).m1 = s.m1 \u2227\n      (stepRegFile s true true wdata).m1 = wdata \u2227\n      (stepRegFile s true true wdata).m0 = s.m0 \u2227\n      readRegFile (stepRegFile s true waddr wdata) waddr = wdata := by\n  intro s waddr wdata\n  cases waddr <;> simp [stepRegFile, readRegFile]\n\ntheorem scratchpad_regfile_2x2bit_witness :\n    \u2203 (s0 : RegFileState) (v0 v1 : Word2),\n      v0 \u2260 v1 \u2227\n      readRegFile (stepRegFile (stepRegFile s0 true false v0) true true v1) false = v0 \u2227\n      readRegFile (stepRegFile (stepRegFile s0 true false v0) true true v1) true = v1 := by\n  refine \u27e8\u27e8\u27e8false, false\u27e9, \u27e8false, false\u27e9\u27e9, \u27e8true, false\u27e9, \u27e8false, true\u27e9, ?_\u27e9\n  decide\n\nend AMB.Lumina.ScratchpadRegFile2x2Bit",
+      "mathematical_insight": "A 2-word by 2-bit register file implements an exact lens over the Cartesian product state space Word2 \u00d7 Word2: write-disable acts as the identity endomorphism, addressed write-enable updates the selected coordinate without crosstalk on the orthogonal word, and read-after-write retrieves the freshly stored 2-bit word.",
+      "metrics": {
+        "logos_vm_instructions": 129,
+        "canonical_cycles_verified": 8,
+        "neon_cycles_verified": 8,
+        "total_cycles_verified": 16,
+        "total_rk4_steps": 98800
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.141211,
+          "latency_sec": 56.37,
+          "thinking_tokens": 6773,
+          "visible_output_tokens": 847,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.016956,
+          "latency_sec": 7.53,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 644,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T10:25:40.536907+00:00"
+    },
+    "L8_depth5_load_store_soc_2bit": {
+      "mission_id": "L8_depth5_load_store_soc_2bit",
+      "claim_id": "C173",
+      "category": "Proof-Carrying Lumina",
+      "component_name": "load_store_soc_2bit",
+      "uses_components": [
+        "regfile_2x2bit",
+        "program_counter_2bit",
+        "micro_alu_2bit",
+        "accumulator_2bit",
+        "multiplexer"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass LoadStoreSoC2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'run_en': 'Basin_RunEN',\n            'i0_mem': 'Basin_I0_MEM',\n            'i0_op': 'Basin_I0_OP',\n            'i0_b0': 'Basin_I0_B0',\n            'i0_b1': 'Basin_I0_B1',\n            'i0_jnz': 'Basin_I0_JNZ',\n            'i1_mem': 'Basin_I1_MEM',\n            'i1_op': 'Basin_I1_OP',\n            'i1_b0': 'Basin_I1_B0',\n            'i1_b1': 'Basin_I1_B1',\n            'i1_jnz': 'Basin_I1_JNZ',\n            'i2_mem': 'Basin_I2_MEM',\n            'i2_op': 'Basin_I2_OP',\n            'i2_b0': 'Basin_I2_B0',\n            'i2_b1': 'Basin_I2_B1',\n            'i2_jnz': 'Basin_I2_JNZ',\n            'i3_mem': 'Basin_I3_MEM',\n            'i3_op': 'Basin_I3_OP',\n            'i3_b0': 'Basin_I3_B0',\n            'i3_b1': 'Basin_I3_B1',\n            'i3_jnz': 'Basin_I3_JNZ',\n        }\n        self.outputs = {\n            'pc0': 'Basin_PC0',\n            'pc1': 'Basin_PC1',\n            'acc0': 'Basin_ACC0',\n            'acc1': 'Basin_ACC1',\n            'm0_0': 'Basin_M0_0',\n            'm0_1': 'Basin_M0_1',\n            'm1_0': 'Basin_M1_0',\n            'm1_1': 'Basin_M1_1',\n        }\n\n        self.mux_mem_01 = self.use_component('multiplexer', inputs={'a': 'i0_mem', 'b': 'i1_mem', 'sel': 'pc0'}, outputs={'out': 'rom_mem_01'})\n        self.mux_mem_23 = self.use_component('multiplexer', inputs={'a': 'i2_mem', 'b': 'i3_mem', 'sel': 'pc0'}, outputs={'out': 'rom_mem_23'})\n        self.mux_mem_top = self.use_component('multiplexer', inputs={'a': 'rom_mem_01', 'b': 'rom_mem_23', 'sel': 'pc1'}, outputs={'out': 'dec_mem'})\n\n        self.mux_op_01 = self.use_component('multiplexer', inputs={'a': 'i0_op', 'b': 'i1_op', 'sel': 'pc0'}, outputs={'out': 'rom_op_01'})\n        self.mux_op_23 = self.use_component('multiplexer', inputs={'a': 'i2_op', 'b': 'i3_op', 'sel': 'pc0'}, outputs={'out': 'rom_op_23'})\n        self.mux_op_top = self.use_component('multiplexer', inputs={'a': 'rom_op_01', 'b': 'rom_op_23', 'sel': 'pc1'}, outputs={'out': 'dec_op'})\n\n        self.mux_b0_01 = self.use_component('multiplexer', inputs={'a': 'i0_b0', 'b': 'i1_b0', 'sel': 'pc0'}, outputs={'out': 'rom_b0_01'})\n        self.mux_b0_23 = self.use_component('multiplexer', inputs={'a': 'i2_b0', 'b': 'i3_b0', 'sel': 'pc0'}, outputs={'out': 'rom_b0_23'})\n        self.mux_b0_top = self.use_component('multiplexer', inputs={'a': 'rom_b0_01', 'b': 'rom_b0_23', 'sel': 'pc1'}, outputs={'out': 'dec_b0'})\n\n        self.mux_b1_01 = self.use_component('multiplexer', inputs={'a': 'i0_b1', 'b': 'i1_b1', 'sel': 'pc0'}, outputs={'out': 'rom_b1_01'})\n        self.mux_b1_23 = self.use_component('multiplexer', inputs={'a': 'i2_b1', 'b': 'i3_b1', 'sel': 'pc0'}, outputs={'out': 'rom_b1_23'})\n        self.mux_b1_top = self.use_component('multiplexer', inputs={'a': 'rom_b1_01', 'b': 'rom_b1_23', 'sel': 'pc1'}, outputs={'out': 'dec_b1'})\n\n        self.mux_jnz_01 = self.use_component('multiplexer', inputs={'a': 'i0_jnz', 'b': 'i1_jnz', 'sel': 'pc0'}, outputs={'out': 'rom_jnz_01'})\n        self.mux_jnz_23 = self.use_component('multiplexer', inputs={'a': 'i2_jnz', 'b': 'i3_jnz', 'sel': 'pc0'}, outputs={'out': 'rom_jnz_23'})\n        self.mux_jnz_top = self.use_component('multiplexer', inputs={'a': 'rom_jnz_01', 'b': 'rom_jnz_23', 'sel': 'pc1'}, outputs={'out': 'dec_jnz'})\n\n        self.alu = self.use_component(\n            'micro_alu_2bit',\n            inputs={'op': 'dec_op', 'a0': 'acc0', 'b0': 'dec_b0', 'a1': 'acc1', 'b1': 'dec_b1'},\n            outputs={'y0': 'alu_y0', 'y1': 'alu_y1', 'cout': 'alu_cout'},\n        )\n        self.ram = self.use_component(\n            'regfile_2x2bit',\n            inputs={'we': 'ram_we', 'waddr': 'dec_b0', 'wdata0': 'acc0', 'wdata1': 'acc1', 'raddr': 'dec_b0'},\n            outputs={'rdata0': 'ram_rd0', 'rdata1': 'ram_rd1', 'm0_0': 'm0_0', 'm0_1': 'm0_1', 'm1_0': 'm1_0', 'm1_1': 'm1_1'},\n        )\n\n        self.wb_mux0 = self.use_component('multiplexer', inputs={'a': 'alu_y0', 'b': 'ram_rd0', 'sel': 'dec_mem'}, outputs={'out': 'wb0'})\n        self.wb_mux1 = self.use_component('multiplexer', inputs={'a': 'alu_y1', 'b': 'ram_rd1', 'sel': 'dec_mem'}, outputs={'out': 'wb1'})\n\n        self.acc = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'wb0', 'd1': 'wb1', 'en': 'acc_we'},\n            outputs={'q0': 'acc0', 'q1': 'acc1'},\n        )\n        self.pc = self.use_component(\n            'program_counter_2bit',\n            inputs={'en': 'run_en', 'load_branch': 'take_br', 'target0': 'dec_b0', 'target1': 'dec_b1'},\n            outputs={'pc0': 'pc0', 'pc1': 'pc1'},\n        )\n\n    def flow(self):\n        self.mux_mem_01.run()\n        self.mux_mem_23.run()\n        self.mux_mem_top.run()\n\n        self.mux_op_01.run()\n        self.mux_op_23.run()\n        self.mux_op_top.run()\n\n        self.mux_b0_01.run()\n        self.mux_b0_23.run()\n        self.mux_b0_top.run()\n\n        self.mux_b1_01.run()\n        self.mux_b1_23.run()\n        self.mux_b1_top.run()\n\n        self.mux_jnz_01.run()\n        self.mux_jnz_23.run()\n        self.mux_jnz_top.run()\n\n        self.take_br = self.dec_jnz & (self.acc0 | self.acc1)\n        self.is_store = self.dec_mem & self.dec_op\n        self.ram_we = self.run_en & (~self.dec_jnz) & self.is_store\n        self.acc_we = self.run_en & (~self.dec_jnz) & (~self.is_store)\n\n        self.alu.run()\n        self.ram.run()\n        self.wb_mux0.run()\n        self.wb_mux1.run()\n        self.acc.run()\n        self.pc.run()",
+      "lean_namespace": "AMB.Lumina.Depth5LoadStoreSoC2Bit",
+      "theorem_name": "depth5_load_store_soc_2bit_sound",
+      "witness_name": "depth5_load_store_soc_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_sound",
+      "full_witness_name": "AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Lumina.Depth5LoadStoreSoC2Bit\n\nstructure Instr5 where\n  mem : Bool\n  op : Bool\n  imm : Nat\n  jnz : Bool\n  deriving DecidableEq\n\nstructure SoCState where\n  pc : Nat\n  acc : Nat\n  m0 : Nat\n  m1 : Nat\n  deriving DecidableEq\n\ndef stepSoC (rom : Nat \u2192 Instr5) (runEn : Bool) (s : SoCState) : SoCState :=\n  if !runEn then s\n  else\n    let ins := rom (s.pc % 4)\n    let nextPc := (s.pc + 1) % 4\n    if ins.jnz then { s with pc := if s.acc % 4 != 0 then ins.imm % 4 else nextPc }\n    else if ins.mem then\n      if ins.op then\n        (if ins.imm % 2 == 0 then { s with pc := nextPc, m0 := s.acc % 4 } else { s with pc := nextPc, m1 := s.acc % 4 })\n      else\n        { s with pc := nextPc, acc := if ins.imm % 2 == 0 then s.m0 % 4 else s.m1 % 4 }\n    else if ins.op then\n      { s with pc := nextPc, acc := (s.acc + ins.imm) % 4 }\n    else\n      { s with pc := nextPc, acc := Nat.xor (s.acc % 4) (ins.imm % 4) }\n\ndef canonicalRom : Nat \u2192 Instr5\n  | 0 => \u27e8false, true, 3, false\u27e9\n  | 1 => \u27e8true, true, 1, false\u27e9\n  | 2 => \u27e8false, false, 3, false\u27e9\n  | _ => \u27e8true, false, 1, false\u27e9\n\ndef runCanonical4 (s0 : SoCState) : SoCState :=\n  stepSoC canonicalRom true (stepSoC canonicalRom true (stepSoC canonicalRom true (stepSoC canonicalRom true s0)))\n\ntheorem depth5_load_store_soc_2bit_sound :\n    \u2200 (rom : Nat \u2192 Instr5) (s : SoCState),\n      stepSoC rom false s = s \u2227\n      ((rom (s.pc % 4)).jnz = false \u2227 (rom (s.pc % 4)).mem = true \u2227 (rom (s.pc % 4)).op = true \u2227 (rom (s.pc % 4)).imm % 2 = 1 \u2192\n        (stepSoC rom true s).m1 = s.acc % 4 \u2227 (stepSoC rom true s).m0 = s.m0) := by\n  intro rom s\n  constructor\n  \u00b7 rfl\n  \u00b7 intro \u27e8hjnz, hmem, hop, himm\u27e9\n    simp [stepSoC, hjnz, hmem, hop, himm]\n\ntheorem depth5_load_store_soc_2bit_witness :\n    \u2203 (s0 : SoCState),\n      s0.acc = 0 \u2227\n      (stepSoC canonicalRom true (stepSoC canonicalRom true s0)).m1 = 3 \u2227\n      (stepSoC canonicalRom true (stepSoC canonicalRom true (stepSoC canonicalRom true s0))).acc = 0 \u2227\n      (runCanonical4 s0).acc = 3 := by\n  refine \u27e8\u27e80, 0, 0, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Lumina.Depth5LoadStoreSoC2Bit",
+      "mathematical_insight": "The Depth-5 Stored-Program Load/Store 2-Bit SoC integrates a 4-instruction ROM fetch, 2-bit ALU (ADD/XOR), conditional jump (JNZ), and dual-bank 2-bit data memory (M0, M1) behind a run-enable gate. Soundness establishes clock-gating invariance and bank-isolated store semantics (writing M1 preserves M0), while the canonical 4-cycle execution witness constructively verifies a complete ADD 3 -> STORE [1] -> XOR 3 accumulator clobber -> LOAD [1] data recovery roundtrip.",
+      "metrics": {
+        "logos_vm_instructions": 689,
+        "encapsulated_extra_basins": 41,
+        "canonical_cycles_verified": 6,
+        "neon_cycles_verified": 6,
+        "total_cycles_verified": 12,
+        "total_rk4_steps": 402000,
+        "neon_rom": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.28535,
+          "latency_sec": 104.6,
+          "thinking_tokens": 11574,
+          "visible_output_tokens": 2669,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.026284,
+          "latency_sec": 9.52,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1037,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T10:43:35.097814+00:00"
+    },
+    "B1_lumina_to_waveguide_compiler": {
+      "mission_id": "B1_lumina_to_waveguide_compiler",
+      "claim_id": "C174",
+      "category": "Cross-Target Compiler Bridge",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Bridge.LuminaToWaveguideCompiler",
+      "theorem_name": "lumina_to_waveguide_step_simulation_sound",
+      "witness_name": "lumina_to_waveguide_step_simulation_witness",
+      "full_theorem_name": "AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_sound",
+      "full_witness_name": "AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Bridge.LuminaToWaveguideCompiler\n\nstructure Instr5 where\n  mem : Bool\n  op : Bool\n  imm : Nat\n  jnz : Bool\n  deriving DecidableEq\n\nstructure SoCState where\n  pc : Nat\n  acc : Nat\n  m0 : Nat\n  m1 : Nat\n  deriving DecidableEq\n\nstructure WaveguideState where\n  r0 : Nat\n  r1 : Nat\n  cell0 : Nat\n  cellStride4 : Nat\n  deriving DecidableEq\n\ndef encodeSoC (s : SoCState) : WaveguideState :=\n  \u27e8s.pc % 4, s.acc % 4, s.m0 % 4, s.m1 % 4\u27e9\n\ndef decodeWG (w : WaveguideState) : SoCState :=\n  \u27e8w.r0 % 4, w.r1 % 4, w.cell0 % 4, w.cellStride4 % 4\u27e9\n\ndef stepLuminaSoC (rom : Nat \u2192 Instr5) (runEn : Bool) (s : SoCState) : SoCState :=\n  let sN : SoCState := \u27e8s.pc % 4, s.acc % 4, s.m0 % 4, s.m1 % 4\u27e9\n  if !runEn then sN else\n  let ins := rom sN.pc\n  let nxt := (sN.pc + 1) % 4\n  if ins.jnz then { sN with pc := if sN.acc != 0 then ins.imm % 4 else nxt }\n  else if ins.mem then\n    if ins.op then (if ins.imm % 2 == 0 then { sN with pc := nxt, m0 := sN.acc } else { sN with pc := nxt, m1 := sN.acc })\n    else { sN with pc := nxt, acc := if ins.imm % 2 == 0 then sN.m0 else sN.m1 }\n  else if ins.op then { sN with pc := nxt, acc := (sN.acc + (ins.imm % 4)) % 4 }\n  else { sN with pc := nxt, acc := (Nat.xor sN.acc (ins.imm % 4)) % 4 }\n\ndef execWaveguideLowered (rom : Nat \u2192 Instr5) (runEn : Bool) (w : WaveguideState) : WaveguideState :=\n  let r0 := w.r0 % 4\n  let r1 := w.r1 % 4\n  let c0 := w.cell0 % 4\n  let c4 := w.cellStride4 % 4\n  if !runEn then \u27e8r0, r1, c0, c4\u27e9 else\n  let ins := rom r0\n  let nxt := (r0 + 1) % 4\n  if ins.jnz then \u27e8if r1 != 0 then ins.imm % 4 else nxt, r1, c0, c4\u27e9\n  else if ins.mem then\n    if ins.op then (if ins.imm % 2 == 0 then \u27e8nxt, r1, r1, c4\u27e9 else \u27e8nxt, r1, c0, r1\u27e9)\n    else \u27e8nxt, if ins.imm % 2 == 0 then c0 else c4, c0, c4\u27e9\n  else if ins.op then \u27e8nxt, (r1 + (ins.imm % 4)) % 4, c0, c4\u27e9\n  else \u27e8nxt, (Nat.xor r1 (ins.imm % 4)) % 4, c0, c4\u27e9\n\ntheorem lumina_to_waveguide_step_simulation_sound :\n    \u2200 (rom : Nat \u2192 Instr5) (runEn : Bool) (s : SoCState),\n      execWaveguideLowered rom runEn (encodeSoC s) = encodeSoC (stepLuminaSoC rom runEn s) \u2227\n      decodeWG (execWaveguideLowered rom runEn (encodeSoC s)) = stepLuminaSoC rom runEn s := by\n  intro rom runEn s\n  cases runEn\n  \u00b7 simp [execWaveguideLowered, encodeSoC, decodeWG, stepLuminaSoC]\n  \u00b7 simp only [execWaveguideLowered, encodeSoC, decodeWG, stepLuminaSoC, Nat.mod_mod]\n    generalize rom (s.pc % 4) = ins\n    cases ins with\n    | mk mem op imm jnz =>\n      cases jnz\n      \u00b7 cases mem\n        \u00b7 cases op\n          \u00b7 simp\n          \u00b7 simp\n        \u00b7 cases op\n          \u00b7 cases (imm % 2 == 0) <;> simp\n          \u00b7 cases (imm % 2 == 0) <;> simp\n      \u00b7 cases ((s.acc % 4) != 0) <;> simp\n\ntheorem lumina_to_waveguide_step_simulation_witness :\n    \u2203 (rom : Nat \u2192 Instr5) (s0 : SoCState),\n      decodeWG (execWaveguideLowered rom true (encodeSoC s0)) = stepLuminaSoC rom true s0 \u2227\n      (stepLuminaSoC rom true s0).m1 = 3 := by\n  refine \u27e8fun _ => \u27e8true, true, 1, false\u27e9, \u27e80, 3, 0, 0\u27e9, ?_\u27e9\n  constructor\n  \u00b7 exact (lumina_to_waveguide_step_simulation_sound (fun _ => \u27e8true, true, 1, false\u27e9) true \u27e80, 3, 0, 0\u27e9).2\n  \u00b7 decide\n\nend AMB.Bridge.LuminaToWaveguideCompiler",
+      "mathematical_insight": "The cross-target compiler simulation between the 2-bit Lumina Load/Store SoC and the SOL-WAVEGUIDE-RC2 register/stride-4 cell layout forms an exact step-by-step commuting diagram modulo 4. Because every output component of both transition functions is canonically reduced modulo 4, Nat.mod_mod idempotency guarantees both forward simulation in WaveguideState and exact state recovery under decodeWG across all control-flow (JNZ), memory (LOAD/STORE to m0/m1 mapped to cell0/cellStride4), and ALU (ADD/XOR) instruction classes.",
+      "metrics": {
+        "cross_target_cycles_verified": 48,
+        "combinational_alu_vectors_verified": 32,
+        "widths_verified": [
+          32,
+          64
+        ],
+        "autotune_and_strict_parity": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.053879,
+          "latency_sec": 27.11,
+          "thinking_tokens": 2795,
+          "visible_output_tokens": 297,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.038752,
+          "latency_sec": 12.93,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1588,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T11:01:06.729126+00:00"
+    },
+    "B2_waveguide_memory_alias_disambiguation": {
+      "mission_id": "B2_waveguide_memory_alias_disambiguation",
+      "claim_id": "C175",
+      "category": "Cross-Target Compiler Bridge",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Bridge.WaveguideMemoryAliasDisambiguation",
+      "theorem_name": "word_strided_no_alias_and_store_commute_sound",
+      "witness_name": "word_strided_no_alias_and_store_commute_witness",
+      "full_theorem_name": "AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_sound",
+      "full_witness_name": "AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Bridge.WaveguideMemoryAliasDisambiguation\n\ndef rangesOverlap (s1 e1 s2 e2 : Nat) : Bool :=\n  decide (s1 \u2264 e2 \u2227 s2 \u2264 e1)\n\ndef strided4Overlap (slot1 slot2 : Nat) : Bool :=\n  rangesOverlap (slot1 * 4) (slot1 * 4 + 3) (slot2 * 4) (slot2 * 4 + 3)\n\ndef memStore (m : Nat \u2192 Nat) (addr val : Nat) : Nat \u2192 Nat :=\n  fun a => if a = addr then val else m a\n\ntheorem word_strided_no_alias_and_store_commute_sound :\n    \u2200 (m : Nat \u2192 Nat) (slot1 slot2 v1 v2 a : Nat),\n      rangesOverlap 0 3 1 4 = true \u2227\n      (slot1 \u2260 slot2 \u2192 strided4Overlap slot1 slot2 = false) \u2227\n      (slot1 \u2260 slot2 \u2192 (memStore m (slot1 * 4) v1) (slot2 * 4) = m (slot2 * 4)) \u2227\n      (slot1 \u2260 slot2 \u2192 memStore (memStore m (slot1 * 4) v1) (slot2 * 4) v2 a = memStore (memStore m (slot2 * 4) v2) (slot1 * 4) v1 a) := by\n  intro m slot1 slot2 v1 v2 a\n  refine \u27e8by decide, ?_, ?_, ?_\u27e9\n  \u00b7 intro hne\n    unfold strided4Overlap rangesOverlap\n    rw [decide_eq_false_iff_not]\n    omega\n  \u00b7 intro hne\n    unfold memStore\n    have hne4 : slot2 * 4 \u2260 slot1 * 4 := by omega\n    simp [hne4]\n  \u00b7 intro hne\n    unfold memStore\n    by_cases h1 : a = slot2 * 4\n    \u00b7 subst h1\n      have hne4 : slot2 * 4 \u2260 slot1 * 4 := by omega\n      simp [hne4]\n    \u00b7 by_cases h2 : a = slot1 * 4\n      \u00b7 subst h2\n        have hne4 : slot1 * 4 \u2260 slot2 * 4 := by omega\n        simp [hne4]\n      \u00b7 simp [h1, h2]\n\ntheorem word_strided_no_alias_and_store_commute_witness :\n    \u2203 (s1 s2 : Nat), s1 \u2260 s2 \u2227 rangesOverlap s1 (s1 + 3) s2 (s2 + 3) = true \u2227 strided4Overlap s1 s2 = false :=\n  \u27e80, 1, by decide, by decide, by decide\u27e9\n\nend AMB.Bridge.WaveguideMemoryAliasDisambiguation",
+      "mathematical_insight": "4-byte word striding maps distinct indices slot1 \u2260 slot2 to strictly disjoint closed intervals [4*slot1, 4*slot1 + 3] and [4*slot2, 4*slot2 + 3], whereas unstrided consecutive indices [s1, s1 + 3] and [s2, s2 + 3] overlap (e.g., at s1 = 0, s2 = 1). Consequently, distinct word-strided addresses 4*slot1 \u2260 4*slot2 prevent store-load aliasing and ensure pointwise commutativity of sequential memory stores.",
+      "metrics": {
+        "unstrided_wavefronts": 5,
+        "strided_wavefronts": 2,
+        "wavefront_speedup_ratio": 2.5,
+        "dynamic_barrier_rejected": true,
+        "rar_commutativity_verified": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.035911,
+          "latency_sec": 20.12,
+          "thinking_tokens": 1643,
+          "visible_output_tokens": 199,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 2,
+          "cost_usd": 0.051824,
+          "latency_sec": 18.42,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1858,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T11:03:57.336177+00:00"
+    }
+  }
+}

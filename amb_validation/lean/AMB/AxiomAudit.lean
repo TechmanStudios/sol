@@ -282,3 +282,13 @@ import AMB
 #print axioms AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_witness
 #print axioms AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_sound
 #print axioms AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_witness
+
+-- SOL-AMB v0.61.0 Writable Scratchpad RAM Depth-5 Load/Store SoC (Coding Library v5) & Lumina->Waveguide Bridge (C172-C175)
+#print axioms AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_sound
+#print axioms AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_witness
+#print axioms AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_sound
+#print axioms AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_witness
+#print axioms AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_sound
+#print axioms AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_witness
+#print axioms AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_sound
+#print axioms AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_witness

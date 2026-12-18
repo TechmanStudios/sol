@@ -322,6 +322,94 @@ TASKS = {
             ("Basin_ACC1", 200),
         ],
     },
+    "regfile_2x2bit": {
+        "inputs": {
+            "we": "Basin_WE",
+            "waddr": "Basin_WAddr",
+            "wdata0": "Basin_WD0",
+            "wdata1": "Basin_WD1",
+            "raddr": "Basin_RAddr",
+        },
+        "outputs": {
+            "rdata0": "Basin_RD0",
+            "rdata1": "Basin_RD1",
+            "m0_0": "Basin_M0_0",
+            "m0_1": "Basin_M0_1",
+            "m1_0": "Basin_M1_0",
+            "m1_1": "Basin_M1_1",
+        },
+        "verify_outputs": ("rdata0", "rdata1", "m0_0", "m0_1", "m1_0", "m1_1"),
+        "is_sequential": True,
+        "sequence": [
+            # ((we, waddr, wdata0, wdata1, raddr), (rdata0, rdata1, m0_0, m0_1, m1_0, m1_1))
+            ((1, 0, 1, 0, 0), (1, 0, 1, 0, 0, 0)),  # Write RAM[0]=01 (d0=1,d1=0), read RAM[0]=01
+            ((0, 0, 0, 1, 0), (1, 0, 1, 0, 0, 0)),  # Hold (we=0) immune to WD=10 glitch -> RAM[0]=01
+            ((1, 1, 1, 1, 1), (1, 1, 1, 0, 1, 1)),  # Write RAM[1]=11 without clobbering RAM[0]=01! Read RAM[1]=11
+            ((0, 1, 0, 0, 0), (1, 0, 1, 0, 1, 1)),  # Hold (we=0), switch raddr=0 -> read RAM[0]=01!
+            ((0, 0, 0, 0, 1), (1, 1, 1, 0, 1, 1)),  # Hold (we=0), switch raddr=1 -> read RAM[1]=11!
+            ((1, 0, 0, 1, 0), (0, 1, 0, 1, 1, 1)),  # Overwrite RAM[0]=10 (d0=0,d1=1); RAM[1]=11 intact!
+            ((1, 1, 0, 0, 0), (0, 1, 0, 1, 0, 0)),  # Clear RAM[1]=00 while raddr=0 still reads RAM[0]=10!
+            ((0, 1, 1, 1, 1), (0, 0, 0, 1, 0, 0)),  # Hold (we=0), raddr=1 -> read RAM[1]=00!
+        ],
+        "basins_def": [
+            ("Basin_WE", 0),
+            ("Basin_WAddr", 10),
+            ("Basin_WD0", 20),
+            ("Basin_WD1", 30),
+            ("Basin_RAddr", 40),
+            ("Basin_RD0", 50),
+            ("Basin_RD1", 60),
+            ("Basin_M0_0", 70),
+            ("Basin_M0_1", 80),
+            ("Basin_M1_0", 90),
+            ("Basin_M1_1", 100),
+        ],
+    },
+    "load_store_soc_2bit": {
+        "inputs": {
+            "run_en": "Basin_RunEN",
+            "i0_mem": "Basin_I0_MEM", "i0_op": "Basin_I0_OP", "i0_b0": "Basin_I0_B0", "i0_b1": "Basin_I0_B1", "i0_jnz": "Basin_I0_JNZ",
+            "i1_mem": "Basin_I1_MEM", "i1_op": "Basin_I1_OP", "i1_b0": "Basin_I1_B0", "i1_b1": "Basin_I1_B1", "i1_jnz": "Basin_I1_JNZ",
+            "i2_mem": "Basin_I2_MEM", "i2_op": "Basin_I2_OP", "i2_b0": "Basin_I2_B0", "i2_b1": "Basin_I2_B1", "i2_jnz": "Basin_I2_JNZ",
+            "i3_mem": "Basin_I3_MEM", "i3_op": "Basin_I3_OP", "i3_b0": "Basin_I3_B0", "i3_b1": "Basin_I3_B1", "i3_jnz": "Basin_I3_JNZ",
+        },
+        "outputs": {
+            "pc0": "Basin_PC0",
+            "pc1": "Basin_PC1",
+            "acc0": "Basin_ACC0",
+            "acc1": "Basin_ACC1",
+            "m0_0": "Basin_M0_0",
+            "m0_1": "Basin_M0_1",
+            "m1_0": "Basin_M1_0",
+            "m1_1": "Basin_M1_1",
+        },
+        "verify_outputs": ("pc0", "pc1", "acc0", "acc1", "m0_0", "m0_1", "m1_0", "m1_1"),
+        "is_sequential": True,
+        # Stored Program A (Write -> Clobber ACC -> Reload from RAM[1] -> ADD -> Freeze):
+        #   ROM[0] (PC=00): ADD 3     (mem=0, op=1, b0=1, b1=1, jnz=0) -> ACC=11 (3), RAM=(00,00), PC=01
+        #   ROM[1] (PC=01): STORE [1] (mem=1, op=1, b0=1, b1=0, jnz=0) -> ACC=11 (3), RAM[1]=11, PC=10
+        #   ROM[2] (PC=10): XOR 3     (mem=0, op=0, b0=1, b1=1, jnz=0) -> ACC=00 (clobbered!), RAM[1]=11, PC=11
+        #   ROM[3] (PC=11): LOAD [1]  (mem=1, op=0, b0=1, b1=0, jnz=0) -> ACC=11 (restored!), RAM[1]=11, PC=00
+        "sequence": [
+            ((1, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (1, 0, 1, 1, 0, 0, 0, 0)),  # Cyc 1: PC=01, ACC=11, RAM=(00,00)
+            ((1, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (0, 1, 1, 1, 0, 0, 1, 1)),  # Cyc 2: PC=10, ACC=11, RAM[1]=11
+            ((1, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (1, 1, 0, 0, 0, 0, 1, 1)),  # Cyc 3: PC=11, ACC=00, RAM[1]=11
+            ((1, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (0, 0, 1, 1, 0, 0, 1, 1)),  # Cyc 4: PC=00, ACC=11 (LOAD [1]!), RAM[1]=11
+            ((1, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (1, 0, 0, 1, 0, 0, 1, 1)),  # Cyc 5: PC=01, ACC=(3+3)%4=10 (2), RAM[1]=11
+            ((0, 0,1,1,1,0, 1,1,1,0,0, 0,0,1,1,0, 1,0,1,0,0), (1, 0, 0, 1, 0, 0, 1, 1)),  # Cyc 6: Halted (run_en=0) -> state frozen!
+        ],
+        "basins_def": [
+            ("Basin_RunEN", 0),
+            ("Basin_I0_MEM", 10), ("Basin_I0_OP", 20), ("Basin_I0_B0", 30), ("Basin_I0_B1", 40), ("Basin_I0_JNZ", 50),
+            ("Basin_I1_MEM", 60), ("Basin_I1_OP", 70), ("Basin_I1_B0", 80), ("Basin_I1_B1", 90), ("Basin_I1_JNZ", 100),
+            ("Basin_I2_MEM", 110), ("Basin_I2_OP", 120), ("Basin_I2_B0", 130), ("Basin_I2_B1", 140), ("Basin_I2_JNZ", 150),
+            ("Basin_I3_MEM", 160), ("Basin_I3_OP", 170), ("Basin_I3_B0", 180), ("Basin_I3_B1", 190), ("Basin_I3_JNZ", 200),
+            ("Basin_PC0", 210), ("Basin_PC1", 220),
+            ("Basin_ACC0", 230), ("Basin_ACC1", 240),
+            ("Basin_M0_0", 250), ("Basin_M0_1", 260),
+            ("Basin_M1_0", 270), ("Basin_M1_1", 280),
+        ],
+    },
 }
 
 def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:

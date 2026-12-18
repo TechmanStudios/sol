@@ -32,7 +32,7 @@ class WaveguideSchedulerReport:
     semantic_equivalence: bool = True
     recognized_kernels_count: int = 0
 
-def build_waveguide_instruction_hazards(inst: Any, pc: int) -> Dict[str, Any]:
+def build_waveguide_instruction_hazards(inst: Any, pc: int, width: int = 32) -> Dict[str, Any]:
     """
     Analyzes an instruction to extract register, flag, and memory reads/writes.
     Also flags control flow, unsupported instructions, or unsafe operations as barriers.
@@ -134,7 +134,7 @@ def build_waveguide_instruction_hazards(inst: Any, pc: int) -> Dict[str, Any]:
     mem_access = None
     if op in ("LOAD", "STORE"):
         from sol_waveguide_memory_alias import build_waveguide_memory_access
-        mem_access = build_waveguide_memory_access(inst, pc)
+        mem_access = build_waveguide_memory_access(inst, pc, width_default=width)
 
     return {
         "pc": pc,
@@ -151,7 +151,7 @@ def build_waveguide_instruction_hazards(inst: Any, pc: int) -> Dict[str, Any]:
         "memory_access": mem_access,
     }
 
-def build_waveguide_window_hazards(w: Any) -> Dict[str, Any]:
+def build_waveguide_window_hazards(w: Any, width: int = 32) -> Dict[str, Any]:
     """
     Builds union hazard metadata for a compacted loop window unit.
     """
@@ -163,7 +163,7 @@ def build_waveguide_window_hazards(w: Any) -> Dict[str, Any]:
     writes_mem = set()
     
     for i, inst in enumerate(w.original_instructions):
-        h = build_waveguide_instruction_hazards(inst, w.start_pc + i)
+        h = build_waveguide_instruction_hazards(inst, w.start_pc + i, width=width)
         reads_regs.update(h["reads_registers"])
         writes_regs.update(h["writes_registers"])
         reads_flags.update(h["reads_flags"])
@@ -189,7 +189,8 @@ def split_waveguide_superblocks(
     clean_instructions: List[Any],
     windows: List[Any],
     v1_lowering_metadata: Optional[List[Dict[str, Any]]] = None,
-    enable_channel_independence_analysis: bool = False
+    enable_channel_independence_analysis: bool = False,
+    width: int = 32
 ) -> List[Superblock]:
     """
     Partitions program instructions and compacted windows into Superblocks separated by barriers.
@@ -209,13 +210,13 @@ def split_waveguide_superblocks(
     while pc < n:
         if pc in safe_windows:
             w = safe_windows[pc]
-            w_hazard = build_waveguide_window_hazards(w)
+            w_hazard = build_waveguide_window_hazards(w, width=width)
             current_units.append(w)
             current_hazards.append(w_hazard)
             pc += len(w.original_instructions)
         else:
             inst = clean_instructions[pc]
-            h = build_waveguide_instruction_hazards(inst, pc)
+            h = build_waveguide_instruction_hazards(inst, pc, width=width)
             
             # Check if this pc belongs to a waveguide channel lowered barrier range
             if v1_lowering_metadata:
@@ -300,13 +301,9 @@ def check_dependency(h1: Dict[str, Any], h2: Dict[str, Any], enable_memory_alias
             if not validate_waveguide_memory_reorder_safety(h1.get("memory_access"), h2.get("memory_access")):
                 return True
         else:
-            if "dynamic" in h1["reads_memory"] or "dynamic" in h1["writes_memory"] or \
-               "dynamic" in h2["reads_memory"] or "dynamic" in h2["writes_memory"]:
-                return True
-            h1_addrs = set(h1["reads_memory"] + h1["writes_memory"])
-            h2_addrs = set(h2["reads_memory"] + h2["writes_memory"])
-            if h1_addrs.intersection(h2_addrs):
-                return True
+            # Without byte-range memory alias analysis, conservatively serialize
+            # any write-read, read-write, or write-write memory pair.
+            return True
             
     # Channel Conflicts
     if "channel_access" in h1 and "channel_access" in h2:
@@ -360,15 +357,7 @@ def find_hazards(h1: Dict[str, Any], h2: Dict[str, Any], enable_memory_alias_ana
             if alias != "NO_ALIAS":
                 hazards.append(f"Memory conflict/alias relationship {alias} between PC {h1['pc']} and PC {h2['pc']}")
         else:
-            if "dynamic" in h1["reads_memory"] or "dynamic" in h1["writes_memory"] or \
-               "dynamic" in h2["reads_memory"] or "dynamic" in h2["writes_memory"]:
-                hazards.append("Ambiguous memory hazard (dynamic address)")
-            else:
-                h1_addrs = set(h1["reads_memory"] + h1["writes_memory"])
-                h2_addrs = set(h2["reads_memory"] + h2["writes_memory"])
-                overlap = h1_addrs.intersection(h2_addrs)
-                if overlap:
-                    hazards.append(f"Memory conflict on address(es) {list(overlap)}")
+            hazards.append("Conservative memory hazard (alias analysis disabled)")
                 
     return hazards
 
@@ -407,14 +396,15 @@ def build_waveguide_scoreboard(
     enable_memory_alias_analysis: bool = True,
     v1_lowering_metadata: Optional[List[Dict[str, Any]]] = None,
     enable_channel_independence_analysis: bool = False,
-    recognized_kernels: Optional[List[Dict[str, Any]]] = None
+    recognized_kernels: Optional[List[Dict[str, Any]]] = None,
+    width: int = 32
 ) -> Tuple[List[Superblock], List[List[List[int]]], WaveguideSchedulerReport]:
     """
     Splits the program into superblocks, schedules each superblock into wavefronts,
     and returns (superblocks, scheduled_batches_per_superblock, report).
     """
     superblocks = split_waveguide_superblocks(
-        clean_instructions, windows, v1_lowering_metadata, enable_channel_independence_analysis
+        clean_instructions, windows, v1_lowering_metadata, enable_channel_independence_analysis, width=width
     )
     
     scheduled_superblocks = []

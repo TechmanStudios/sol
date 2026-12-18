@@ -554,7 +554,8 @@ def run_waveguide_optimization_passes(
             clean_instructions, windows, enable_memory_alias_analysis,
             v1_lowering_metadata=v1_metadata_list,
             enable_channel_independence_analysis=enable_channel_independence,
-            recognized_kernels=recognized_kernels
+            recognized_kernels=recognized_kernels,
+            width=width
         )
         
         for s_idx, s in enumerate(superblocks):

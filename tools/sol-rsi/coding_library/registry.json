@@ -96,5 +96,36 @@
       "multiplexer"
     ],
     "timestamp": "2026-12-18T03:25:07.331827+00:00"
+  },
+  "regfile_2x2bit": {
+    "path": "components/regfile_2x2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_sound",
+    "lean_witness": "AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_witness",
+    "axioms": [
+      "propext"
+    ],
+    "uses_components": [
+      "accumulator_2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T10:25:40.536907+00:00"
+  },
+  "load_store_soc_2bit": {
+    "path": "components/load_store_soc_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_witness",
+    "axioms": [
+      "propext"
+    ],
+    "uses_components": [
+      "regfile_2x2bit",
+      "program_counter_2bit",
+      "micro_alu_2bit",
+      "accumulator_2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T10:43:35.097814+00:00"
   }
 }

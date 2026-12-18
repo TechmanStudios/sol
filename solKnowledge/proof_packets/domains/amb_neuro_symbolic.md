@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,987 across 3 experiment suites
-**Claims:** 37 (C135–C171)
+**Total trials:** ~2,083 across 3 experiment suites
+**Claims:** 41 (C135–C175)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C171`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C175`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -63,6 +63,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C169 | Autonomous Control-Plane Capstone | verify_delegation_trust_and_contract_invariants across 7 stage contracts and 4 trajectories proves [0,1] trust invariance, core_graph_mutation=False, and halt_and_escalate_human on high-criticality irreversible anomalies. | `AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_sound` / `AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Formalizes tools/sol-orchestrator/delegation_v1.py TrustLedger & AdaptiveTriggerEngine | 23 trials — 7/7 stage contracts + Neon adversarial trust/escalation boundary fuzzing |
 | C170 | Autonomous Control-Plane Capstone | verify_self_reconfigure_envelope_safety proves proposal_only=True, auto_apply_enabled=False, bounded acceptance, and permanent escalation blocking after 2 revocation cycles with 0 global sandbox leakage. | `AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_sound` / `AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Formalizes self_reconfigure governance & fixes sandbox _approval_ledger_path isolation in orchestrator.py | 18 trials — Sandboxed approve->degrade->revoke->cooldown->permanently_blocked lifecycle + 0 global mutations |
 | C171 | Autonomous Control-Plane Capstone | End-to-end sandboxed 6-stage PipelineRunner (smoke->cortex->consolidate->hippocampus->evolve[PCC A/B]->report) passes 6/6 stages with 0 global side effects while failing fast on critical or SHA256 faults. | `AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_sound` / `AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Seals v0.60.0 top-level sol-orchestrator autonomous control-plane capstone | 16 trials — Live 6-stage sandboxed PipelineRunner + Neon critical-abort & deceptive-candidate fault injection |
+| C172 | Proof-Carrying Lumina | Hierarchical RegFile2x2BitAgent (129 LogosVM ops) achieves 100% write-target isolation, hold-glitch immunity, and synchronous read-mux decoding across 16 RK4 cycles (98800 RK4 steps). | `AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_sound` / `AMB.Lumina.ScratchpadRegFile2x2Bit.scratchpad_regfile_2x2bit_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Extends Coding Library v5 (components/regfile_2x2bit.py) with addressable read/write RAM | 16 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (regfile_2x2bit) |
+| C173 | Proof-Carrying Lumina | Depth-5 LoadStoreSoC2BitAgent (689 LogosVM ops, 41 encapsulated basins) executes 5-bit (XOR, ADD, LOAD, STORE, JNZ) stored ROM programs across 12 RK4 cycles (402000 RK4 steps). | `AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_sound` / `AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Extends C161 & Coding Library v5 (components/load_store_soc_2bit.py) to Depth-5 Load/Store computer | 12 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (load_store_soc_2bit) |
+| C174 | Cross-Target Compiler Bridge | sol_lumina_waveguide_bridge.py lowers 5-bit LoadStoreSoC2Bit ROMs and combinational Lumina flows to 32/64-bit SOL-WAVEGUIDE-RC2 programs with 100% (PC, ACC, RAM[0], RAM[1]) parity across 48 cross-target cycles. | `AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_sound` / `AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Unifies continuous RK4 Lumina SoCs (C173) with autotuned SOL-WAVEGUIDE-RC2 execution (C162-C167) | 48 trials — Continuous RK4 LoadStoreSoC2Bit == STRICT_ONLY == LOWEST_SIMULATED_CYCLES (32b & 64b) |
+| C175 | Cross-Target Compiler Bridge | Mapping logical RAM slots via addr = slot * (width // 8) eliminates unstrided [0..3]/[1..4] MAY_ALIAS serialization, achieving 2 vs 5 wavefronts with 100% memory-shard equivalence. | `AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_sound` / `AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Formalizes sol_waveguide_memory_alias.py & sol_waveguide_memory_shard.py parallel Load/Store safety | 20 trials — Word-strided NO_ALIAS compression + RAR/shard isolation + dynamic register barrier rejection |
 
 ---
 
@@ -87,4 +91,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,987 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~2,083 independent engine runs, ~28 minutes of compute.*

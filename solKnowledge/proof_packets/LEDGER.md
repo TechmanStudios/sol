@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 37 | 0 | 1,987 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 41 | 0 | 2,083 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 205 claims | 0 open questions | 33,058 trials | 913 min compute
+**Totals:** 209 claims | 0 open questions | 33,154 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -200,6 +200,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C169 | amb_neuro_symbolic | [LEAN-PCC] Delegation V1 Trust-Ledger & Adaptive Trigger Engine proves unit-interval confidence-shrunk convex trust bounds, pass/fail monotonicity, and fail-safe human escalation |
 | C170 | amb_neuro_symbolic | [LEAN-PCC] Self-Reconfiguration 7-Gate Governance & Escalation Absorbing Barrier proves proposal_only / auto_apply=False safety and cures sandbox approval-ledger isolation leak |
 | C171 | amb_neuro_symbolic | [LEAN-PCC] Hermetic 6-Stage Proof-Carrying Orchestrator Control-Plane Loop proves critical-stage fail-fast abort, pre/post sacred core-SHA256 immutability, and end-to-end verdict soundness |
+| C172 | amb_neuro_symbolic | [LEAN-PCC] Depth-4 addressable 2-word x 2-bit Lumina Scratchpad RAM / Register File (2x accumulator_2bit + 2x multiplexer) passes 16/16 continuous RK4 cycles with 0 crosstalk |
+| C173 | amb_neuro_symbolic | [LEAN-PCC] Depth-5 Stored-Program Load/Store 2-Bit Lumina SoC executes autonomous write-clobber-reload and JNZ RAM-loop microprograms on continuous RK4 SOLEngine physics |
+| C174 | amb_neuro_symbolic | [LEAN-PCC] Cross-Target Lumina -> SOL-WAVEGUIDE-RC2 Compiler Bridge proves cycle-by-cycle (PC, ACC, RAM[0..1]) simulation equivalence between continuous RK4 basins and autotuned Waveguide execution |
+| C175 | amb_neuro_symbolic | [LEAN-PCC] Word-Strided Waveguide Memory Alias Disambiguation proves slot*(width//8) NO_ALIAS disjointness and parallel Load/Store wavefront commutativity (curing unstrided MAY_ALIAS serialization) |
 
 ## Open Questions
 
