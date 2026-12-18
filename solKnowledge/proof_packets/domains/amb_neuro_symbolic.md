@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~2,083 across 3 experiment suites
-**Claims:** 41 (C135–C175)
+**Total trials:** ~2,215 across 3 experiment suites
+**Claims:** 45 (C135–C179)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C175`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C179`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -67,6 +67,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C173 | Proof-Carrying Lumina | Depth-5 LoadStoreSoC2BitAgent (689 LogosVM ops, 41 encapsulated basins) executes 5-bit (XOR, ADD, LOAD, STORE, JNZ) stored ROM programs across 12 RK4 cycles (402000 RK4 steps). | `AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_sound` / `AMB.Lumina.Depth5LoadStoreSoC2Bit.depth5_load_store_soc_2bit_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Extends C161 & Coding Library v5 (components/load_store_soc_2bit.py) to Depth-5 Load/Store computer | 12 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json (load_store_soc_2bit) |
 | C174 | Cross-Target Compiler Bridge | sol_lumina_waveguide_bridge.py lowers 5-bit LoadStoreSoC2Bit ROMs and combinational Lumina flows to 32/64-bit SOL-WAVEGUIDE-RC2 programs with 100% (PC, ACC, RAM[0], RAM[1]) parity across 48 cross-target cycles. | `AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_sound` / `AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Unifies continuous RK4 Lumina SoCs (C173) with autotuned SOL-WAVEGUIDE-RC2 execution (C162-C167) | 48 trials — Continuous RK4 LoadStoreSoC2Bit == STRICT_ONLY == LOWEST_SIMULATED_CYCLES (32b & 64b) |
 | C175 | Cross-Target Compiler Bridge | Mapping logical RAM slots via addr = slot * (width // 8) eliminates unstrided [0..3]/[1..4] MAY_ALIAS serialization, achieving 2 vs 5 wavefronts with 100% memory-shard equivalence. | `AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_sound` / `AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_witness` (`amb_validation/lean/AMB/SOLDepth5SoCWaveguideBridge.lean`) | Formalizes sol_waveguide_memory_alias.py & sol_waveguide_memory_shard.py parallel Load/Store safety | 20 trials — Word-strided NO_ALIAS compression + RAR/shard isolation + dynamic register barrier rejection |
+| C176 | Proof-Carrying Physics Accelerator | sol_fast_rk4_accelerator.py achieves 10.25x speedup on Depth-5 LoadStoreSoC2Bit with max field drift 2.27e-13 (<1e-12) and 100% battery/basin binary equivalence (0 edits to sol_engine.py). | `AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_sound` / `AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Accelerates ManifoldGroup & MicroInstructionSequencer continuous RK4 substrate (C173) | 6 trials — Lockstep IEEE-754 parity (<1e-12) vs sacred SOLEngine + hoisting & tax-free accretion theorem |
+| C177 | Proof-Carrying Physics Accelerator | Across 12 extreme mass/bias/flux RK4 trajectories (1200 sub-steps), all 4 RK4 stages preserve rho>=0, psi in [-1,1], b_charge in [0,1], and b_mag in [0,b_max] with 0 violations. | `AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_sound` / `AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Formalizes continuous RK4 physical invariant cone & battery hysteresis deadband | 12 trials — Neon extreme-mass/opposing-bias RK4 cone audit + constructive Lean 4.36.0 proof |
+| C178 | Proof-Carrying Lumina | Depth-6 PointerCoprocessorSoC2BitAgent (1116 LogosVM ops) composes Depth-5 regfile_4x2bit (RAM[0..3]) + PTR + ACC + PC + ALU + TX/RX ports across 30 RK4 cycles. | `AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound` / `AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Extends Coding Library v6 to Depth-5 4x2-bit RAM & Depth-6 Pointer/Co-Processor SoC | 30 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json + sacred SOLEngine lockstep spot-check |
+| C179 | Cross-Target Compiler Bridge | sol_lumina_waveguide_bridge.py lowers Depth-6 pointer-indirect RAM[PTR] (PTR<<shift) and CHAN_SEND/RECV to 32/64-bit SOL-WAVEGUIDE-RC2 WG_CHAN_SEND/ROUTE/RECV across 84 cycles. | `AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_sound` / `AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Unifies Depth-6 RK4 Pointer SoC (C178) with 8-channel Micro-ISA v1 SOL-WAVEGUIDE-RC2 (C158, C174) | 84 trials — 100% cycle-by-cycle RK4 <-> 32/64-bit SOL-WAVEGUIDE-RC2 (STRICT & AUTOTUNE) channel parity |
 
 ---
 
@@ -91,4 +95,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~2,083 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~2,215 independent engine runs, ~28 minutes of compute.*

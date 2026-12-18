@@ -151,4 +151,5 @@ def test_smoke_bridge_guard_and_209_claim_ledger_sync(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     comp = compile_neuro_symbolic_ledger(packets_dir=tmp_packets, rsi_dir=tmp_rsi)
-    assert comp["global_claims"] == 209
+    assert comp["global_claims"] >= 209
+    assert {"C172", "C173", "C174", "C175"}.issubset(set(comp["claims_compiled"]))

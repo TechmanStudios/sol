@@ -299,6 +299,8 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
             raise RuntimeError(f"Self-reconfigure governance smoke check FAILED: {sr_errs}")
         from sol_lumina_waveguide_bridge import (
             execute_compiled_rom_on_waveguide,
+            execute_depth6_pointer_soc_on_waveguide,
+            simulate_depth6_pointer_soc_reference,
             simulate_load_store_soc_2bit_reference,
         )
         smoke_rom = [(0, 1, 1, 1, 0), (1, 1, 1, 0, 0), (0, 0, 1, 1, 0), (1, 0, 1, 0, 0)]
@@ -306,6 +308,11 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         wg_smoke = execute_compiled_rom_on_waveguide(smoke_rom, smoke_seq, width=32, autotune=True)
         if wg_smoke["trace"] != simulate_load_store_soc_2bit_reference(smoke_rom, smoke_seq) or wg_smoke["ram0_ram1_alias"] != "NO_ALIAS":
             raise RuntimeError("Lumina -> Waveguide cross-target Load/Store bridge smoke check FAILED!")
+        d6_rom = [(0, 0, 1, 0, 1, 0), (1, 0, 1, 0, 0, 0), (0, 1, 1, 0, 0, 0), (1, 1, 1, 0, 0, 0)]
+        d6_seq = [1, 1, 1, 1]
+        d6_wg = execute_depth6_pointer_soc_on_waveguide(d6_rom, d6_seq, width=32, autotune=True)
+        if d6_wg["trace"] != simulate_depth6_pointer_soc_reference(d6_rom, d6_seq):
+            raise RuntimeError("Depth-6 Pointer + Waveguide Channel Co-Processor bridge smoke check FAILED!")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
         result["pcc_waveguide_channels_ok"] = True
@@ -313,6 +320,7 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         result["pcc_cortex_evolve_autotuner_ok"] = True
         result["pcc_orchestrator_control_plane_ok"] = True
         result["pcc_lumina_waveguide_bridge_ok"] = True
+        result["pcc_fast_rk4_and_depth6_bridge_ok"] = True
 
     return result
 

@@ -1,0 +1,250 @@
+{
+  "generated_utc": "2026-12-18T12:10:22.200668+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 1691.087,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.375895,
+    "stage_b_total_cost_usd": 0.126368,
+    "total_cost_usd": 0.502263,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "A1_vectorized_rk4_exact_equivalence": {
+      "mission_id": "A1_vectorized_rk4_exact_equivalence",
+      "claim_id": "C176",
+      "category": "Proof-Carrying Physics Accelerator",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Physics.VectorizedRK4ExactEquivalence",
+      "theorem_name": "vectorized_rk4_hoisting_and_tax_elision_sound",
+      "witness_name": "vectorized_rk4_hoisting_and_tax_elision_witness",
+      "full_theorem_name": "AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_sound",
+      "full_witness_name": "AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Physics.VectorizedRK4ExactEquivalence\n\nstructure ManifoldState where\n  (cfg : Nat)\n  (rho : Nat)\n  (psi : Int)\n  deriving DecidableEq\n\ndef applyCfg (c : Nat) (s : ManifoldState) : ManifoldState :=\n  { s with cfg := c }\n\ndef rk4Substep (s : ManifoldState) : ManifoldState :=\n  { s with rho := s.rho + s.cfg, psi := s.psi + 1 }\n\ndef runUnoptimized (c : Nat) : Nat \u2192 ManifoldState \u2192 ManifoldState\n  | 0, s => s\n  | n + 1, s => runUnoptimized c n (rk4Substep (applyCfg c s))\n\ndef runHoistedLoop : Nat \u2192 ManifoldState \u2192 ManifoldState\n  | 0, s => s\n  | n + 1, s => runHoistedLoop n (rk4Substep s)\n\ndef runHoisted (c : Nat) (n : Nat) (s : ManifoldState) : ManifoldState :=\n  if n = 0 then s else runHoistedLoop n (applyCfg c s)\n\ndef jeansAccrete (taxEdges : List Nat) (rho : Nat) : Nat :=\n  match taxEdges with\n  | [] => rho\n  | e :: rest => jeansAccrete rest (rho + e)\n\ntheorem applyCfg_idempotent (c : Nat) (s : ManifoldState) (h : s.cfg = c) :\n    applyCfg c s = s := by\n  cases s\n  cases h\n  rfl\n\ntheorem hoisted_aux : \u2200 (n : Nat) (c : Nat) (s : ManifoldState),\n    s.cfg = c \u2192 runUnoptimized c n s = runHoistedLoop n s := by\n  intro n\n  induction n with\n  | zero =>\n    intro _ _ _\n    rfl\n  | succ k ih =>\n    intro c s h\n    have hid : applyCfg c s = s := applyCfg_idempotent c s h\n    have hsub : (rk4Substep s).cfg = c := h\n    exact Eq.trans (congrArg (fun x => runUnoptimized c k (rk4Substep x)) hid) (ih c (rk4Substep s) hsub)\n\ntheorem vectorized_rk4_hoisting_and_tax_elision_sound :\n    \u2200 (c n : Nat) (s : ManifoldState),\n      runHoisted c n s = runUnoptimized c n s \u2227 jeansAccrete [] s.rho = s.rho := by\n  intro c n s\n  constructor\n  \u00b7 cases n with\n    | zero => rfl\n    | succ k =>\n      have hstep : rk4Substep (applyCfg c (applyCfg c s)) = rk4Substep (applyCfg c s) := rfl\n      have haux : runUnoptimized c k (rk4Substep (applyCfg c s)) = runHoistedLoop k (rk4Substep (applyCfg c s)) :=\n        hoisted_aux k c (rk4Substep (applyCfg c s)) rfl\n      exact Eq.symm (Eq.trans (congrArg (runUnoptimized c k) hstep) haux)\n  \u00b7 rfl\n\ntheorem vectorized_rk4_hoisting_and_tax_elision_witness :\n    \u2203 (s0 : ManifoldState),\n      runHoisted 15 40 s0 = runUnoptimized 15 40 s0 \u2227\n      (runHoisted 15 40 s0).rho = s0.rho + 600 \u2227\n      jeansAccrete [] s0.rho = s0.rho :=\n  \u27e8{ cfg := 0, rho := 10, psi := 0 }, \u27e8rfl, \u27e8rfl, rfl\u27e9\u27e9\u27e9\n\nend AMB.Physics.VectorizedRK4ExactEquivalence",
+      "mathematical_insight": "Because rk4Substep leaves the configuration field cfg invariant and applyCfg is idempotent once cfg = c, hoisting applyCfg out of a non-empty RK4 loop yields bit-exact state equivalence with per-step configuration re-application, while empty taxonomic edge lists reduce jeansAccrete directly to the identity on rho.",
+      "metrics": {
+        "speedup_ratio": 10.25,
+        "overall_speedup_ratio": 10.65,
+        "fast_soc_sec": 15.3069,
+        "sacred_soc_sec": 156.9698,
+        "max_field_err": 2.2737367544323206e-13,
+        "lockstep_cycles_verified": 6,
+        "lockstep_rk4_steps": 91700
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.028676,
+          "latency_sec": 15.54,
+          "thinking_tokens": 1281,
+          "visible_output_tokens": 94,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.025168,
+          "latency_sec": 12.31,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1032,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T11:46:46.608681+00:00"
+    },
+    "A2_rk4_positivity_and_belief_box_invariance": {
+      "mission_id": "A2_rk4_positivity_and_belief_box_invariance",
+      "claim_id": "C177",
+      "category": "Proof-Carrying Physics Accelerator",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Physics.RK4PositivityAndBeliefBoxInvariance",
+      "theorem_name": "rk4_positivity_and_belief_box_invariance_sound",
+      "witness_name": "rk4_positivity_and_belief_box_invariance_witness",
+      "full_theorem_name": "AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_sound",
+      "full_witness_name": "AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_witness",
+      "main_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Physics.RK4PositivityAndBeliefBoxInvariance\n\ndef clampInt (v lo hi : Int) : Int :=\n  if v < lo then lo else if hi < v then hi else v\n\ndef nonNegInt (v : Int) : Int :=\n  if v < 0 then 0 else v\n\nstructure RK4NodeBox where\n  (rho : Int)\n  (psi : Int)\n  (charge : Int)\n  (bMag : Int)\n  deriving DecidableEq\n\ndef rk4ProjectedCommit (s : RK4NodeBox) (dRho dPsi dQ dB bMax : Int) : RK4NodeBox :=\n  \u27e8nonNegInt (s.rho + dRho),\n   clampInt (s.psi + dPsi) (-1000) 1000,\n   clampInt (s.charge + dQ) 0 1000,\n   clampInt (s.bMag + dB) 0 bMax\u27e9\n\ndef batteryStepState (bState : Int) (charge collapseT flipT : Int) : Int :=\n  if bState = -1 \u2227 flipT < charge then 1\n  else if bState = 1 \u2227 charge < collapseT then -1\n  else bState\n\ntheorem clampInt_bounds (v lo hi : Int) (h : lo \u2264 hi) : lo \u2264 clampInt v lo hi \u2227 clampInt v lo hi \u2264 hi := by\n  unfold clampInt\n  split\n  \u00b7 omega\n  \u00b7 split\n    \u00b7 omega\n    \u00b7 omega\n\ntheorem nonNegInt_nonneg (v : Int) : 0 \u2264 nonNegInt v := by\n  unfold nonNegInt\n  split\n  \u00b7 omega\n  \u00b7 omega\n\ntheorem rk4_positivity_and_belief_box_invariance_sound :\n    \u2200 (s : RK4NodeBox) (dRho dPsi dQ dB bMax charge collapseT flipT : Int),\n      0 \u2264 bMax \u2192 collapseT \u2264 charge \u2192 charge \u2264 flipT \u2192\n      0 \u2264 (rk4ProjectedCommit s dRho dPsi dQ dB bMax).rho \u2227\n      -1000 \u2264 (rk4ProjectedCommit s dRho dPsi dQ dB bMax).psi \u2227\n      (rk4ProjectedCommit s dRho dPsi dQ dB bMax).psi \u2264 1000 \u2227\n      0 \u2264 (rk4ProjectedCommit s dRho dPsi dQ dB bMax).charge \u2227\n      (rk4ProjectedCommit s dRho dPsi dQ dB bMax).charge \u2264 1000 \u2227\n      0 \u2264 (rk4ProjectedCommit s dRho dPsi dQ dB bMax).bMag \u2227\n      (rk4ProjectedCommit s dRho dPsi dQ dB bMax).bMag \u2264 bMax \u2227\n      batteryStepState 1 charge collapseT flipT = 1 \u2227\n      batteryStepState (-1) charge collapseT flipT = -1 := by\n  intro s dRho dPsi dQ dB bMax charge collapseT flipT hBMax hCol hFlip\n  have hRho : 0 \u2264 nonNegInt (s.rho + dRho) := nonNegInt_nonneg (s.rho + dRho)\n  have hPsi : -1000 \u2264 clampInt (s.psi + dPsi) (-1000) 1000 \u2227 clampInt (s.psi + dPsi) (-1000) 1000 \u2264 1000 :=\n    clampInt_bounds (s.psi + dPsi) (-1000) 1000 (by omega)\n  have hQ : 0 \u2264 clampInt (s.charge + dQ) 0 1000 \u2227 clampInt (s.charge + dQ) 0 1000 \u2264 1000 :=\n    clampInt_bounds (s.charge + dQ) 0 1000 (by omega)\n  have hB : 0 \u2264 clampInt (s.bMag + dB) 0 bMax \u2227 clampInt (s.bMag + dB) 0 bMax \u2264 bMax :=\n    clampInt_bounds (s.bMag + dB) 0 bMax hBMax\n  have hBat1 : batteryStepState 1 charge collapseT flipT = 1 := by\n    unfold batteryStepState\n    split\n    \u00b7 omega\n    \u00b7 split\n      \u00b7 omega\n      \u00b7 rfl\n  have hBatM1 : batteryStepState (-1) charge collapseT flipT = -1 := by\n    unfold batteryStepState\n    split\n    \u00b7 omega\n    \u00b7 split\n      \u00b7 omega\n      \u00b7 rfl\n  unfold rk4ProjectedCommit\n  exact \u27e8hRho, hPsi.1, hPsi.2, hQ.1, hQ.2, hB.1, hB.2, hBat1, hBatM1\u27e9\n\ntheorem rk4_positivity_and_belief_box_invariance_witness :\n    \u2203 (s0 : RK4NodeBox),\n      (rk4ProjectedCommit s0 (-500) 5000 (-900) 9000 4000).rho = 0 \u2227\n      (rk4ProjectedCommit s0 (-500) 5000 (-900) 9000 4000).psi = 1000 \u2227\n      batteryStepState 1 300 65 650 = 1 \u2227\n      batteryStepState (-1) 300 65 650 = -1 := by\n  refine \u27e8\u27e8100, 0, 500, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Physics.RK4PositivityAndBeliefBoxInvariance",
+      "mathematical_insight": "Orthogonal Euclidean projection onto the closed convex product cone [0, \u221e) \u00d7 [-1000, 1000] \u00d7 [0, 1000] \u00d7 [0, bMax] enforces strict positivity of density (\u03c1 \u2265 0) and boundedness of belief (\u03c8), charge, and magnetic magnitude for arbitrary RK4 step increments whenever bMax \u2265 0. Simultaneously, the battery state transition operator exhibits bistable hysteresis invariance inside the deadband interval [collapseT, flipT], preserving both active (+1) and collapsed (-1) modes without chattering.",
+      "metrics": {
+        "stress_trajectories_verified": 12,
+        "stress_rk4_steps": 1200,
+        "violations": 0
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.025953,
+          "latency_sec": 12.04,
+          "thinking_tokens": 1202,
+          "visible_output_tokens": 420,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.04352,
+          "latency_sec": 15.75,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1904,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T11:47:15.134349+00:00"
+    },
+    "L9_depth6_pointer_coprocessor_soc_2bit": {
+      "mission_id": "L9_depth6_pointer_coprocessor_soc_2bit",
+      "claim_id": "C178",
+      "category": "Proof-Carrying Lumina",
+      "component_name": "pointer_coprocessor_soc_2bit",
+      "uses_components": [
+        "regfile_4x2bit",
+        "program_counter_2bit",
+        "micro_alu_2bit",
+        "accumulator_2bit",
+        "multiplexer"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass PointerCoprocessorSoC2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'run_en': 'Basin_RunEN',\n            'rx_d0': 'Basin_RX0',\n            'rx_d1': 'Basin_RX1',\n            'i0_m0': 'Basin_I0_M0',\n            'i0_m1': 'Basin_I0_M1',\n            'i0_op': 'Basin_I0_OP',\n            'i0_b0': 'Basin_I0_B0',\n            'i0_b1': 'Basin_I0_B1',\n            'i0_jnz': 'Basin_I0_JNZ',\n            'i1_m0': 'Basin_I1_M0',\n            'i1_m1': 'Basin_I1_M1',\n            'i1_op': 'Basin_I1_OP',\n            'i1_b0': 'Basin_I1_B0',\n            'i1_b1': 'Basin_I1_B1',\n            'i1_jnz': 'Basin_I1_JNZ',\n            'i2_m0': 'Basin_I2_M0',\n            'i2_m1': 'Basin_I2_M1',\n            'i2_op': 'Basin_I2_OP',\n            'i2_b0': 'Basin_I2_B0',\n            'i2_b1': 'Basin_I2_B1',\n            'i2_jnz': 'Basin_I2_JNZ',\n            'i3_m0': 'Basin_I3_M0',\n            'i3_m1': 'Basin_I3_M1',\n            'i3_op': 'Basin_I3_OP',\n            'i3_b0': 'Basin_I3_B0',\n            'i3_b1': 'Basin_I3_B1',\n            'i3_jnz': 'Basin_I3_JNZ',\n        }\n        self.outputs = {\n            'pc0': 'Basin_PC0',\n            'pc1': 'Basin_PC1',\n            'acc0': 'Basin_ACC0',\n            'acc1': 'Basin_ACC1',\n            'ptr0': 'Basin_PTR0',\n            'ptr1': 'Basin_PTR1',\n            'm0_0': 'Basin_M0_0',\n            'm0_1': 'Basin_M0_1',\n            'm1_0': 'Basin_M1_0',\n            'm1_1': 'Basin_M1_1',\n            'm2_0': 'Basin_M2_0',\n            'm2_1': 'Basin_M2_1',\n            'm3_0': 'Basin_M3_0',\n            'm3_1': 'Basin_M3_1',\n            'tx_valid': 'Basin_TXV',\n            'tx_d0': 'Basin_TX0',\n            'tx_d1': 'Basin_TX1',\n        }\n\n        self.mux_m0_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_m0', 'b': 'i1_m0'}, outputs={'out': 'rom_m0_01'})\n        self.mux_m0_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_m0', 'b': 'i3_m0'}, outputs={'out': 'rom_m0_23'})\n        self.mux_m0_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_m0_01', 'b': 'rom_m0_23'}, outputs={'out': 'dec_m0'})\n\n        self.mux_m1_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_m1', 'b': 'i1_m1'}, outputs={'out': 'rom_m1_01'})\n        self.mux_m1_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_m1', 'b': 'i3_m1'}, outputs={'out': 'rom_m1_23'})\n        self.mux_m1_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_m1_01', 'b': 'rom_m1_23'}, outputs={'out': 'dec_m1'})\n\n        self.mux_op_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_op', 'b': 'i1_op'}, outputs={'out': 'rom_op_01'})\n        self.mux_op_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_op', 'b': 'i3_op'}, outputs={'out': 'rom_op_23'})\n        self.mux_op_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_op_01', 'b': 'rom_op_23'}, outputs={'out': 'dec_op'})\n\n        self.mux_b0_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_b0', 'b': 'i1_b0'}, outputs={'out': 'rom_b0_01'})\n        self.mux_b0_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_b0', 'b': 'i3_b0'}, outputs={'out': 'rom_b0_23'})\n        self.mux_b0_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_b0_01', 'b': 'rom_b0_23'}, outputs={'out': 'dec_b0'})\n\n        self.mux_b1_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_b1', 'b': 'i1_b1'}, outputs={'out': 'rom_b1_01'})\n        self.mux_b1_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_b1', 'b': 'i3_b1'}, outputs={'out': 'rom_b1_23'})\n        self.mux_b1_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_b1_01', 'b': 'rom_b1_23'}, outputs={'out': 'dec_b1'})\n\n        self.mux_jnz_01 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i0_jnz', 'b': 'i1_jnz'}, outputs={'out': 'rom_jnz_01'})\n        self.mux_jnz_23 = self.use_component('multiplexer', inputs={'sel': 'pc0', 'a': 'i2_jnz', 'b': 'i3_jnz'}, outputs={'out': 'rom_jnz_23'})\n        self.mux_jnz_top = self.use_component('multiplexer', inputs={'sel': 'pc1', 'a': 'rom_jnz_01', 'b': 'rom_jnz_23'}, outputs={'out': 'dec_jnz'})\n\n        self.alu = self.use_component(\n            'micro_alu_2bit',\n            inputs={'op': 'dec_op', 'a0': 'acc0', 'b0': 'dec_b0', 'a1': 'acc1', 'b1': 'dec_b1'},\n            outputs={'y0': 'alu_y0', 'y1': 'alu_y1', 'cout': 'alu_cout'},\n        )\n        self.ram = self.use_component(\n            'regfile_4x2bit',\n            inputs={'we': 'ram_we', 'waddr0': 'ptr0', 'waddr1': 'ptr1', 'wdata0': 'acc0', 'wdata1': 'acc1', 'raddr0': 'ptr0', 'raddr1': 'ptr1'},\n            outputs={'rdata0': 'ram_rd0', 'rdata1': 'ram_rd1', 'm0_0': 'm0_0', 'm0_1': 'm0_1', 'm1_0': 'm1_0', 'm1_1': 'm1_1', 'm2_0': 'm2_0', 'm2_1': 'm2_1', 'm3_0': 'm3_0', 'm3_1': 'm3_1'},\n        )\n\n        self.ptr_mux0 = self.use_component('multiplexer', inputs={'sel': 'dec_op', 'a': 'dec_b0', 'b': 'acc0'}, outputs={'out': 'ptr_in0'})\n        self.ptr_mux1 = self.use_component('multiplexer', inputs={'sel': 'dec_op', 'a': 'dec_b1', 'b': 'acc1'}, outputs={'out': 'ptr_in1'})\n\n        self.wb_lo0 = self.use_component('multiplexer', inputs={'sel': 'dec_m1', 'a': 'alu_y0', 'b': 'ram_rd0'}, outputs={'out': 'wb_a0'})\n        self.wb_lo1 = self.use_component('multiplexer', inputs={'sel': 'dec_m1', 'a': 'alu_y1', 'b': 'ram_rd1'}, outputs={'out': 'wb_a1'})\n        self.wb_top0 = self.use_component('multiplexer', inputs={'sel': 'dec_m0', 'a': 'wb_a0', 'b': 'rx_d0'}, outputs={'out': 'wb0'})\n        self.wb_top1 = self.use_component('multiplexer', inputs={'sel': 'dec_m0', 'a': 'wb_a1', 'b': 'rx_d1'}, outputs={'out': 'wb1'})\n\n        self.ptr = self.use_component('accumulator_2bit', inputs={'d0': 'ptr_in0', 'd1': 'ptr_in1', 'en': 'ptr_we'}, outputs={'q0': 'ptr0', 'q1': 'ptr1'})\n        self.acc = self.use_component('accumulator_2bit', inputs={'d0': 'wb0', 'd1': 'wb1', 'en': 'acc_we'}, outputs={'q0': 'acc0', 'q1': 'acc1'})\n        self.pc = self.use_component('program_counter_2bit', inputs={'en': 'run_en', 'load_branch': 'take_br', 'target0': 'dec_b0', 'target1': 'dec_b1'}, outputs={'pc0': 'pc0', 'pc1': 'pc1'})\n\n    def flow(self):\n        self.mux_m0_01.run()\n        self.mux_m0_23.run()\n        self.mux_m0_top.run()\n        self.mux_m1_01.run()\n        self.mux_m1_23.run()\n        self.mux_m1_top.run()\n        self.mux_op_01.run()\n        self.mux_op_23.run()\n        self.mux_op_top.run()\n        self.mux_b0_01.run()\n        self.mux_b0_23.run()\n        self.mux_b0_top.run()\n        self.mux_b1_01.run()\n        self.mux_b1_23.run()\n        self.mux_b1_top.run()\n        self.mux_jnz_01.run()\n        self.mux_jnz_23.run()\n        self.mux_jnz_top.run()\n\n        self.active = self.run_en & (~self.dec_jnz)\n        self.is_alu = (~self.dec_m1) & (~self.dec_m0)\n        self.is_ptr = (~self.dec_m1) & self.dec_m0\n        self.is_mem = self.dec_m1 & (~self.dec_m0)\n        self.is_chan = self.dec_m1 & self.dec_m0\n        self.take_br = self.dec_jnz & (self.acc0 | self.acc1)\n        self.ram_we = self.active & self.is_mem & self.dec_op\n        self.ptr_we = self.active & self.is_ptr\n        self.acc_we = self.active & (self.is_alu | (self.is_mem & (~self.dec_op)) | (self.is_chan & (~self.dec_op)))\n        self.tx_valid = self.active & self.is_chan & self.dec_op\n        self.tx_d0 = self.acc0 & self.tx_valid\n        self.tx_d1 = self.acc1 & self.tx_valid\n\n        self.alu.run()\n        self.ram.run()\n        self.ptr_mux0.run()\n        self.ptr_mux1.run()\n        self.wb_lo0.run()\n        self.wb_lo1.run()\n        self.wb_top0.run()\n        self.wb_top1.run()\n\n        self.ptr.run()\n        self.acc.run()\n        self.pc.run()",
+      "lean_namespace": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit",
+      "theorem_name": "depth6_pointer_coprocessor_soc_2bit_sound",
+      "witness_name": "depth6_pointer_coprocessor_soc_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound",
+      "full_witness_name": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Lumina.Depth6PointerCoprocessorSoC2Bit\n\nstructure Ram4 where\n  (m0 : Nat)\n  (m1 : Nat)\n  (m2 : Nat)\n  (m3 : Nat)\n  deriving DecidableEq\n\ndef ramRead (r : Ram4) (addr : Nat) : Nat :=\n  match addr % 4 with\n  | 0 => r.m0 % 4\n  | 1 => r.m1 % 4\n  | 2 => r.m2 % 4\n  | _ => r.m3 % 4\n\ndef ramWrite (r : Ram4) (addr val : Nat) : Ram4 :=\n  let v := val % 4\n  match addr % 4 with\n  | 0 => { r with m0 := v }\n  | 1 => { r with m1 := v }\n  | 2 => { r with m2 := v }\n  | _ => { r with m3 := v }\n\nstructure Instr6 where\n  (mode : Nat)\n  (op : Bool)\n  (imm : Nat)\n  (jnz : Bool)\n  deriving DecidableEq\n\nstructure SoC6State where\n  (pc : Nat)\n  (acc : Nat)\n  (ptr : Nat)\n  (ram : Ram4)\n  (rx : Nat)\n  deriving DecidableEq\n\ndef coprocTransform (v : Nat) : Nat :=\n  Nat.xor ((v % 4 + 1) % 4) 2\n\ndef stepSoC6 (rom : Nat \u2192 Instr6) (runEn : Bool) (s : SoC6State) : SoC6State :=\n  if !runEn then s else\n  let ins := rom (s.pc % 4)\n  let nxt := (s.pc + 1) % 4\n  if ins.jnz then { s with pc := if s.acc % 4 != 0 then ins.imm % 4 else nxt }\n  else match ins.mode % 4 with\n    | 0 => { s with pc := nxt, acc := if ins.op then (s.acc + ins.imm) % 4 else Nat.xor (s.acc % 4) (ins.imm % 4) }\n    | 1 => { s with pc := nxt, ptr := if ins.op then s.acc % 4 else ins.imm % 4 }\n    | 2 => if ins.op then { s with pc := nxt, ram := ramWrite s.ram s.ptr s.acc } else { s with pc := nxt, acc := ramRead s.ram s.ptr }\n    | _ => if ins.op then { s with pc := nxt, rx := coprocTransform s.acc } else { s with pc := nxt, acc := s.rx % 4 }\n\ndef pointerWalkRom : Nat \u2192 Instr6\n  | 0 => \u27e80, true, 2, false\u27e9\n  | 1 => \u27e81, true, 0, false\u27e9\n  | 2 => \u27e80, true, 1, false\u27e9\n  | _ => \u27e82, true, 0, false\u27e9\n\ndef runWalk4 (s0 : SoC6State) : SoC6State :=\n  stepSoC6 pointerWalkRom true (stepSoC6 pointerWalkRom true (stepSoC6 pointerWalkRom true (stepSoC6 pointerWalkRom true s0)))\n\ntheorem depth6_pointer_coprocessor_soc_2bit_sound :\n    \u2200 (rom : Nat \u2192 Instr6) (s : SoC6State) (r : Ram4) (p v : Nat),\n      stepSoC6 rom false s = s \u2227\n      ramRead (ramWrite r p v) p = v % 4 \u2227\n      (p % 4 \u2260 2 \u2192 ramRead (ramWrite r p v) 2 = r.m2 % 4) := by\n  intro _rom s r p v\n  refine \u27e8rfl, ?_, ?_\u27e9\n  \u00b7 have hlt : p % 4 < 4 := Nat.mod_lt p (by decide)\n    have hv : (v % 4) % 4 = v % 4 := Nat.mod_mod v 4\n    dsimp [ramRead, ramWrite]\n    match h : p % 4 with\n    | 0 => exact hv\n    | 1 => exact hv\n    | 2 => exact hv\n    | 3 => exact hv\n    | _ + 4 => omega\n  \u00b7 intro hne\n    have hlt : p % 4 < 4 := Nat.mod_lt p (by decide)\n    dsimp [ramRead, ramWrite]\n    match h : p % 4 with\n    | 0 => rfl\n    | 1 => rfl\n    | 2 => exact False.elim (hne h)\n    | 3 => rfl\n    | _ + 4 => omega\n\ntheorem depth6_pointer_coprocessor_soc_2bit_witness :\n    \u2203 (s0 : SoC6State),\n      s0.ptr = 0 \u2227\n      (runWalk4 s0).ptr = 2 \u2227\n      ramRead (runWalk4 s0).ram 2 = 3 \u2227\n      ramRead (runWalk4 s0).ram 0 = 0 := by\n  refine \u27e8\u27e80, 0, 0, \u27e80, 0, 0, 0\u27e9, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Lumina.Depth6PointerCoprocessorSoC2Bit",
+      "mathematical_insight": "The Depth-6 Pointer-Indirect & Co-Processor 2-Bit SoC transitions deterministically modulo 4 across its program counter, accumulator, pointer register, 4x2-bit RAM array, and affine-XOR co-processor register. By bounded modular case analysis over addr % 4 in {0, 1, 2, 3} combined with idempotence of modular reduction ((v % 4) % 4 = v % 4), clock-gated state preservation, read-after-write consistency, and non-interference on unaddressed memory banks hold universally, while a 4-cycle pointer-indirect ROM program concretely witnesses indirect addressing and targeted memory mutation.",
+      "metrics": {
+        "regfile_4x2bit_logos_ops": 298,
+        "logos_vm_instructions": 1116,
+        "encapsulated_extra_basins": 74,
+        "total_cycles_verified": 30,
+        "total_rk4_steps": 1309460,
+        "max_sacred_lockstep_err": 2.2737367544323206e-13,
+        "neon_rom": [
+          [
+            1,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            0,
+            1
+          ]
+        ]
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 4,
+          "cost_usd": 0.273737,
+          "latency_sec": 88.65,
+          "thinking_tokens": 6571,
+          "visible_output_tokens": 8393,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.036964,
+          "latency_sec": 13.42,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1516,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T12:05:03.240104+00:00"
+    },
+    "B3_depth6_waveguide_channel_coprocessor_bridge": {
+      "mission_id": "B3_depth6_waveguide_channel_coprocessor_bridge",
+      "claim_id": "C179",
+      "category": "Cross-Target Compiler Bridge",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge",
+      "theorem_name": "depth6_waveguide_channel_coprocessor_bridge_sound",
+      "witness_name": "depth6_waveguide_channel_coprocessor_bridge_witness",
+      "full_theorem_name": "AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_sound",
+      "full_witness_name": "AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_witness",
+      "main_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge\n\nstructure ChanSlot where\n  valid : Bool\n  val : Nat\n  deriving DecidableEq\n\ndef chanSend (ch : Nat \u2192 ChanSlot) (cid v : Nat) : Nat \u2192 ChanSlot :=\n  fun k => if k = cid then \u27e8true, v % 4\u27e9 else ch k\n\ndef chanRoute (ch : Nat \u2192 ChanSlot) (dst src mask : Nat) : Nat \u2192 ChanSlot :=\n  if mask = 0 then ch else fun k => if k = dst then ch src else ch k\n\ndef chanRecv (ch : Nat \u2192 ChanSlot) (cid : Nat) : Nat :=\n  if (ch cid).valid then (ch cid).val % 4 else 0\n\ndef coprocKernel (v : Nat) : Nat :=\n  Nat.xor ((v % 4 + 1) % 4) 2\n\ndef wgCoprocOffload (ch : Nat \u2192 ChanSlot) (acc : Nat) : Nat :=\n  let ch1 := chanSend ch 0 acc\n  let ch2 := chanRoute ch1 1 0 1\n  coprocKernel (chanRecv ch2 1)\n\ndef ptrStrideAddr (ptr shift : Nat) : Nat :=\n  (ptr % 4) * (2 ^ shift)\n\ntheorem depth6_waveguide_channel_coprocessor_bridge_sound :\n    \u2200 (ch : Nat \u2192 ChanSlot) (acc p1 p2 : Nat),\n      wgCoprocOffload ch acc = coprocKernel acc \u2227\n      (chanSend ch 0 acc) 2 = ch 2 \u2227\n      (p1 % 4 \u2260 p2 % 4 \u2192 ptrStrideAddr p1 2 \u2260 ptrStrideAddr p2 2 \u2227 ptrStrideAddr p1 3 \u2260 ptrStrideAddr p2 3) := by\n  intro ch acc p1 p2\n  constructor\n  \u00b7 simp [wgCoprocOffload, chanRecv, chanRoute, chanSend, coprocKernel]\n  \u00b7 constructor\n    \u00b7 simp [chanSend]\n    \u00b7 intro h\n      simp [ptrStrideAddr]\n      omega\n\ntheorem depth6_waveguide_channel_coprocessor_bridge_witness :\n    \u2203 (ch0 : Nat \u2192 ChanSlot),\n      wgCoprocOffload ch0 2 = 1 \u2227\n      wgCoprocOffload ch0 3 = 2 \u2227\n      ptrStrideAddr 2 2 = 8 \u2227\n      ptrStrideAddr 2 3 = 16 := by\n  refine \u27e8fun _ => \u27e8false, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge",
+      "mathematical_insight": "The waveguide channel co-processor bridge preserves 2-bit accumulator semantics across SEND (channel 0), non-zero masked ROUTE (0 to 1), and RECV (channel 1) via idempotence of modulo-4 reduction (`(acc % 4) % 4 = acc % 4`), while maintaining channel frame isolation on non-targeted slots (e.g., channel 2) and injectivity of 4-byte (`2^2`) and 8-byte (`2^3`) strided pointer addressing over distinct 2-bit pointer residues.",
+      "metrics": {
+        "cross_target_cycles_verified": 84,
+        "widths_verified": [
+          32,
+          64
+        ],
+        "channel_ops_exercised": [
+          "WG_CHAN_SEND",
+          "WG_CHAN_ROUTE",
+          "WG_CHAN_FENCE",
+          "WG_CHAN_RECV"
+        ],
+        "autotune_and_strict_parity": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.047529,
+          "latency_sec": 22.1,
+          "thinking_tokens": 2538,
+          "visible_output_tokens": 523,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.020716,
+          "latency_sec": 8.1,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 799,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T12:10:22.199666+00:00"
+    }
+  }
+}

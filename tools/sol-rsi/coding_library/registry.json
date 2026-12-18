@@ -127,5 +127,38 @@
       "multiplexer"
     ],
     "timestamp": "2026-12-18T10:43:35.097814+00:00"
+  },
+  "regfile_4x2bit": {
+    "path": "components/regfile_4x2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness",
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "uses_components": [
+      "regfile_2x2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T12:05:03.239108+00:00"
+  },
+  "pointer_coprocessor_soc_2bit": {
+    "path": "components/pointer_coprocessor_soc_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness",
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "uses_components": [
+      "regfile_4x2bit",
+      "program_counter_2bit",
+      "micro_alu_2bit",
+      "accumulator_2bit",
+      "multiplexer"
+    ],
+    "timestamp": "2026-12-18T12:05:03.239108+00:00"
   }
 }

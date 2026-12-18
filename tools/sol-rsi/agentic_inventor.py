@@ -410,6 +410,98 @@ TASKS = {
             ("Basin_M1_0", 270), ("Basin_M1_1", 280),
         ],
     },
+    "regfile_4x2bit": {
+        "inputs": {
+            "we": "Basin_WE",
+            "waddr0": "Basin_WA0",
+            "waddr1": "Basin_WA1",
+            "wdata0": "Basin_WD0",
+            "wdata1": "Basin_WD1",
+            "raddr0": "Basin_RA0",
+            "raddr1": "Basin_RA1",
+        },
+        "outputs": {
+            "rdata0": "Basin_RD0",
+            "rdata1": "Basin_RD1",
+            "m0_0": "Basin_M0_0",
+            "m0_1": "Basin_M0_1",
+            "m1_0": "Basin_M1_0",
+            "m1_1": "Basin_M1_1",
+            "m2_0": "Basin_M2_0",
+            "m2_1": "Basin_M2_1",
+            "m3_0": "Basin_M3_0",
+            "m3_1": "Basin_M3_1",
+        },
+        "verify_outputs": (
+            "rdata0", "rdata1",
+            "m0_0", "m0_1", "m1_0", "m1_1",
+            "m2_0", "m2_1", "m3_0", "m3_1",
+        ),
+        "is_sequential": True,
+        "sequence": [
+            # ((we, wa0, wa1, wd0, wd1, ra0, ra1), (rd0, rd1, m0_0, m0_1, m1_0, m1_1, m2_0, m2_1, m3_0, m3_1))
+            ((1, 0, 0, 1, 0, 0, 0), (1, 0, 1, 0, 0, 0, 0, 0, 0, 0)),  # Write RAM[0]=01, read RAM[0]=01
+            ((1, 1, 0, 0, 1, 1, 0), (0, 1, 1, 0, 0, 1, 0, 0, 0, 0)),  # Write RAM[1]=10, read RAM[1]=10
+            ((1, 0, 1, 1, 1, 0, 1), (1, 1, 1, 0, 0, 1, 1, 1, 0, 0)),  # Write RAM[2]=11 (high bank!), read RAM[2]=11
+            ((1, 1, 1, 1, 0, 1, 1), (1, 0, 1, 0, 0, 1, 1, 1, 1, 0)),  # Write RAM[3]=01, read RAM[3]=01
+            ((0, 0, 1, 0, 0, 0, 0), (1, 0, 1, 0, 0, 1, 1, 1, 1, 0)),  # Hold (we=0), read RAM[0]=01
+            ((0, 1, 0, 1, 1, 1, 0), (0, 1, 1, 0, 0, 1, 1, 1, 1, 0)),  # Hold (we=0), read RAM[1]=10
+            ((0, 1, 1, 0, 0, 0, 1), (1, 1, 1, 0, 0, 1, 1, 1, 1, 0)),  # Hold (we=0), read RAM[2]=11
+            ((1, 0, 1, 0, 1, 0, 1), (0, 1, 1, 0, 0, 1, 0, 1, 1, 0)),  # Overwrite RAM[2]=10 without crosstalk!
+        ],
+        "basins_def": [
+            ("Basin_WE", 0), ("Basin_WA0", 10), ("Basin_WA1", 20),
+            ("Basin_WD0", 30), ("Basin_WD1", 40), ("Basin_RA0", 50), ("Basin_RA1", 60),
+            ("Basin_RD0", 70), ("Basin_RD1", 80),
+            ("Basin_M0_0", 90), ("Basin_M0_1", 100),
+            ("Basin_M1_0", 110), ("Basin_M1_1", 120),
+            ("Basin_M2_0", 130), ("Basin_M2_1", 140),
+            ("Basin_M3_0", 150), ("Basin_M3_1", 160),
+        ],
+    },
+    "pointer_coprocessor_soc_2bit": {
+        "inputs": {
+            "run_en": "Basin_RunEN",
+            "rx_d0": "Basin_RX0",
+            "rx_d1": "Basin_RX1",
+            "i0_m0": "Basin_I0_M0", "i0_m1": "Basin_I0_M1", "i0_op": "Basin_I0_OP", "i0_b0": "Basin_I0_B0", "i0_b1": "Basin_I0_B1", "i0_jnz": "Basin_I0_JNZ",
+            "i1_m0": "Basin_I1_M0", "i1_m1": "Basin_I1_M1", "i1_op": "Basin_I1_OP", "i1_b0": "Basin_I1_B0", "i1_b1": "Basin_I1_B1", "i1_jnz": "Basin_I1_JNZ",
+            "i2_m0": "Basin_I2_M0", "i2_m1": "Basin_I2_M1", "i2_op": "Basin_I2_OP", "i2_b0": "Basin_I2_B0", "i2_b1": "Basin_I2_B1", "i2_jnz": "Basin_I2_JNZ",
+            "i3_m0": "Basin_I3_M0", "i3_m1": "Basin_I3_M1", "i3_op": "Basin_I3_OP", "i3_b0": "Basin_I3_B0", "i3_b1": "Basin_I3_B1", "i3_jnz": "Basin_I3_JNZ",
+        },
+        "outputs": {
+            "pc0": "Basin_PC0", "pc1": "Basin_PC1",
+            "acc0": "Basin_ACC0", "acc1": "Basin_ACC1",
+            "ptr0": "Basin_PTR0", "ptr1": "Basin_PTR1",
+            "m0_0": "Basin_M0_0", "m0_1": "Basin_M0_1",
+            "m1_0": "Basin_M1_0", "m1_1": "Basin_M1_1",
+            "m2_0": "Basin_M2_0", "m2_1": "Basin_M2_1",
+            "m3_0": "Basin_M3_0", "m3_1": "Basin_M3_1",
+            "tx_valid": "Basin_TXV", "tx_d0": "Basin_TX0", "tx_d1": "Basin_TX1",
+        },
+        "verify_outputs": (
+            "pc0", "pc1", "acc0", "acc1", "ptr0", "ptr1",
+            "m0_0", "m0_1", "m1_0", "m1_1", "m2_0", "m2_1", "m3_0", "m3_1",
+            "tx_valid", "tx_d0", "tx_d1",
+        ),
+        "is_sequential": True,
+        "sequence": [],
+        "basins_def": [
+            ("Basin_RunEN", 0), ("Basin_RX0", 10), ("Basin_RX1", 20),
+            ("Basin_I0_M0", 30), ("Basin_I0_M1", 40), ("Basin_I0_OP", 50), ("Basin_I0_B0", 60), ("Basin_I0_B1", 70), ("Basin_I0_JNZ", 80),
+            ("Basin_I1_M0", 90), ("Basin_I1_M1", 100), ("Basin_I1_OP", 110), ("Basin_I1_B0", 120), ("Basin_I1_B1", 130), ("Basin_I1_JNZ", 140),
+            ("Basin_I2_M0", 150), ("Basin_I2_M1", 160), ("Basin_I2_OP", 170), ("Basin_I2_B0", 180), ("Basin_I2_B1", 190), ("Basin_I2_JNZ", 200),
+            ("Basin_I3_M0", 210), ("Basin_I3_M1", 220), ("Basin_I3_OP", 230), ("Basin_I3_B0", 240), ("Basin_I3_B1", 250), ("Basin_I3_JNZ", 260),
+            ("Basin_PC0", 270), ("Basin_PC1", 280),
+            ("Basin_ACC0", 290), ("Basin_ACC1", 300),
+            ("Basin_PTR0", 310), ("Basin_PTR1", 320),
+            ("Basin_M0_0", 330), ("Basin_M0_1", 340),
+            ("Basin_M1_0", 350), ("Basin_M1_1", 360),
+            ("Basin_M2_0", 370), ("Basin_M2_1", 380),
+            ("Basin_M3_0", 390), ("Basin_M3_1", 400),
+            ("Basin_TXV", 410), ("Basin_TX0", 420), ("Basin_TX1", 430),
+        ],
+    },
 }
 
 def read_basin_binary_state(group: ManifoldGroup, basin_name: str) -> int:

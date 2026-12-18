@@ -292,3 +292,13 @@ import AMB
 #print axioms AMB.Bridge.LuminaToWaveguideCompiler.lumina_to_waveguide_step_simulation_witness
 #print axioms AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_sound
 #print axioms AMB.Bridge.WaveguideMemoryAliasDisambiguation.word_strided_no_alias_and_store_commute_witness
+
+-- SOL-AMB v0.62.0 Vectorized Fast RK4 Physics Accelerator & Depth-6 Pointer + 8-Channel Waveguide Co-Processor SoC (C176-C179)
+#print axioms AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_sound
+#print axioms AMB.Physics.VectorizedRK4ExactEquivalence.vectorized_rk4_hoisting_and_tax_elision_witness
+#print axioms AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_sound
+#print axioms AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_witness
+#print axioms AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound
+#print axioms AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness
+#print axioms AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_sound
+#print axioms AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_witness

@@ -402,3 +402,335 @@ def execute_combinational_logos_on_waveguide(
         raise RuntimeError(f"Combinational Lumina->Waveguide execution failed: {rep.mismatches[:2]}")
 
     return {b: int(state.memory.cells.get(basin_addr[b], 0)) & 1 for b in output_basins}
+
+
+# ---------------------------------------------------------------------------
+# `v0.62.0`: `Depth-5` `4x2`-Bit RAM & `Depth-6` Pointer + Waveguide Co-Processor SoC Bridge
+# ---------------------------------------------------------------------------
+
+
+def waveguide_coprocessor_transform_2bit(val: int) -> int:
+    """Deterministic 2-bit Waveguide co-processor kernel `f(x) = ((x + 1) ^ 2) & 3`."""
+    return (((int(val) & 3) + 1) ^ 2) & 3
+
+
+def simulate_regfile_4x2bit_reference(
+    steps: Sequence[Tuple[int, int, int, int, int, int, int]],
+    init_words: Tuple[int, int, int, int] = (0, 0, 0, 0),
+) -> List[Tuple[int, int, int, int, int, int, int, int, int, int]]:
+    """
+    Golden 4-Word x 2-Bit Scratchpad Register File transition model (`D = 5`, `C178`):
+      - inputs per cycle: `(we, waddr0, waddr1, wdata0, wdata1, raddr0, raddr1)`
+      - outputs per cycle: `(rdata0, rdata1, m0_0, m0_1, m1_0, m1_1, m2_0, m2_1, m3_0, m3_1)`
+    """
+    mem = [int(w) & 3 for w in init_words]
+    trace: List[Tuple[int, int, int, int, int, int, int, int, int, int]] = []
+    for we, wa0, wa1, wd0, wd1, ra0, ra1 in steps:
+        if _b(we) == 1:
+            w_idx = (_b(wa1) << 1) | _b(wa0)
+            mem[w_idx] = (_b(wd1) << 1) | _b(wd0)
+        r_idx = (_b(ra1) << 1) | _b(ra0)
+        rv = mem[r_idx]
+        trace.append(
+            (
+                rv & 1,
+                (rv >> 1) & 1,
+                mem[0] & 1,
+                (mem[0] >> 1) & 1,
+                mem[1] & 1,
+                (mem[1] >> 1) & 1,
+                mem[2] & 1,
+                (mem[2] >> 1) & 1,
+                mem[3] & 1,
+                (mem[3] >> 1) & 1,
+            )
+        )
+    return trace
+
+
+def simulate_depth6_pointer_soc_reference(
+    rom_words: Sequence[Tuple[int, int, int, int, int, int]],
+    run_en_sequence: Sequence[int],
+    *,
+    init_pc: int = 0,
+    init_acc: int = 0,
+    init_ptr: int = 0,
+    init_ram: Tuple[int, int, int, int] = (0, 0, 0, 0),
+    init_rx: int = 0,
+) -> List[Tuple[int, ...]]:
+    """
+    Golden `Depth-6` Pointer-Indirect & Waveguide Co-Processor 2-Bit SoC ISA (`C178` & `C179`).
+    Each 6-bit ROM slot `rom_words[pc]` is `(m0, m1, op, b0, b1, jnz)` where
+    `mode = 2*m1 + m0` and `imm = 2*b1 + b0`:
+      - `run_en == 0`: state `(PC, ACC, PTR, RAM[0..3])` frozen, `tx_valid = 0, tx = 0`
+      - `jnz == 1`: `JNZ imm` (`PC' = imm` if `ACC != 0` else `(PC + 1) & 3`, `tx_valid = 0`)
+      - `jnz == 0, mode == 0` (ALU): `op=0 -> ACC ^= imm`, `op=1 -> ACC = (ACC + imm) & 3`
+      - `jnz == 0, mode == 1` (PTR): `op=0 -> PTR = imm` (`SETPTR`), `op=1 -> PTR = ACC` (`MOVPTR_ACC`)
+      - `jnz == 0, mode == 2` (Indirect RAM): `op=1 -> RAM[PTR] = ACC` (`STORE_IND`), `op=0 -> ACC = RAM[PTR]` (`LOAD_IND`)
+      - `jnz == 0, mode == 3` (Waveguide Channel I/O):
+          * `op=1` (`CHAN_SEND`): `tx_valid = 1, tx = ACC`, attached Waveguide co-processor updates `rx' = f_coproc(ACC)` for subsequent `CHAN_RECV`
+          * `op=0` (`CHAN_RECV`): `ACC' = rx`, `tx_valid = 0`
+    Returns per-cycle 17-bit tuple:
+      `(pc0, pc1, acc0, acc1, ptr0, ptr1, m0_0, m0_1, m1_0, m1_1, m2_0, m2_1, m3_0, m3_1, tx_valid, tx_d0, tx_d1)`.
+    """
+    if len(rom_words) != 4:
+        raise ValueError(f"Expected 4 6-bit ROM slots, got {len(rom_words)}")
+    norm_rom = [tuple(_b(x) for x in w) for w in rom_words]
+    pc = int(init_pc) & 3
+    acc = int(init_acc) & 3
+    ptr = int(init_ptr) & 3
+    ram = [int(x) & 3 for x in init_ram]
+    rx_latched = int(init_rx) & 3
+    trace: List[Tuple[int, ...]] = []
+
+    for run_en in run_en_sequence:
+        tx_valid = 0
+        tx_val = 0
+        if _b(run_en) == 1:
+            m0, m1, op, b0, b1, jnz = norm_rom[pc]
+            mode = (m1 << 1) | m0
+            imm = (b1 << 1) | b0
+            nxt_pc = (pc + 1) & 3
+            if jnz == 1:
+                pc = imm if acc != 0 else nxt_pc
+            else:
+                if mode == 0:
+                    acc = ((acc + imm) & 3) if op == 1 else (acc ^ imm)
+                elif mode == 1:
+                    ptr = acc if op == 1 else imm
+                elif mode == 2:
+                    if op == 1:
+                        ram[ptr] = acc
+                    else:
+                        acc = ram[ptr]
+                else:
+                    if op == 1:
+                        tx_valid = 1
+                        tx_val = acc
+                    else:
+                        acc = rx_latched
+                pc = nxt_pc
+
+        trace.append(
+            (
+                pc & 1,
+                (pc >> 1) & 1,
+                acc & 1,
+                (acc >> 1) & 1,
+                ptr & 1,
+                (ptr >> 1) & 1,
+                ram[0] & 1,
+                (ram[0] >> 1) & 1,
+                ram[1] & 1,
+                (ram[1] >> 1) & 1,
+                ram[2] & 1,
+                (ram[2] >> 1) & 1,
+                ram[3] & 1,
+                (ram[3] >> 1) & 1,
+                tx_valid,
+                tx_val & 1,
+                (tx_val >> 1) & 1,
+            )
+        )
+        if tx_valid == 1:
+            rx_latched = waveguide_coprocessor_transform_2bit(tx_val)
+
+    return trace
+
+
+def compile_depth6_pointer_soc_to_waveguide(
+    rom_words: Sequence[Tuple[int, int, int, int, int, int]],
+    run_en_sequence: Sequence[int],
+    *,
+    width: int = 32,
+    init_pc: int = 0,
+    init_acc: int = 0,
+    init_ptr: int = 0,
+    init_ram: Tuple[int, int, int, int] = (0, 0, 0, 0),
+    init_rx: int = 0,
+) -> Tuple[List[Any], Dict[str, Any]]:
+    """
+    Lower a `Depth-6` Pointer-Indirect & Co-Processor 6-bit stored-ROM schedule
+    onto `SOL-WAVEGUIDE-RC2` using:
+      - Register-indirect shifted memory operations (`SHL R9, R2, shift_bits` + `LOAD/STORE R1, R9`)
+      - 8-Channel Micro-ISA v1 co-processor instructions (`WG_CHAN_SEND 0, R1` ->
+        `WG_CHAN_ROUTE 1, 0, 1` -> `WG_CHAN_FENCE` -> `WG_CHAN_RECV R8, 1` -> ALU transform into `R7`)
+      - Snapshot trace table starting at word slot 8 (`PC, ACC, PTR, RAM[0..3], TXV, TX`).
+    """
+    if len(rom_words) != 4:
+        raise ValueError(f"Expected 4 6-bit ROM slots, got {len(rom_words)}")
+    norm_rom = [tuple(_b(x) for x in w) for w in rom_words]
+    stride = max(1, int(width) // 8)
+    shift_bits = {1: 0, 2: 1, 4: 2, 8: 3}.get(stride, 2)
+    ram_addrs = [word_slot_to_waveguide_address(i, width) for i in range(4)]
+    snap_base_slot = 8
+
+    prog: List[Any] = [
+        WideWordProgramInstruction("LOAD_IMM", "R0", int(init_pc) & 3),   # PC
+        WideWordProgramInstruction("LOAD_IMM", "R1", int(init_acc) & 3),  # ACC
+        WideWordProgramInstruction("LOAD_IMM", "R2", int(init_ptr) & 3),  # PTR
+        WideWordProgramInstruction("LOAD_IMM", "R5", 0),                  # TX_VALID
+        WideWordProgramInstruction("LOAD_IMM", "R6", 0),                  # TX_VAL
+        WideWordProgramInstruction("LOAD_IMM", "R7", int(init_rx) & 3),   # RX_LATCHED
+    ]
+    for slot_i in range(4):
+        prog.append(WideWordProgramInstruction("LOAD_IMM", "R10", int(init_ram[slot_i]) & 3))
+        prog.append(WideWordProgramInstruction("STORE", "R10", ram_addrs[slot_i]))
+
+    for cyc_idx, run_en in enumerate(run_en_sequence):
+        prog.append(WideWordProgramInstruction("LOAD_IMM", "R5", 0))
+        prog.append(WideWordProgramInstruction("LOAD_IMM", "R6", 0))
+        snap_lbl = f"L6_SNAP_{cyc_idx}"
+
+        if _b(run_en) == 1:
+            for slot_idx in range(4):
+                prog.append(WideWordProgramInstruction("CMP", "R0", slot_idx))
+                prog.append(WideWordProgramInstruction("JZ", f"L6_C{cyc_idx}_S{slot_idx}"))
+            prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+
+            for slot_idx, (m0, m1, op, b0, b1, jnz) in enumerate(norm_rom):
+                prog.append(f"L6_C{cyc_idx}_S{slot_idx}:")
+                mode = (m1 << 1) | m0
+                imm = (b1 << 1) | b0
+                nxt_pc = (slot_idx + 1) & 3
+                if jnz == 1:
+                    tk_lbl = f"L6_C{cyc_idx}_S{slot_idx}_TK"
+                    prog.append(WideWordProgramInstruction("CMP", "R1", 0))
+                    prog.append(WideWordProgramInstruction("JNZ", tk_lbl))
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", nxt_pc))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+                    prog.append(f"{tk_lbl}:")
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", imm))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+                elif mode == 0:
+                    if op == 1:
+                        prog.append(WideWordProgramInstruction("ADD", "R1", "R1", imm))
+                        prog.append(WideWordProgramInstruction("AND", "R1", "R1", 3))
+                    else:
+                        prog.append(WideWordProgramInstruction("XOR", "R1", "R1", imm))
+                        prog.append(WideWordProgramInstruction("AND", "R1", "R1", 3))
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", nxt_pc))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+                elif mode == 1:
+                    if op == 1:
+                        prog.append(WideWordProgramInstruction("MOV", "R2", "R1"))
+                    else:
+                        prog.append(WideWordProgramInstruction("LOAD_IMM", "R2", imm))
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", nxt_pc))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+                elif mode == 2:
+                    prog.append(WideWordProgramInstruction("SHL", "R9", "R2", shift_bits))
+                    if op == 1:
+                        prog.append(WideWordProgramInstruction("STORE", "R1", "R9"))
+                    else:
+                        prog.append(WideWordProgramInstruction("LOAD", "R1", "R9"))
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", nxt_pc))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+                else:
+                    if op == 1:
+                        # Outbound co-processor offload over 8-channel Waveguide fabric!
+                        prog.append(WideWordProgramInstruction("LOAD_IMM", "R5", 1))
+                        prog.append(WideWordProgramInstruction("MOV", "R6", "R1"))
+                        prog.append(WideWordProgramInstruction("WG_CHAN_SEND", 0, "R1"))
+                        prog.append(WideWordProgramInstruction("WG_CHAN_ROUTE", 1, 0, 1))
+                        prog.append(WideWordProgramInstruction("WG_CHAN_FENCE"))
+                        prog.append(WideWordProgramInstruction("WG_CHAN_RECV", "R8", 1))
+                        prog.append(WideWordProgramInstruction("ADD", "R8", "R8", 1))
+                        prog.append(WideWordProgramInstruction("XOR", "R8", "R8", 2))
+                        prog.append(WideWordProgramInstruction("AND", "R7", "R8", 3))
+                    else:
+                        prog.append(WideWordProgramInstruction("MOV", "R1", "R7"))
+                    prog.append(WideWordProgramInstruction("LOAD_IMM", "R0", nxt_pc))
+                    prog.append(WideWordProgramInstruction("JMP", snap_lbl))
+
+        prog.append(f"{snap_lbl}:")
+        base_s = snap_base_slot + 9 * cyc_idx
+        prog.append(WideWordProgramInstruction("STORE", "R0", word_slot_to_waveguide_address(base_s + 0, width)))
+        prog.append(WideWordProgramInstruction("STORE", "R1", word_slot_to_waveguide_address(base_s + 1, width)))
+        prog.append(WideWordProgramInstruction("STORE", "R2", word_slot_to_waveguide_address(base_s + 2, width)))
+        for k_ram in range(4):
+            prog.append(WideWordProgramInstruction("LOAD", "R11", ram_addrs[k_ram]))
+            prog.append(
+                WideWordProgramInstruction("STORE", "R11", word_slot_to_waveguide_address(base_s + 3 + k_ram, width))
+            )
+        prog.append(WideWordProgramInstruction("STORE", "R5", word_slot_to_waveguide_address(base_s + 7, width)))
+        prog.append(WideWordProgramInstruction("STORE", "R6", word_slot_to_waveguide_address(base_s + 8, width)))
+
+    prog.append(WideWordProgramInstruction("HALT"))
+    return prog, {
+        "width": width,
+        "stride": stride,
+        "ram_addrs": ram_addrs,
+        "snap_base_slot": snap_base_slot,
+        "cycles": len(run_en_sequence),
+    }
+
+
+def execute_depth6_pointer_soc_on_waveguide(
+    rom_words: Sequence[Tuple[int, int, int, int, int, int]],
+    run_en_sequence: Sequence[int],
+    *,
+    width: int = 32,
+    autotune: bool = True,
+) -> Dict[str, Any]:
+    """Compile and execute a `Depth-6` Pointer/Co-Processor ROM program on `SOL-WAVEGUIDE-RC2`."""
+    prog, meta = compile_depth6_pointer_soc_to_waveguide(rom_words, run_en_sequence, width=width)
+    policy = LOWEST_SIMULATED_CYCLES if autotune else STRICT_ONLY
+    cfg = WaveguideControlMemoryBridgeConfig(
+        width=width,
+        memory_slots=4096,
+        enable_micro_isa_v1_candidates=True,
+        enable_waveguide_channel_state=True,
+        enable_channel_independence_analysis=autotune,
+        enable_pipeline_compaction=autotune,
+        enable_scoreboard_scheduling=autotune,
+        enable_branch_predication=autotune,
+        enable_memory_alias_analysis=autotune,
+        enable_cost_model=autotune,
+        enable_deterministic_autotuning=autotune,
+        autotuning_policy=(LOWEST_SIMULATED_CYCLES if autotune else None),
+    )
+    state = build_waveguide_control_memory_state(width=width, memory_slots=4096, config=cfg)
+    rep = execute_waveguide_control_memory_program(prog, state, cfg)
+    if not rep.success or not rep.oracle_match:
+        raise RuntimeError(f"Depth-6 Waveguide execution failed (width={width}, policy={policy}): {rep.mismatches[:2]}")
+
+    trace: List[Tuple[int, ...]] = []
+    cells = state.memory.cells
+    for cyc_idx in range(meta["cycles"]):
+        bs = meta["snap_base_slot"] + 9 * cyc_idx
+        pc_v = int(cells.get(word_slot_to_waveguide_address(bs + 0, width), 0)) & 3
+        ac_v = int(cells.get(word_slot_to_waveguide_address(bs + 1, width), 0)) & 3
+        pt_v = int(cells.get(word_slot_to_waveguide_address(bs + 2, width), 0)) & 3
+        rm_v = [int(cells.get(word_slot_to_waveguide_address(bs + 3 + j, width), 0)) & 3 for j in range(4)]
+        tx_f = int(cells.get(word_slot_to_waveguide_address(bs + 7, width), 0)) & 1
+        tx_v = int(cells.get(word_slot_to_waveguide_address(bs + 8, width), 0)) & 3
+        trace.append(
+            (
+                pc_v & 1,
+                (pc_v >> 1) & 1,
+                ac_v & 1,
+                (ac_v >> 1) & 1,
+                pt_v & 1,
+                (pt_v >> 1) & 1,
+                rm_v[0] & 1,
+                (rm_v[0] >> 1) & 1,
+                rm_v[1] & 1,
+                (rm_v[1] >> 1) & 1,
+                rm_v[2] & 1,
+                (rm_v[2] >> 1) & 1,
+                rm_v[3] & 1,
+                (rm_v[3] >> 1) & 1,
+                tx_f,
+                tx_v & 1,
+                (tx_v >> 1) & 1,
+            )
+        )
+
+    return {
+        "width": width,
+        "policy": policy,
+        "oracle_match": rep.oracle_match,
+        "trace": trace,
+        "channel_state": state.channel_state,
+    }

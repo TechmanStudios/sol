@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 41 | 0 | 2,083 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 45 | 0 | 2,215 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 209 claims | 0 open questions | 33,154 trials | 913 min compute
+**Totals:** 213 claims | 0 open questions | 33,286 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -204,6 +204,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C173 | amb_neuro_symbolic | [LEAN-PCC] Depth-5 Stored-Program Load/Store 2-Bit Lumina SoC executes autonomous write-clobber-reload and JNZ RAM-loop microprograms on continuous RK4 SOLEngine physics |
 | C174 | amb_neuro_symbolic | [LEAN-PCC] Cross-Target Lumina -> SOL-WAVEGUIDE-RC2 Compiler Bridge proves cycle-by-cycle (PC, ACC, RAM[0..1]) simulation equivalence between continuous RK4 basins and autotuned Waveguide execution |
 | C175 | amb_neuro_symbolic | [LEAN-PCC] Word-Strided Waveguide Memory Alias Disambiguation proves slot*(width//8) NO_ALIAS disjointness and parallel Load/Store wavefront commutativity (curing unstrided MAY_ALIAS serialization) |
+| C176 | amb_neuro_symbolic | [LEAN-PCC] Vectorized Fast RK4 Physics Accelerator achieves 10.25x wall-clock speedup with <1e-12 IEEE-754 parity and 100% binary polarity parity vs sacred SOLEngine |
+| C177 | amb_neuro_symbolic | [LEAN-PCC] Multi-Stage RK4 Positivity Cone & Belief/Charge/Magnetic Box Invariance proves rho>=0, psi in [-1,1], b_charge in [0,1], and hysteresis non-oscillation deadband |
+| C178 | amb_neuro_symbolic | [LEAN-PCC] Depth-6 Pointer-Indirect & Co-Processor 2-Bit Lumina SoC (Coding Library v6: regfile_4x2bit + pointer_coprocessor_soc_2bit) executes dynamic RAM[PTR] and CHAN_SEND/RECV programs on RK4 physics |
+| C179 | amb_neuro_symbolic | [LEAN-PCC] Cross-Target Depth-6 Pointer & 8-Channel WG_CHAN_SEND/ROUTE/RECV Waveguide Co-Processor Bridge proves 100% cycle-exact (PC, ACC, PTR, RAM[0..3], Chan[0..1]) parity across 32/64-bit Waveguide |
 
 ## Open Questions
 
