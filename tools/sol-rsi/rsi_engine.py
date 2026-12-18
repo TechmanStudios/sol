@@ -499,6 +499,7 @@ def evaluate_fitness(cycle_id: int = 0) -> FitnessScore:
         "amb_depth3_waveguide_pcc.json",
         "amb_depth4_cpu_scheduler_pcc.json",
         "amb_cortex_evolve_pcc.json",
+        "amb_orchestrator_control_plane_pcc.json",
     ):
         pcc_file = _DATA_DIR / "rsi" / pcc_fname
         if pcc_file.exists():

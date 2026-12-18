@@ -32,3 +32,4 @@ import AMB.SOLSupercompilerIntuition
 import AMB.SOLDepth3ALUWaveguideChannels
 import AMB.SOLDepth4MicroCPUScheduler
 import AMB.SOLCortexEvolvePCC
+import AMB.SOLOrchestratorControlPlanePCC

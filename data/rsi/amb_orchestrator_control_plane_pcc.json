@@ -1,0 +1,199 @@
+{
+  "generated_utc": "2026-12-18T07:49:16.090912+00:00",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "elapsed_sec": 169.827,
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.111536,
+    "stage_b_total_cost_usd": 0.138792,
+    "total_cost_usd": 0.250328,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "O1_critical_flicker_adder_bridge": {
+      "mission_id": "O1_critical_flicker_adder_bridge",
+      "claim_id": "C168",
+      "category": "Autonomous Cortex Scientist",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Cortex.CriticalFlickerAdderBridge",
+      "theorem_name": "critical_flicker_adder_partition_sound",
+      "witness_name": "critical_flicker_adder_partition_witness",
+      "full_theorem_name": "AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_sound",
+      "full_witness_name": "AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_witness",
+      "main_axioms": [],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Cortex.CriticalFlickerAdderBridge\n\ninductive Regime where\n  | turbulentLow\n  | criticalFlickerD5\n  | frozenExtinct\n  deriving DecidableEq\n\ndef evalEnergeticAdder (reg : Regime) (a b c : Bool) : Option Nat :=\n  if c then some 1\n  else if !a then none\n  else match reg with\n    | .turbulentLow => some 9\n    | .criticalFlickerD5 => if b then some 14 else some 9\n    | .frozenExtinct => none\n\ntheorem critical_flicker_adder_partition_sound : \u2200 (reg : Regime),\n    (evalEnergeticAdder reg false false false = none \u2227 evalEnergeticAdder reg false true false = none) \u2227\n    (\u2200 a b : Bool, evalEnergeticAdder reg a b true = some 1) \u2227\n    ((evalEnergeticAdder reg true false false \u2260 evalEnergeticAdder reg true true false \u2227\n      evalEnergeticAdder reg true false false \u2260 none \u2227\n      evalEnergeticAdder reg true true false \u2260 none) \u2194 reg = .criticalFlickerD5) := by\n  intro reg\n  cases reg\n  \u00b7 refine \u27e8\u27e8rfl, rfl\u27e9, ?_, ?_\u27e9\n    \u00b7 intro a b\n      cases a <;> cases b <;> rfl\n    \u00b7 decide\n  \u00b7 refine \u27e8\u27e8rfl, rfl\u27e9, ?_, ?_\u27e9\n    \u00b7 intro a b\n      cases a <;> cases b <;> rfl\n    \u00b7 decide\n  \u00b7 refine \u27e8\u27e8rfl, rfl\u27e9, ?_, ?_\u27e9\n    \u00b7 intro a b\n      cases a <;> cases b <;> rfl\n    \u00b7 decide\n\ntheorem critical_flicker_adder_partition_witness : \u2203 (reg : Regime),\n    evalEnergeticAdder reg true false false = some 9 \u2227\n    evalEnergeticAdder reg true true false = some 14 \u2227\n    evalEnergeticAdder reg false false true = some 1 := by\n  refine \u27e8.criticalFlickerD5, rfl, rfl, rfl\u27e9\n\nend AMB.Cortex.CriticalFlickerAdderBridge",
+      "mathematical_insight": "At the critical flicker threshold d = 5.0, the 3-input energetic adder splits active non-carry states (a = true, c = false) into distinct output energy levels (9 vs. 14) conditioned on input b, while preserving carry dominance (c = true yields 1) and baseline extinction (a = false, c = false yields none). Neither the turbulent low regime (which collapses both states to 9) nor the frozen extinct regime (which extinguishes both to none) realizes non-degenerate b-discrimination.",
+      "metrics": {
+        "d02_distinct_non_null_basins": 2,
+        "d5_distinct_non_null_basins": 3,
+        "d5_basins": [
+          "earth star",
+          "grail",
+          "metatron"
+        ],
+        "d75_distinct_non_null_basins": 1,
+        "d75_ghost_basins": 3,
+        "d5_flicker_transitions": 7,
+        "cross_domain_bridges_closed": 3
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.028934,
+          "latency_sec": 16.03,
+          "thinking_tokens": 1258,
+          "visible_output_tokens": 202,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.016924,
+          "latency_sec": 7.4,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 671,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T07:47:17.985317+00:00"
+    },
+    "O2_delegation_trust_and_escalation": {
+      "mission_id": "O2_delegation_trust_and_escalation",
+      "claim_id": "C169",
+      "category": "Autonomous Control-Plane Capstone",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Orchestrator.DelegationTrustAndTriggerBounds",
+      "theorem_name": "delegation_trust_and_escalation_sound",
+      "witness_name": "delegation_trust_and_escalation_witness",
+      "full_theorem_name": "AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_sound",
+      "full_witness_name": "AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Orchestrator.DelegationTrustAndTriggerBounds\n\ndef blendTrust (conf base neutral : Nat) : Nat :=\n  (conf * base + (1000 - conf) * neutral) / 1000\n\ndef stepPass (prior alpha : Nat) : Nat :=\n  prior + (alpha * (1000 - prior)) / 1000\n\ndef stepFail (prior alpha : Nat) : Nat :=\n  prior - (alpha * prior) / 1000\n\ndef requiresHumanEscalation (highCrit reversible isSevereFault : Bool) : Bool :=\n  highCrit && (!reversible) && isSevereFault\n\ntheorem delegation_trust_and_escalation_sound :\n    \u2200 (conf base neutral prior alpha : Nat) (highCrit reversible fault : Bool),\n      (conf \u2264 1000 \u2192 base \u2264 1000 \u2192 neutral \u2264 1000 \u2192 blendTrust conf base neutral \u2264 1000) \u2227\n      (prior \u2264 1000 \u2192 alpha \u2264 1000 \u2192 stepFail prior alpha \u2264 prior \u2227 prior \u2264 stepPass prior alpha \u2227 stepPass prior alpha \u2264 1000) \u2227\n      ((highCrit = true \u2227 reversible = false \u2227 fault = true) \u2192 requiresHumanEscalation highCrit reversible fault = true) := by\n  intro conf base neutral prior alpha highCrit reversible fault\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 intro hconf hbase hneutral\n    unfold blendTrust\n    have h1 : conf * base \u2264 conf * 1000 := Nat.mul_le_mul_left conf hbase\n    have h2 : (1000 - conf) * neutral \u2264 (1000 - conf) * 1000 := Nat.mul_le_mul_left (1000 - conf) hneutral\n    omega\n  \u00b7 intro hprior halpha\n    unfold stepFail stepPass\n    have h3 : alpha * (1000 - prior) \u2264 1000 * (1000 - prior) := Nat.mul_le_mul_right (1000 - prior) halpha\n    refine \u27e8?_, ?_, ?_\u27e9\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n  \u00b7 intro \u27e8hhc, hrev, hflt\u27e9\n    unfold requiresHumanEscalation\n    rw [hhc, hrev, hflt]\n    rfl\n\ntheorem delegation_trust_and_escalation_witness :\n    \u2203 (prior alpha : Nat),\n      prior \u2264 1000 \u2227\n      alpha \u2264 1000 \u2227\n      stepFail prior alpha < prior \u2227\n      prior < stepPass prior alpha \u2227\n      requiresHumanEscalation true false true = true := by\n  refine \u27e8500, 200, ?_\u27e9\n  decide\n\nend AMB.Orchestrator.DelegationTrustAndTriggerBounds",
+      "mathematical_insight": "Fixed-point trust blending and exponential-moving-average trust updates over [0, 1000] preserve convex upper bounds and directional monotonicity via piecewise bilinear bounding (`Nat.mul_le_mul_left` and `Nat.mul_le_mul_right`) discharged cleanly by `omega`, while irreversible high-criticality severe faults deterministically trigger human escalation.",
+      "metrics": {
+        "contracts_audited": 7,
+        "trust_trajectories_verified": 4,
+        "trust_steps_checked": 46,
+        "irreversible_human_escalation_verified": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.030371,
+          "latency_sec": 19.41,
+          "thinking_tokens": 1358,
+          "visible_output_tokens": 165,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.020204,
+          "latency_sec": 10.02,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 792,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T07:47:47.910468+00:00"
+    },
+    "O3_self_reconfigure_governance_gate": {
+      "mission_id": "O3_self_reconfigure_governance_gate",
+      "claim_id": "C170",
+      "category": "Autonomous Control-Plane Capstone",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Orchestrator.SelfReconfigureGovernanceGate",
+      "theorem_name": "self_reconfigure_governance_sound",
+      "witness_name": "self_reconfigure_governance_witness",
+      "full_theorem_name": "AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_sound",
+      "full_witness_name": "AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_witness",
+      "main_axioms": [
+        "propext"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Orchestrator.SelfReconfigureGovernanceGate\n\nstructure ProposalState where\n  pid : Nat\n  approved : Bool\n  permanentlyBlocked : Bool\n  revocations : Nat\n  isRelaxMode : Bool\n  deriving DecidableEq\n\ndef applyEscalation (maxCycles : Nat) (p : ProposalState) : ProposalState :=\n  let blk := p.permanentlyBlocked || decide (maxCycles \u2264 p.revocations)\n  { p with approved := p.approved && (!blk), permanentlyBlocked := blk }\n\ndef canAcceptExplicit (p : ProposalState) : Bool :=\n  (!p.permanentlyBlocked) && p.approved\n\ndef canAutoApprove (minTrust millitrust : Nat) (p : ProposalState) : Bool :=\n  (!p.permanentlyBlocked) && (!p.approved) && p.isRelaxMode && decide (minTrust \u2264 millitrust)\n\ntheorem self_reconfigure_governance_sound :\n    \u2200 (maxCycles minTrust millitrust : Nat) (p : ProposalState),\n      \u00ac((applyEscalation maxCycles p).approved = true \u2227 (applyEscalation maxCycles p).permanentlyBlocked = true) \u2227\n      (maxCycles \u2264 p.revocations \u2192\n        (applyEscalation maxCycles p).permanentlyBlocked = true \u2227\n        canAcceptExplicit (applyEscalation maxCycles p) = false \u2227\n        canAutoApprove minTrust millitrust (applyEscalation maxCycles p) = false) \u2227\n      (canAutoApprove minTrust millitrust (applyEscalation maxCycles p) = true \u2192\n        (applyEscalation maxCycles p).isRelaxMode = true \u2227 minTrust \u2264 millitrust) := by\n  intro maxCycles minTrust millitrust p\n  simp only [applyEscalation, canAcceptExplicit, canAutoApprove]\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 intro h\n    cases h with\n    | intro h1 h2 =>\n      cases hpb : p.permanentlyBlocked <;> cases hdec : decide (maxCycles \u2264 p.revocations) <;> cases hap : p.approved <;> simp [hpb, hdec, hap] at h1 h2\n  \u00b7 intro hle\n    have hdec : decide (maxCycles \u2264 p.revocations) = true := decide_eq_true hle\n    cases p.permanentlyBlocked <;> simp [hdec]\n  \u00b7 intro hauto\n    simp only [Bool.and_eq_true, decide_eq_true_eq] at hauto\n    exact \u27e8hauto.1.2, hauto.2\u27e9\n\ntheorem self_reconfigure_governance_witness : \u2203 (p : ProposalState), p.approved = true \u2227 (applyEscalation 2 p).permanentlyBlocked = true \u2227 canAcceptExplicit (applyEscalation 2 p) = false := by\n  refine \u27e8{ pid := 1, approved := true, permanentlyBlocked := false, revocations := 2, isRelaxMode := false }, ?_\u27e9\n  decide\n\nend AMB.Orchestrator.SelfReconfigureGovernanceGate",
+      "mathematical_insight": "The escalation operator forms a monotone absorbing barrier on proposal governance state: once `permanentlyBlocked` holds or `revocations` reaches `maxCycles`, `blk` evaluates to `true`, simultaneously clearing `approved` via `p.approved && (!blk)` so mutual exclusion between approval and permanent blocking is preserved, while forcing both explicit acceptance and relax-mode trust-threshold auto-approval gates to `false`.",
+      "metrics": {
+        "max_revocation_cycles": 2,
+        "cooldown_runs_verified": 5,
+        "sandbox_global_leak_bytes": 0,
+        "neon_bypass_modes_rejected": 4
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.025059,
+          "latency_sec": 15.05,
+          "thinking_tokens": 1118,
+          "visible_output_tokens": 176,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 3,
+          "cost_usd": 0.085132,
+          "latency_sec": 40.32,
+          "thinking_tokens": 1035,
+          "visible_output_tokens": 2349,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T07:48:43.787552+00:00"
+    },
+    "O4_closed_loop_pipeline_integrity": {
+      "mission_id": "O4_closed_loop_pipeline_integrity",
+      "claim_id": "C171",
+      "category": "Autonomous Control-Plane Capstone",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.Orchestrator.ClosedLoopPipelineIntegrity",
+      "theorem_name": "closed_loop_pipeline_verdict_sound",
+      "witness_name": "closed_loop_pipeline_verdict_witness",
+      "full_theorem_name": "AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_sound",
+      "full_witness_name": "AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.Orchestrator.ClosedLoopPipelineIntegrity\n\nstructure StageOutcome where\n  (isCritical : Bool)\n  (passed : Bool)\n  (postCoreShaOk : Bool)\n  deriving DecidableEq\n\ndef evalStages : List StageOutcome \u2192 Bool\n  | [] => true\n  | s :: rest => if !s.postCoreShaOk then false else if !s.passed then false else evalStages rest\n\ndef pipelineVerdict (preCoreShaOk finalCoreShaOk : Bool) (stages : List StageOutcome) : Bool :=\n  preCoreShaOk && evalStages stages && finalCoreShaOk\n\ntheorem evalStages_true_iff (stages : List StageOutcome) :\n    evalStages stages = true \u2194 (\u2200 s \u2208 stages, s.passed = true \u2227 s.postCoreShaOk = true) := by\n  induction stages with\n  | nil =>\n    simp [evalStages]\n  | cons s rest ih =>\n    cases h1 : s.postCoreShaOk <;> cases h2 : s.passed <;> simp [evalStages, h1, h2, ih]\n\ntheorem closed_loop_pipeline_verdict_sound :\n    \u2200 (preOk finalOk : Bool) (stages : List StageOutcome),\n      pipelineVerdict false finalOk stages = false \u2227\n      (pipelineVerdict preOk finalOk stages = true \u2194\n        (preOk = true \u2227 finalOk = true \u2227 \u2200 s \u2208 stages, s.passed = true \u2227 s.postCoreShaOk = true)) := by\n  intro preOk finalOk stages\n  constructor\n  \u00b7 rfl\n  \u00b7 have h := evalStages_true_iff stages\n    cases preOk <;> cases finalOk <;> simp [pipelineVerdict, h]\n\ntheorem closed_loop_pipeline_verdict_witness :\n    \u2203 (good bad : StageOutcome),\n      pipelineVerdict true true [good] = true \u2227\n      pipelineVerdict true true [bad, good] = false := by\n  refine \u27e8{ isCritical := true, passed := true, postCoreShaOk := true },\n          { isCritical := true, passed := false, postCoreShaOk := true }, ?_\u27e9\n  constructor <;> rfl\n\nend AMB.Orchestrator.ClosedLoopPipelineIntegrity",
+      "mathematical_insight": "By structural induction over the stage outcome list, `evalStages` evaluates to `true` if and only if every member satisfies both `passed = true` and `postCoreShaOk = true`. Case-splitting over the boundary SHA-256 flags (`preOk`, `finalOk`) establishes that `pipelineVerdict` forms an exact conjunctive invariant with immediate fail-fast termination on any compromised or failed stage.",
+      "metrics": {
+        "stages_passed": 6,
+        "pre_report_stages_passed": 5,
+        "contracts_issued": 5,
+        "deceptive_evolve_rejected": true,
+        "critical_smoke_fail_fast_verified": true
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.027172,
+          "latency_sec": 16.68,
+          "thinking_tokens": 1173,
+          "visible_output_tokens": 185,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.016532,
+          "latency_sec": 6.28,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 657,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-18T07:49:16.090912+00:00"
+    }
+  }
+}

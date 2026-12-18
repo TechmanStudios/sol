@@ -82,11 +82,12 @@ def compute_insight_score(interpretation: dict, cfg: dict | None = None) -> floa
 # Meta-Learning Log
 # ---------------------------------------------------------------------------
 
-def _load_log() -> list[dict]:
+def _load_log(log_path: Path | None = None) -> list[dict]:
     """Load the meta-learning log."""
+    target = log_path or _META_LOG
     entries = []
-    if _META_LOG.exists():
-        with open(_META_LOG, "r", encoding="utf-8") as f:
+    if target.exists():
+        with open(target, "r", encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:
@@ -97,10 +98,11 @@ def _load_log() -> list[dict]:
     return entries
 
 
-def _append_log(entry: dict):
+def _append_log(entry: dict, log_path: Path | None = None):
     """Append an entry to the meta-learning log."""
-    _META_LOG.parent.mkdir(parents=True, exist_ok=True)
-    with open(_META_LOG, "a", encoding="utf-8") as f:
+    target = log_path or _META_LOG
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with open(target, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 
 
@@ -116,15 +118,16 @@ class MetaLearner:
     and per gap type.  No ML framework dependencies.
     """
 
-    def __init__(self):
+    def __init__(self, log_path: Path | None = None):
         self._cfg = _load_config()
+        self._log_path = log_path
         self._alpha = self._cfg.get("meta_learning", {}).get("ema_alpha", 0.30)
         self._cold_start = self._cfg.get("meta_learning", {}).get("cold_start_threshold", 5)
-        self._log = _load_log()
+        self._log = _load_log(self._log_path)
 
     def reload(self):
         """Reload the log from disk."""
-        self._log = _load_log()
+        self._log = _load_log(self._log_path)
 
     # ---- Recording ----
 
@@ -166,7 +169,7 @@ class MetaLearner:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
-        _append_log(entry)
+        _append_log(entry, self._log_path)
         self._log.append(entry)
 
         return entry

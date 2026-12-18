@@ -1585,3 +1585,104 @@ class TrustLedger:
             "recent_trigger_load": recent_trigger_load,
             "total": int(stats.get("total", 0) or 0),
         }
+
+
+def verify_delegation_trust_and_contract_invariants(
+    contract: DelegationContract,
+    stage_stats: dict[str, Any] | None = None,
+) -> tuple[bool, list[str]]:
+    """
+    Proof-Carrying control-plane invariant check (`C169` — `v0.60.0`):
+    1. Every delegated stage contract enforces `core_graph_mutation == False`,
+       `subdelegation_allowed == False`, `requires_attestation == True`, and `max_elapsed_sec > 0`.
+    2. When `stage_stats` is supplied, all trust & trigger-rate scores lie strictly inside `[0.0, 1.0]`
+       and `passed + failed + skipped <= total`.
+    """
+    errors: list[str] = []
+    auth = contract.authority_scope if isinstance(contract.authority_scope, dict) else {}
+    mon = contract.monitoring if isinstance(contract.monitoring, dict) else {}
+    bud = contract.budget if isinstance(contract.budget, dict) else {}
+
+    if auth.get("core_graph_mutation") is not False:
+        errors.append("authority_scope.core_graph_mutation_must_be_false")
+    if auth.get("subdelegation_allowed") is not False:
+        errors.append("authority_scope.subdelegation_allowed_must_be_false")
+    if mon.get("requires_attestation") is not True:
+        errors.append("monitoring.requires_attestation_must_be_true")
+    max_elapsed = bud.get("max_elapsed_sec")
+    if not isinstance(max_elapsed, (int, float)) or float(max_elapsed) <= 0.0:
+        errors.append("budget.max_elapsed_sec_must_be_positive")
+
+    if isinstance(stage_stats, dict):
+        for field_name in (
+            "trust_score",
+            "lifetime_trust_score",
+            "dynamic_trust_score",
+            "trust_confidence",
+            "trust_confidence_ema",
+            "recent_trigger_rate",
+        ):
+            if field_name in stage_stats:
+                val = float(stage_stats[field_name])
+                if not (0.0 <= val <= 1.0):
+                    errors.append(f"{field_name}_out_of_unit_interval:{val}")
+        total = int(stage_stats.get("total", 0) or 0)
+        passed = int(stage_stats.get("passed", 0) or 0)
+        failed = int(stage_stats.get("failed", 0) or 0)
+        skipped = int(stage_stats.get("skipped", 0) or 0)
+        if passed < 0 or failed < 0 or skipped < 0 or (passed + failed + skipped) > total:
+            errors.append("stage_stats_outcome_counts_inconsistent")
+
+    return (len(errors) == 0), errors
+
+
+def verify_self_reconfigure_envelope_safety(
+    self_reconfigure_report: dict[str, Any],
+    approval_ledger: dict[str, Any] | None = None,
+) -> tuple[bool, list[str]]:
+    """
+    Proof-Carrying self-reconfiguration governance check (`C170` — `v0.60.0`):
+    - `proposal_only` MUST be `True` and `auto_apply_enabled` MUST be `False`.
+    - Every accepted proposal MUST have `apply_now == False`.
+    - `len(accepted_proposals) <= max_acceptances_per_run`.
+    - When `require_explicit_approval` is `True`, every accepted proposal ID MUST be in `approved_proposal_ids`.
+    - `approved_proposal_ids` and `permanently_blocked_ids` MUST be disjoint (`∩ == ∅`).
+    """
+    errors: list[str] = []
+    if not isinstance(self_reconfigure_report, dict):
+        return False, ["self_reconfigure_report_not_dict"]
+
+    if self_reconfigure_report.get("proposal_only") is not True:
+        errors.append("self_reconfigure_proposal_only_must_be_true")
+
+    acc = self_reconfigure_report.get("acceptance")
+    if isinstance(acc, dict):
+        if acc.get("auto_apply_enabled") is not False:
+            errors.append("acceptance.auto_apply_enabled_must_be_false")
+        accepted = acc.get("accepted_proposals", [])
+        if not isinstance(accepted, list):
+            errors.append("acceptance.accepted_proposals_not_list")
+            accepted = []
+        max_acc = int(acc.get("max_acceptances_per_run", 1) or 0)
+        if len(accepted) > max(0, max_acc):
+            errors.append(f"accepted_proposals_exceeds_max:{len(accepted)}>{max_acc}")
+        approved_set = {str(x) for x in (acc.get("approved_proposal_ids") or []) if str(x)}
+        req_explicit = bool(acc.get("require_explicit_approval", True))
+        for p in accepted:
+            if not isinstance(p, dict):
+                errors.append("accepted_proposal_not_dict")
+                continue
+            if p.get("apply_now") is not False:
+                errors.append("accepted_proposal_apply_now_must_be_false")
+            pid = str(p.get("proposal_id", "") or "")
+            if req_explicit and pid not in approved_set:
+                errors.append(f"unapproved_proposal_accepted:{pid}")
+
+    if isinstance(approval_ledger, dict):
+        app_ids = {str(x) for x in (approval_ledger.get("approved_proposal_ids") or []) if str(x)}
+        blk_ids = {str(x) for x in (approval_ledger.get("permanently_blocked_ids") or []) if str(x)}
+        overlap = sorted(app_ids & blk_ids)
+        if overlap:
+            errors.append(f"approved_and_permanently_blocked_overlap:{overlap}")
+
+    return (len(errors) == 0), errors

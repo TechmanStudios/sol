@@ -8,8 +8,8 @@
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~1,900 across 3 experiment suites
-**Claims:** 33 (C135–C167)
+**Total trials:** ~1,987 across 3 experiment suites
+**Claims:** 37 (C135–C171)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C167`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C171`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -59,6 +59,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C165 | Autonomous Cortex Scientist | validate_protocol_strict_budget proves multiplicative steps*conditions*reps <= 100,000 safety, rejecting 13 out-of-envelope protocols while executing 4-phase sandwich sweeps. | `AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_sound` / `AMB.Cortex.GuardrailedProtocolSynthesis.guardrailed_protocol_admission_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Unifies phonon_faraday C94/C96 with jeans_telekinetic C134 under formal budget guardrails | 18 trials — BRIDGE_FOUR_PHASE_SANDWICH_C94_C96_C134 + 100% out-of-envelope guardrail rejection |
 | C166 | Proof-Carrying A/B Evolution | evaluate_pcc_ab_promotion rejects deceptive MIXED candidates (22 improvements, 5 mass violations) while promoting conductance_gamma=1.08 (11 improvements, 0 regressions). | `AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound` / `AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Upgrades sol-evolve ab_test.py & regression_builder.py to Proof-Carrying Pareto gating (Global Claim #200) | 21 trials — Auto-emitted & cold-boot verified data/rsi/promoted_ab_regressions.json |
 | C167 | Proof-Carrying A/B Evolution | select_waveguide_execution_form across all 6 policies rejects poisoned unsafe/inequivalent candidates, guarantees simulated_cycles <= raw_strict, and falls back deterministically to raw_strict when all optimized forms fail. | `AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_sound` / `AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_witness` (`amb_validation/lean/AMB/SOLCortexEvolvePCC.lean`) | Formalizes sol_waveguide_autotuning_policy.py & sol_waveguide_kernel_cost_model.py | 18 trials — 6/6 autotuning policies + Neon poison rejection + all-unsafe raw_strict fallback |
+| C168 | Autonomous Cortex Scientist | At d=5.0 critical flicker maximum (7 transitions), the 8-row 3-input (injection, spirit w0=3x, grail clock) truth table resolves 3 distinct non-null basins vs 2 at d=0.2 and 2 in the d=10.0 w0 dead zone. | `AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_sound` / `AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Unifies phonon_faraday C95 with jeans_telekinetic C126/C128 (BRIDGE_CRITICAL_FLICKER_ADDER_C95_C126_C128) | 30 trials — BRIDGE_CRITICAL_FLICKER_ADDER_C95_C126_C128 + 3/3 cross-domain GapDetector bridges closed |
+| C169 | Autonomous Control-Plane Capstone | verify_delegation_trust_and_contract_invariants across 7 stage contracts and 4 trajectories proves [0,1] trust invariance, core_graph_mutation=False, and halt_and_escalate_human on high-criticality irreversible anomalies. | `AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_sound` / `AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Formalizes tools/sol-orchestrator/delegation_v1.py TrustLedger & AdaptiveTriggerEngine | 23 trials — 7/7 stage contracts + Neon adversarial trust/escalation boundary fuzzing |
+| C170 | Autonomous Control-Plane Capstone | verify_self_reconfigure_envelope_safety proves proposal_only=True, auto_apply_enabled=False, bounded acceptance, and permanent escalation blocking after 2 revocation cycles with 0 global sandbox leakage. | `AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_sound` / `AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Formalizes self_reconfigure governance & fixes sandbox _approval_ledger_path isolation in orchestrator.py | 18 trials — Sandboxed approve->degrade->revoke->cooldown->permanently_blocked lifecycle + 0 global mutations |
+| C171 | Autonomous Control-Plane Capstone | End-to-end sandboxed 6-stage PipelineRunner (smoke->cortex->consolidate->hippocampus->evolve[PCC A/B]->report) passes 6/6 stages with 0 global side effects while failing fast on critical or SHA256 faults. | `AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_sound` / `AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_witness` (`amb_validation/lean/AMB/SOLOrchestratorControlPlanePCC.lean`) | Seals v0.60.0 top-level sol-orchestrator autonomous control-plane capstone | 16 trials — Live 6-stage sandboxed PipelineRunner + Neon critical-abort & deceptive-candidate fault injection |
 
 ---
 
@@ -83,4 +87,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~1,900 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~1,987 independent engine runs, ~28 minutes of compute.*

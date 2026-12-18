@@ -272,3 +272,13 @@ import AMB
 #print axioms AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness
 #print axioms AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_sound
 #print axioms AMB.Evolve.WaveguideAutotunerDominance.waveguide_autotuner_safety_and_dominance_witness
+
+-- SOL-AMB v0.60.0 Autonomous Control-Plane Capstone — 3/3 Bridges Closed & 205 Global Claims! (C168-C171)
+#print axioms AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_sound
+#print axioms AMB.Cortex.CriticalFlickerAdderBridge.critical_flicker_adder_partition_witness
+#print axioms AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_sound
+#print axioms AMB.Orchestrator.DelegationTrustAndTriggerBounds.delegation_trust_and_escalation_witness
+#print axioms AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_sound
+#print axioms AMB.Orchestrator.SelfReconfigureGovernanceGate.self_reconfigure_governance_witness
+#print axioms AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_sound
+#print axioms AMB.Orchestrator.ClosedLoopPipelineIntegrity.closed_loop_pipeline_verdict_witness

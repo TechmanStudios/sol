@@ -265,9 +265,10 @@ class CortexSession:
                 is_default_out = self.config.out_dir.resolve() == (_SOL_ROOT / "data" / "cortex_sessions").resolve()
                 tr_dir = None if is_default_out else (self.config.out_dir.parent / "memory_traces")
                 mg_p = None if is_default_out else (self.config.out_dir.parent / "memory_graph.json")
+                ml_p = None if is_default_out else (self.config.out_dir.parent / "meta_learning_log.jsonl")
                 self._memory = MemoryOverlay(memory_graph_path=mg_p, traces_dir=tr_dir)
                 self._query = MemoryQuery()
-                self._meta = MetaLearner()
+                self._meta = MetaLearner(log_path=ml_p)
             except Exception:
                 pass  # graceful degradation
 

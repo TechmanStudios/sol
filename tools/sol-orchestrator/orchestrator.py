@@ -43,6 +43,8 @@ from delegation_v1 import (
     load_adaptive_policy,
     resolve_cortex_adaptive_plan,
     resolve_stage_adaptive_plan,
+    verify_delegation_trust_and_contract_invariants,
+    verify_self_reconfigure_envelope_safety,
 )
 
 # ---------------------------------------------------------------------------
@@ -132,6 +134,8 @@ class PipelineConfig:
     evolve_candidates: list[str] = field(default_factory=list)
     evolve_self_train: bool = False
     self_train_generations: int = 1
+    evolve_pcc_ab: bool = False
+    evolve_pcc_candidate: Any = None
 
     # Neuro-Symbolic Autonomous RSI options
     neuro_symbolic: bool = False
@@ -278,11 +282,27 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         )
         if auto_dec["selected_form_id"] != "raw_strict":
             raise RuntimeError("Waveguide autotuner safety fallback smoke check FAILED!")
+        smoke_dc = build_stage_contract("smoke", "SMOKE-PCC")
+        ok_dc, dc_errs = verify_delegation_trust_and_contract_invariants(smoke_dc)
+        if not ok_dc:
+            raise RuntimeError(f"Delegation contract invariant smoke check FAILED: {dc_errs}")
+        sr_acc = evaluate_self_reconfigure_acceptance(
+            {"self_reconfigure": {"proposal_only": True, "acceptance": {"enabled": True, "require_explicit_approval": True, "max_acceptances_per_run": 1}}},
+            {"proposal_only": True, "proposals": [{"proposal_id": "cortex:relax:relax_retry_limits", "mode": "relax"}]},
+            approval_ledger_ids=[],
+        )
+        ok_sr, sr_errs = verify_self_reconfigure_envelope_safety(
+            {"proposal_only": True, "acceptance": sr_acc},
+            {"approved_proposal_ids": [], "permanently_blocked_ids": ["cortex:relax:bad"]},
+        )
+        if not ok_sr or sr_acc.get("accepted_proposals"):
+            raise RuntimeError(f"Self-reconfigure governance smoke check FAILED: {sr_errs}")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
         result["pcc_waveguide_channels_ok"] = True
         result["pcc_waveguide_scheduler_predication_ok"] = True
         result["pcc_cortex_evolve_autotuner_ok"] = True
+        result["pcc_orchestrator_control_plane_ok"] = True
 
     return result
 
@@ -304,7 +324,7 @@ def stage_cortex(cfg: PipelineConfig) -> dict:
         verbose=cfg.verbose,
         use_memory_overlay=cfg.neuro_symbolic,
         emit_pcc_candidates=cfg.neuro_symbolic,
-        use_llm_hypotheses=not cfg.neuro_symbolic,
+        use_llm_hypotheses=not (cfg.neuro_symbolic or cfg.evolve_pcc_ab or (cfg.sandbox_dir is not None)),
     )
     if cfg.sandbox_dir is not None:
         config.out_dir = cfg.sandbox_dir / "cortex_sessions"
@@ -403,7 +423,7 @@ def stage_hippocampus(cfg: PipelineConfig) -> dict:
     dream_summary = dc.run()
 
     # Compact after dreaming (with hallucination quarantine)
-    if not (cfg.dream_dry_run or cfg.dry_run):
+    if not (cfg.dream_dry_run or cfg.dry_run or (cfg.sandbox_dir is not None)):
         compact(quarantine_hallucinations=True, traces_dir=tr_dir, memory_graph_path=mg_path)
 
     stats = memory_stats() if cfg.sandbox_dir is None else {"node_count": dc._overlay.memory_node_count, "edge_count": len(dc._overlay.memory_edges)}
@@ -422,9 +442,68 @@ def stage_hippocampus(cfg: PipelineConfig) -> dict:
 
 
 def stage_evolve(cfg: PipelineConfig) -> dict:
-    """Run Proof-Carrying Self-Train (when neuro_symbolic/evolve_self_train) or candidate A/B regression tests."""
+    """Run Proof-Carrying Self-Train, Proof-Carrying Pareto A/B Gate, or candidate A/B regression tests."""
     _inject_path(_EVOLVE_DIR)
     _inject_path(_CORE_DIR)
+
+    if cfg.evolve_pcc_ab:
+        if cfg.dry_run:
+            return {"mode": "proof_carrying_ab_gate", "dry_run": True}
+        from ab_test import ABTest, evaluate_pcc_ab_promotion
+        from candidates import Candidate, _apply_param_tune
+        from regression_builder import PROTOCOL_DIR, emit_promoted_ab_regression_contract
+
+        cand = cfg.evolve_pcc_candidate
+        if cand is None:
+            cand = Candidate(
+                name="pcc_psi_basin_gamma_1_08",
+                description="Proof-Carrying psi-conductance selectivity enhancement (conductance_gamma = 1.08)",
+                hypothesis="Sharpens psi-aligned basin differentiation with 0 mass-conservation or metric regressions.",
+                change_type="param_tune",
+                target="conductance",
+                parameters={"conductance_gamma": 1.08},
+                sacred_math_impact="none",
+                apply_fn=_apply_param_tune,
+            )
+        ab_runner = ABTest(cand)
+        report = ab_runner.run()
+        gate = evaluate_pcc_ab_promotion(
+            report,
+            cand,
+            lean_approved=True,
+            lean_theorem="AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound",
+        )
+        reg_path: Path | None = None
+        if gate["promoted"] and cfg.sandbox_dir is not None:
+            reg_out = cfg.sandbox_dir / "rsi" / "promoted_ab_regressions.json"
+            cand_outputs: dict[str, dict] = {}
+            for p_name in sorted((report.get("protocols") or {}).keys()):
+                p_file = PROTOCOL_DIR / f"{p_name}.json"
+                if p_file.exists():
+                    cand_outputs[p_name] = ab_runner._run_candidate(json.loads(p_file.read_text(encoding="utf-8")))
+            emit_promoted_ab_regression_contract(
+                cand.to_dict(),
+                cand_outputs,
+                lean_theorem="AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_sound",
+                lean_witness="AMB.Evolve.ProofCarryingABGate.pcc_ab_pareto_promotion_witness",
+                ab_promotion_summary=gate,
+                out_path=reg_out,
+            )
+            reg_path = reg_out
+        if not gate["promoted"]:
+            raise RuntimeError(
+                f"Proof-Carrying Pareto A/B Gate REJECTED candidate '{cand.name}': {gate['rejection_reasons']}"
+            )
+        return {
+            "mode": "proof_carrying_ab_gate",
+            "candidate": cand.name,
+            "promoted": gate["promoted"],
+            "total_improvements": gate["total_improvements"],
+            "total_regressions": gate["total_regressions"],
+            "mass_violation_count": gate["mass_violations"],
+            "regression_contract_path": str(reg_path) if reg_path else None,
+            "any_regress": not gate["promoted"],
+        }
 
     if cfg.neuro_symbolic or cfg.evolve_self_train:
         if cfg.dry_run:
@@ -791,7 +870,7 @@ class PipelineRunner:
         )
         self._save_self_reconfigure_approval_ledger(approval_ledger)
         self_reconfigure_acceptance["approval_ledger"] = {
-            "path": str(_SELF_RECONFIG_APPROVAL_LEDGER),
+            "path": str(self._resolve_approval_ledger_path()),
             "approved_id_count": len(approval_ledger.get("approved_proposal_ids", [])),
             "permanently_blocked_count": len(approval_ledger.get("permanently_blocked_ids", [])),
             "audit_entries": len(approval_ledger.get("run_audit", [])),
@@ -890,6 +969,9 @@ class PipelineRunner:
     # Persistence
     # ------------------------------------------------------------------
 
+    def _resolve_approval_ledger_path(self) -> Path:
+        return self._approval_ledger_path if self.config.sandbox_dir is not None else _SELF_RECONFIG_APPROVAL_LEDGER
+
     def _load_self_reconfigure_approval_ledger(self) -> dict[str, Any]:
         default = {
             "version": 1,
@@ -899,10 +981,11 @@ class PipelineRunner:
             "proposal_outcomes": {},
             "run_audit": [],
         }
-        if not _SELF_RECONFIG_APPROVAL_LEDGER.exists():
+        target_path = self._resolve_approval_ledger_path()
+        if not target_path.exists():
             return default
         try:
-            payload = json.loads(_SELF_RECONFIG_APPROVAL_LEDGER.read_text(encoding="utf-8"))
+            payload = json.loads(target_path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return default
 
@@ -1009,8 +1092,9 @@ class PipelineRunner:
         }
 
     def _save_self_reconfigure_approval_ledger(self, ledger: dict[str, Any]):
-        _SELF_RECONFIG_APPROVAL_LEDGER.parent.mkdir(parents=True, exist_ok=True)
-        _SELF_RECONFIG_APPROVAL_LEDGER.write_text(
+        target_path = self._resolve_approval_ledger_path()
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        target_path.write_text(
             json.dumps(ledger, indent=2, default=str),
             encoding="utf-8",
         )

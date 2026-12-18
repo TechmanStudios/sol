@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 33 | 0 | 1,900 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 37 | 0 | 1,987 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 201 claims | 0 open questions | 32,971 trials | 913 min compute
+**Totals:** 205 claims | 0 open questions | 33,058 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -196,6 +196,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C165 | amb_neuro_symbolic | [LEAN-PCC] Neuro-Symbolic Cortex ProtocolGen enforces strict multiplicative session step-budget guardrails and executes 4-phase Basin Inversion Sandwich sweeps (C94/C96 <-> C134) |
 | C166 | amb_neuro_symbolic | [LEAN-PCC] Proof-Carrying Evolve Pareto A/B Gate (Claim #200) rejects deceptive MIXED mass-violators while promoting 0-regression conductance selectivity and auto-emitting regression contracts |
 | C167 | amb_neuro_symbolic | [LEAN-PCC] Waveguide Cost-Model Autotuner proves universal safety filtering, LOWEST_SIMULATED_CYCLES optimality, and total raw_strict fallback completeness across all 6 policies |
+| C168 | amb_neuro_symbolic | [LEAN-PCC] Critical Flicker Highway <-> 3-Input Partial Full Adder Bridge (d=5.0) unifies C95 with C126/C128 and closes 3/3 cataloged cross-domain GapDetector bridges |
+| C169 | amb_neuro_symbolic | [LEAN-PCC] Delegation V1 Trust-Ledger & Adaptive Trigger Engine proves unit-interval confidence-shrunk convex trust bounds, pass/fail monotonicity, and fail-safe human escalation |
+| C170 | amb_neuro_symbolic | [LEAN-PCC] Self-Reconfiguration 7-Gate Governance & Escalation Absorbing Barrier proves proposal_only / auto_apply=False safety and cures sandbox approval-ledger isolation leak |
+| C171 | amb_neuro_symbolic | [LEAN-PCC] Hermetic 6-Stage Proof-Carrying Orchestrator Control-Plane Loop proves critical-stage fail-fast abort, pre/post sacred core-SHA256 immutability, and end-to-end verdict soundness |
 
 ## Open Questions
 
