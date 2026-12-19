@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-18T17:37:50.335776+00:00",
-  "records": 5724,
-  "runs": 4301,
+  "generated_at": "2026-12-19T04:12:07.947845+00:00",
+  "records": 1943,
+  "runs": 520,
   "experiments": {
     "cortex": {
-      "runs": 3895,
-      "generations": 3895,
+      "runs": 115,
+      "generations": 115,
       "accepted_generations": 81,
-      "acceptance_rate": 0.02079589216944801,
+      "acceptance_rate": 0.7043478260869566,
       "top_runs_by_anchor": [
         {
           "experiment": "cortex",
@@ -152,8 +152,8 @@
       ],
       "by_mode": {
         "dry_run": {
-          "generations": 3813,
-          "runs": 3813,
+          "generations": 34,
+          "runs": 34,
           "accepted_generations": 0,
           "acceptance_rate": 0.0,
           "best_anchor_delta": 0.0,
@@ -174,14 +174,6 @@
           "acceptance_rate": 1.0,
           "best_anchor_delta": 1.0,
           "best_full_delta": 8.0
-        },
-        "pcc_formalization": {
-          "generations": 1,
-          "runs": 1,
-          "accepted_generations": 0,
-          "acceptance_rate": 0.0,
-          "best_anchor_delta": 1.0,
-          "best_full_delta": 2.0
         },
         "unexplored_param": {
           "generations": 2,
@@ -592,10 +584,10 @@
       }
     },
     "self_train": {
-      "runs": 10,
-      "generations": 1139,
+      "runs": 9,
+      "generations": 1138,
       "accepted_generations": 25,
-      "acceptance_rate": 0.021949078138718173,
+      "acceptance_rate": 0.021968365553602813,
       "top_runs_by_anchor": [
         {
           "experiment": "self_train",
@@ -722,28 +714,14 @@
           "latest_anchor_delta": -0.0070024080009710166,
           "latest_full_delta": -0.008851126513126945,
           "latest_reason": "Anchor delta -0.0070 below minimum 0.0050"
-        },
-        {
-          "experiment": "self_train",
-          "source": "local-desktop",
-          "mode": "fast",
-          "run_id": "20260216-163748",
-          "generations": 1,
-          "accepted_generations": 0,
-          "acceptance_rate": 0.0,
-          "best_anchor_delta": -0.0030811599661952904,
-          "best_full_delta": -0.003336340081147804,
-          "latest_anchor_delta": -0.0030811599661952904,
-          "latest_full_delta": -0.003336340081147804,
-          "latest_reason": "Anchor delta -0.0031 below minimum 0.0050"
         }
       ],
       "by_mode": {
         "fast": {
-          "generations": 7,
-          "runs": 3,
+          "generations": 6,
+          "runs": 2,
           "accepted_generations": 2,
-          "acceptance_rate": 0.2857142857142857,
+          "acceptance_rate": 0.3333333333333333,
           "best_anchor_delta": 0.019179729459733674,
           "best_full_delta": 0.018409085983620677
         },
@@ -768,7 +746,7 @@
   },
   "knowledge_domains": {
     "sol_manifold": {
-      "records": 5420,
+      "records": 1639,
       "accepted_generations": 492,
       "experiments": [
         "cortex",
@@ -776,36 +754,8 @@
         "self_train"
       ]
     },
-    "injection:grail": {
-      "records": 3894,
-      "accepted_generations": 81,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "damping": {
-      "records": 3338,
-      "accepted_generations": 73,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "dt": {
-      "records": 1214,
-      "accepted_generations": 32,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "psi_diffusion": {
-      "records": 1181,
-      "accepted_generations": 12,
-      "experiments": [
-        "cortex"
-      ]
-    },
     "policy_adaptation": {
-      "records": 1139,
+      "records": 1138,
       "accepted_generations": 25,
       "experiments": [
         "self_train"
@@ -853,6 +803,20 @@
         "rsi"
       ]
     },
+    "injection:grail": {
+      "records": 114,
+      "accepted_generations": 81,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "damping": {
+      "records": 100,
+      "accepted_generations": 73,
+      "experiments": [
+        "cortex"
+      ]
+    },
     "rho:1": {
       "records": 90,
       "accepted_generations": 90,
@@ -872,6 +836,13 @@
       "accepted_generations": 40,
       "experiments": [
         "dream"
+      ]
+    },
+    "dt": {
+      "records": 39,
+      "accepted_generations": 32,
+      "experiments": [
+        "cortex"
       ]
     },
     "source:cx_20260316_064244": {
@@ -1166,6 +1137,13 @@
       "accepted_generations": 24,
       "experiments": [
         "dream"
+      ]
+    },
+    "psi_diffusion": {
+      "records": 23,
+      "accepted_generations": 12,
+      "experiments": [
+        "cortex"
       ]
     },
     "entropy_band:0p50": {
@@ -34805,27 +34783,6 @@
     }
   },
   "potential_emergence": {
-    "threshold_transition": {
-      "records": 1958,
-      "accepted_generations": 58,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "basin_migration": {
-      "records": 545,
-      "accepted_generations": 30,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "topological_reorganization": {
-      "records": 545,
-      "accepted_generations": 30,
-      "experiments": [
-        "cortex"
-      ]
-    },
     "stable_basin_present": {
       "records": 386,
       "accepted_generations": 386,
@@ -34861,9 +34818,30 @@
         "dream"
       ]
     },
+    "threshold_transition": {
+      "records": 79,
+      "accepted_generations": 58,
+      "experiments": [
+        "cortex"
+      ]
+    },
     "stable_replay": {
       "records": 77,
       "accepted_generations": 77,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "basin_migration": {
+      "records": 30,
+      "accepted_generations": 30,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "topological_reorganization": {
+      "records": 30,
+      "accepted_generations": 30,
       "experiments": [
         "cortex"
       ]
@@ -34905,39 +34883,11 @@
     }
   },
   "unknown_mechanics": {
-    "mechanistic_gap": {
-      "records": 3264,
-      "accepted_generations": 62,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "unknown_mechanics": {
-      "records": 2149,
-      "accepted_generations": 56,
-      "experiments": [
-        "cortex"
-      ]
-    },
     "rejected_candidate": {
-      "records": 1114,
+      "records": 1113,
       "accepted_generations": 0,
       "experiments": [
         "self_train"
-      ]
-    },
-    "open_question": {
-      "records": 549,
-      "accepted_generations": 34,
-      "experiments": [
-        "cortex"
-      ]
-    },
-    "unmapped_regime": {
-      "records": 545,
-      "accepted_generations": 30,
-      "experiments": [
-        "cortex"
       ]
     },
     "decay_dominant": {
@@ -34961,18 +34911,39 @@
         "dream"
       ]
     },
+    "mechanistic_gap": {
+      "records": 77,
+      "accepted_generations": 62,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "unknown_mechanics": {
+      "records": 65,
+      "accepted_generations": 56,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "open_question": {
+      "records": 34,
+      "accepted_generations": 34,
+      "experiments": [
+        "cortex"
+      ]
+    },
+    "unmapped_regime": {
+      "records": 30,
+      "accepted_generations": 30,
+      "experiments": [
+        "cortex"
+      ]
+    },
     "phase2_regression": {
       "records": 3,
       "accepted_generations": 0,
       "experiments": [
         "resonance"
-      ]
-    },
-    "observed_anomalies": {
-      "records": 1,
-      "accepted_generations": 0,
-      "experiments": [
-        "cortex"
       ]
     }
   }

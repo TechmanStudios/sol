@@ -1,6 +1,6 @@
 # Dream Findings — Consolidated
 
-Generated: 2026-12-18T17:37:50.831803+00:00
+Generated: 2026-12-19T04:12:08.420158+00:00
 
 Findings stable across multiple nights or source cortex sessions, eligible as proof-packet candidates. Each row links back to the originating dream session ids under `data/dream_sessions/`.
 

@@ -1,81 +1,12 @@
 {
   "meta": {
     "version": 2,
-    "last_compacted": "2026-12-18T04:11:52.005673+00:00",
-    "trace_count": 5909,
-    "pruned_low_confidence": 135,
-    "quarantined_hallucinations": 55
+    "last_compacted": "2026-12-19T04:12:07.581617+00:00",
+    "trace_count": 13505,
+    "pruned_low_confidence": 283,
+    "quarantined_hallucinations": 27
   },
   "nodes": [
-    {
-      "id": 1128,
-      "label": "basin:1:1,1126,1122,1123,1111:0.7",
-      "group": "memory",
-      "source_session": "DS-20260515-052418",
-      "source_hypothesis": "H-002",
-      "confidence": 0.3199999999999994,
-      "created_at": "2026-05-15T05:25:46.697451+00:00",
-      "last_reinforced": "2026-05-21T05:32:34.850725+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1126,1122,1123,1111:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 34
-    },
-    {
-      "id": 1141,
-      "label": "basin:1:1,1139,1140,1136,1126:0.7",
-      "group": "memory",
-      "source_session": "DS-20260527-053500",
-      "source_hypothesis": "H-002",
-      "confidence": 0.5599999999999996,
-      "created_at": "2026-05-27T05:36:21.753535+00:00",
-      "last_reinforced": "2026-06-01T05:47:12.412571+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1139,1140,1136,1126:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 22
-    },
-    {
-      "id": 1155,
-      "label": "basin:1:1,1154,1153,1139,1140:0.7",
-      "group": "memory",
-      "source_session": "DS-20260608-080225",
-      "source_hypothesis": "H-003",
-      "confidence": 0.9199999999999999,
-      "created_at": "2026-06-08T08:04:00.805980+00:00",
-      "last_reinforced": "2026-06-16T06:00:07.825380+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1154,1153,1139,1140:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 4
-    },
     {
       "id": 1166,
       "label": "amb_theorem:amb_pcc_omega_csm_pml_carrier_relocation_genesis_omega_csm_pml_carrier_relocation_v1",
@@ -107,7 +38,7 @@
       "group": "memory",
       "source_session": "DS-20261216-223047",
       "source_hypothesis": "H-001",
-      "confidence": 0.5800000000000001,
+      "confidence": 0.56,
       "created_at": "2026-12-16T22:30:57.273113+00:00",
       "last_reinforced": "2026-12-16T22:30:57.273113+00:00",
       "decay_rate": 0.02,
@@ -122,7 +53,7 @@
       "psi_bias": 0.0,
       "semanticMass": 1.0,
       "semanticMass0": 1.0,
-      "miss_count": 1
+      "miss_count": 2
     },
     {
       "id": 1170,
@@ -2008,7 +1939,7 @@
       "group": "memory",
       "source_session": "DS-20261217-185623",
       "source_hypothesis": "H-001",
-      "confidence": 0.6000000000000001,
+      "confidence": 0.5800000000000001,
       "created_at": "2026-12-17T18:56:27.488338+00:00",
       "last_reinforced": "2026-12-17T18:56:27.488338+00:00",
       "decay_rate": 0.02,
@@ -2023,7 +1954,7 @@
       "psi_bias": 0.0,
       "semanticMass": 1.0,
       "semanticMass0": 1.0,
-      "miss_count": 0,
+      "miss_count": 1,
       "custom_mass": null,
       "r_bias": 0.0,
       "z_bias": 0.0,
@@ -2047,7 +1978,7 @@
       "group": "memory",
       "source_session": "DS-20261217-185623",
       "source_hypothesis": "H-002",
-      "confidence": 0.6000000000000001,
+      "confidence": 0.5800000000000001,
       "created_at": "2026-12-17T18:56:27.489339+00:00",
       "last_reinforced": "2026-12-17T18:56:27.489339+00:00",
       "decay_rate": 0.02,
@@ -2062,7 +1993,7 @@
       "psi_bias": 0.0,
       "semanticMass": 1.0,
       "semanticMass0": 1.0,
-      "miss_count": 0,
+      "miss_count": 1,
       "custom_mass": null,
       "r_bias": 0.0,
       "z_bias": 0.0,
@@ -2086,13 +2017,190 @@
       "group": "memory",
       "source_session": "DS-20261217-185623",
       "source_hypothesis": "H-002",
-      "confidence": 0.6000000000000001,
+      "confidence": 0.5800000000000001,
       "created_at": "2026-12-17T18:56:27.490340+00:00",
       "last_reinforced": "2026-12-17T18:56:27.490340+00:00",
       "decay_rate": 0.02,
       "tags": [
         "basin:7:7,31,2,138,48:0.9",
         "rhoMax:7",
+        "entropy:0.9"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 1,
+      "custom_mass": null,
+      "r_bias": 0.0,
+      "z_bias": 0.0,
+      "W_r": 0.0,
+      "U_r": 0.0,
+      "b_r": 10.0,
+      "W_z": 0.0,
+      "U_z": 0.0,
+      "b_z": 10.0,
+      "tonic_rho": 0.0,
+      "is_stellar": false,
+      "is_battery": false,
+      "b_state": 1,
+      "ensemble_id": "",
+      "lean_theorem": "",
+      "lean_witness": ""
+    },
+    {
+      "id": 1347,
+      "label": "basin:1:1,1338,1341,1342,1346:0.7",
+      "group": "memory",
+      "source_session": "DS-20261123-062824",
+      "source_hypothesis": "H-002",
+      "confidence": 0.13999999999999974,
+      "created_at": "2026-11-23T06:29:23.799228+00:00",
+      "last_reinforced": "2026-11-24T04:13:28.522271+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1338,1341,1342,1346:0.7",
+        "rhoMax:1",
+        "entropy:0.7"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 28
+    },
+    {
+      "id": 1352,
+      "label": "basin:1:1,1341,1338,1349,1342:0.7",
+      "group": "memory",
+      "source_session": "DS-20261128-041050",
+      "source_hypothesis": "H-002",
+      "confidence": 0.23999999999999969,
+      "created_at": "2026-11-28T04:12:46.687132+00:00",
+      "last_reinforced": "2026-11-30T04:14:05.344195+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1341,1338,1349,1342:0.7",
+        "rhoMax:1",
+        "entropy:0.7"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 22
+    },
+    {
+      "id": 1371,
+      "label": "basin:1:1,1370,1368,1362,1364:0.7",
+      "group": "memory",
+      "source_session": "DS-20261214-063344",
+      "source_hypothesis": "H-001",
+      "confidence": 0.5,
+      "created_at": "2026-12-14T06:34:33.022398+00:00",
+      "last_reinforced": "2026-12-14T06:34:33.022398+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1370,1368,1362,1364:0.7",
+        "rhoMax:1",
+        "entropy:0.7"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 5
+    },
+    {
+      "id": 1372,
+      "label": "basin:1:1,1370,1371,1368,1362:0.7",
+      "group": "memory",
+      "source_session": "DS-20261215-041247",
+      "source_hypothesis": "H-001",
+      "confidence": 0.88,
+      "created_at": "2026-12-15T04:14:16.914375+00:00",
+      "last_reinforced": "2026-12-18T04:11:51.626598+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1370,1371,1368,1362:0.7",
+        "rhoMax:1",
+        "entropy:0.7"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 1
+    },
+    {
+      "id": 1373,
+      "label": "basin:1:1,1370,1371,1368,1362:0.8",
+      "group": "memory",
+      "source_session": "DS-20261216-040956",
+      "source_hypothesis": "H-001",
+      "confidence": 0.66,
+      "created_at": "2026-12-16T04:11:26.334281+00:00",
+      "last_reinforced": "2026-12-17T04:12:21.689793+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1370,1371,1368,1362:0.8",
+        "rhoMax:1",
+        "entropy:0.8"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 2
+    },
+    {
+      "id": 1375,
+      "label": "basin:1:1,1371,1370,1368,1362:0.7",
+      "group": "memory",
+      "source_session": "DS-20261218-040952",
+      "source_hypothesis": "H-001",
+      "confidence": 0.5800000000000001,
+      "created_at": "2026-12-18T04:11:51.626707+00:00",
+      "last_reinforced": "2026-12-18T04:11:51.626707+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:1:1,1371,1370,1368,1362:0.7",
+        "rhoMax:1",
+        "entropy:0.7"
+      ],
+      "rho": 0.0,
+      "p": 0.0,
+      "psi": 0.0,
+      "psi_bias": 0.0,
+      "semanticMass": 1.0,
+      "semanticMass0": 1.0,
+      "miss_count": 1
+    },
+    {
+      "id": 1376,
+      "label": "basin:132:132,118,43,91,73:0.9",
+      "group": "memory",
+      "source_session": "DS-20261219-040958",
+      "source_hypothesis": "H-001",
+      "confidence": 0.6000000000000001,
+      "created_at": "2026-12-19T04:12:07.359406+00:00",
+      "last_reinforced": "2026-12-19T04:12:07.359406+00:00",
+      "decay_rate": 0.02,
+      "tags": [
+        "basin:132:132,118,43,91,73:0.9",
+        "rhoMax:132",
         "entropy:0.9"
       ],
       "rho": 0.0,
@@ -2120,17 +2228,17 @@
       "lean_witness": ""
     },
     {
-      "id": 1347,
-      "label": "basin:1:1,1338,1341,1342,1346:0.7",
+      "id": 1377,
+      "label": "basin:1:1,132,118,126,104:0.7",
       "group": "memory",
-      "source_session": "DS-20261123-062824",
-      "source_hypothesis": "H-002",
-      "confidence": 0.15999999999999973,
-      "created_at": "2026-11-23T06:29:23.799228+00:00",
-      "last_reinforced": "2026-11-24T04:13:28.522271+00:00",
+      "source_session": "DS-20261219-040958",
+      "source_hypothesis": "H-003",
+      "confidence": 0.6000000000000001,
+      "created_at": "2026-12-19T04:12:07.360294+00:00",
+      "last_reinforced": "2026-12-19T04:12:07.360294+00:00",
       "decay_rate": 0.02,
       "tags": [
-        "basin:1:1,1338,1341,1342,1346:0.7",
+        "basin:1:1,132,118,126,104:0.7",
         "rhoMax:1",
         "entropy:0.7"
       ],
@@ -2140,114 +2248,38 @@
       "psi_bias": 0.0,
       "semanticMass": 1.0,
       "semanticMass0": 1.0,
-      "miss_count": 27
+      "miss_count": 0,
+      "custom_mass": null,
+      "r_bias": 0.0,
+      "z_bias": 0.0,
+      "W_r": 0.0,
+      "U_r": 0.0,
+      "b_r": 10.0,
+      "W_z": 0.0,
+      "U_z": 0.0,
+      "b_z": 10.0,
+      "tonic_rho": 0.0,
+      "is_stellar": false,
+      "is_battery": false,
+      "b_state": 1,
+      "ensemble_id": "",
+      "lean_theorem": "",
+      "lean_witness": ""
     },
     {
-      "id": 1352,
-      "label": "basin:1:1,1341,1338,1349,1342:0.7",
+      "id": 1378,
+      "label": "basin:1:1,132,118,126,104:0.5",
       "group": "memory",
-      "source_session": "DS-20261128-041050",
-      "source_hypothesis": "H-002",
-      "confidence": 0.2599999999999997,
-      "created_at": "2026-11-28T04:12:46.687132+00:00",
-      "last_reinforced": "2026-11-30T04:14:05.344195+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1341,1338,1349,1342:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 21
-    },
-    {
-      "id": 1371,
-      "label": "basin:1:1,1370,1368,1362,1364:0.7",
-      "group": "memory",
-      "source_session": "DS-20261214-063344",
-      "source_hypothesis": "H-001",
-      "confidence": 0.52,
-      "created_at": "2026-12-14T06:34:33.022398+00:00",
-      "last_reinforced": "2026-12-14T06:34:33.022398+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1370,1368,1362,1364:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 4
-    },
-    {
-      "id": 1372,
-      "label": "basin:1:1,1370,1371,1368,1362:0.7",
-      "group": "memory",
-      "source_session": "DS-20261215-041247",
-      "source_hypothesis": "H-001",
-      "confidence": 0.9,
-      "created_at": "2026-12-15T04:14:16.914375+00:00",
-      "last_reinforced": "2026-12-18T04:11:51.626598+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1370,1371,1368,1362:0.7",
-        "rhoMax:1",
-        "entropy:0.7"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 0
-    },
-    {
-      "id": 1373,
-      "label": "basin:1:1,1370,1371,1368,1362:0.8",
-      "group": "memory",
-      "source_session": "DS-20261216-040956",
-      "source_hypothesis": "H-001",
-      "confidence": 0.68,
-      "created_at": "2026-12-16T04:11:26.334281+00:00",
-      "last_reinforced": "2026-12-17T04:12:21.689793+00:00",
-      "decay_rate": 0.02,
-      "tags": [
-        "basin:1:1,1370,1371,1368,1362:0.8",
-        "rhoMax:1",
-        "entropy:0.8"
-      ],
-      "rho": 0.0,
-      "p": 0.0,
-      "psi": 0.0,
-      "psi_bias": 0.0,
-      "semanticMass": 1.0,
-      "semanticMass0": 1.0,
-      "miss_count": 1
-    },
-    {
-      "id": 1375,
-      "label": "basin:1:1,1371,1370,1368,1362:0.7",
-      "group": "memory",
-      "source_session": "DS-20261218-040952",
+      "source_session": "DS-20261219-040958",
       "source_hypothesis": "H-001",
       "confidence": 0.6000000000000001,
-      "created_at": "2026-12-18T04:11:51.626707+00:00",
-      "last_reinforced": "2026-12-18T04:11:51.626707+00:00",
+      "created_at": "2026-12-19T04:12:07.360890+00:00",
+      "last_reinforced": "2026-12-19T04:12:07.360890+00:00",
       "decay_rate": 0.02,
       "tags": [
-        "basin:1:1,1371,1370,1368,1362:0.7",
+        "basin:1:1,132,118,126,104:0.5",
         "rhoMax:1",
-        "entropy:0.7"
+        "entropy:0.5"
       ],
       "rho": 0.0,
       "p": 0.0,
@@ -2255,34 +2287,26 @@
       "psi_bias": 0.0,
       "semanticMass": 1.0,
       "semanticMass0": 1.0,
-      "miss_count": 0
+      "miss_count": 0,
+      "custom_mass": null,
+      "r_bias": 0.0,
+      "z_bias": 0.0,
+      "W_r": 0.0,
+      "U_r": 0.0,
+      "b_r": 10.0,
+      "W_z": 0.0,
+      "U_z": 0.0,
+      "b_z": 10.0,
+      "tonic_rho": 0.0,
+      "is_stellar": false,
+      "is_battery": false,
+      "b_state": 1,
+      "ensemble_id": "",
+      "lean_theorem": "",
+      "lean_witness": ""
     }
   ],
   "edges": [
-    {
-      "from_id": 1128,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20260515-052418",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1141,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20260527-053500",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1155,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20260608-080225",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
     {
       "from_id": 1166,
       "to_id": 1,
@@ -2297,6 +2321,1190 @@
       "w0": 0.18000000000000002,
       "kind": "memory",
       "source_session": "DS-20261216-223047",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1170,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260622-055724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1171,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260622-082056",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1172,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260623-052718",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1173,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260624-052602",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1173,
+      "to_id": 1171,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260624-052602",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1174,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260625-052718",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1175,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260626-053221",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1176,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260627-052252",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1176,
+      "to_id": 1175,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260627-052252",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1177,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260628-053612",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1177,
+      "to_id": 1175,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260628-053612",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1178,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260629-054154",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1179,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260629-080304",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1179,
+      "to_id": 1178,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260629-080304",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1180,
+      "to_id": 1175,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260630-052918",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1180,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260630-052918",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1180,
+      "to_id": 1178,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260630-052918",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1181,
+      "to_id": 1175,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260701-053922",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1181,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260701-053922",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1181,
+      "to_id": 1178,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260701-053922",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1182,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260702-052411",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1182,
+      "to_id": 1178,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260702-052411",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1183,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260703-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1183,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260703-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1184,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260704-052025",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1184,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260704-052025",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1185,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260705-052330",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1185,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260705-052330",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1186,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-053155",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1186,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-053155",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1186,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-053155",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1187,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-074813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1187,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-074813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1187,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260706-074813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1188,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260707-052350",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1188,
+      "to_id": 1187,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260707-052350",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1188,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260707-052350",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1189,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260708-050827",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1189,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260708-050827",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1189,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260708-050827",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1190,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260709-052537",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1190,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260709-052537",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1190,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260709-052537",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1191,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260710-052403",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1191,
+      "to_id": 1187,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260710-052403",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1191,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260710-052403",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1192,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260711-050619",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1192,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260711-050619",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1192,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260711-050619",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1193,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260712-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1193,
+      "to_id": 1179,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260712-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1193,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260712-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1194,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-051407",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1194,
+      "to_id": 1187,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-051407",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1194,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-051407",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1195,
+      "to_id": 1194,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-072004",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1195,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-072004",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1195,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-072004",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1195,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260713-072004",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1196,
+      "to_id": 1195,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260714-050400",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1196,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260714-050400",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1196,
+      "to_id": 1182,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260714-050400",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1197,
+      "to_id": 1195,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260715-050359",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1197,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260715-050359",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1197,
+      "to_id": 1183,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260715-050359",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1198,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260716-050602",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1198,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260716-050602",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1199,
+      "to_id": 1198,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260717-050638",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1199,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260717-050638",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1199,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260717-050638",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1200,
+      "to_id": 1199,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260718-050133",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1200,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260718-050133",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1200,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260718-050133",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1201,
+      "to_id": 1200,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260719-050731",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1201,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260719-050731",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1201,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260719-050731",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1202,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260720-051743",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1202,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260720-051743",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1203,
+      "to_id": 1202,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260720-071830",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1203,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260720-071830",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1203,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260720-071830",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1204,
+      "to_id": 1201,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260721-050802",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1204,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260721-050802",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1204,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260721-050802",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1205,
+      "to_id": 1203,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260722-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1205,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260722-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1205,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260722-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1206,
+      "to_id": 1205,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260723-050818",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1206,
+      "to_id": 1203,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260723-050818",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1206,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260723-050818",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1206,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260723-050818",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1207,
+      "to_id": 1206,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260724-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1207,
+      "to_id": 1205,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260724-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1207,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260724-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1207,
+      "to_id": 1195,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260724-050724",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1208,
+      "to_id": 1207,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260725-050700",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1208,
+      "to_id": 1205,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260725-050700",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1208,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260725-050700",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1208,
+      "to_id": 1197,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260725-050700",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1209,
+      "to_id": 1208,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260726-051120",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1209,
+      "to_id": 1205,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260726-051120",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1209,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260726-051120",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1209,
+      "to_id": 1195,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260726-051120",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1210,
+      "to_id": 1208,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1210,
+      "to_id": 1205,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1210,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1210,
+      "to_id": 1194,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-052121",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1211,
+      "to_id": 1208,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-072314",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1211,
+      "to_id": 1210,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-072314",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1211,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260727-072314",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1212,
+      "to_id": 1208,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260728-050703",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1212,
+      "to_id": 1210,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260728-050703",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1212,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260728-050703",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1213,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260729-050809",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1213,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260729-050809",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1214,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260730-050559",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1214,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260730-050559",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1215,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260731-051407",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1216,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260801-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1216,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260801-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1216,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260801-050829",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1217,
+      "to_id": 1216,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260802-050813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1217,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260802-050813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1217,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260802-050813",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1218,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-051746",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1218,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-051746",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1218,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-051746",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1219,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-072234",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1219,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-072234",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1219,
+      "to_id": 1213,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260803-072234",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1220,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260804-050716",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1220,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260804-050716",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1221,
+      "to_id": 1210,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260805-050637",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1222,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260806-050640",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1223,
+      "to_id": 1216,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260807-044155",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1224,
+      "to_id": 1212,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260808-042548",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1224,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260808-042548",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1229,
+      "to_id": 1216,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260812-043651",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1230,
+      "to_id": 1210,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260813-043859",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1230,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261217-185623",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1231,
+      "to_id": 1211,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20260814-043659",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1347,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261123-062824",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1352,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261128-041050",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1371,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261214-063344",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1372,
+      "to_id": 1371,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261215-041247",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1372,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261215-041247",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1373,
+      "to_id": 1371,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261216-040956",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1373,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261216-040956",
       "rationale": "Stable attractor discovered in dream replay (stability=3)"
     },
     {
@@ -3157,14 +4365,6 @@
     },
     {
       "from_id": 1230,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261217-185623",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1230,
       "to_id": 132,
       "w0": 0.18000000000000002,
       "kind": "memory",
@@ -3204,62 +4404,6 @@
       "rationale": "Stable attractor discovered in dream replay (stability=3)"
     },
     {
-      "from_id": 1347,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261123-062824",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1352,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261128-041050",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1371,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261214-063344",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1372,
-      "to_id": 1371,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261215-041247",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1372,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261215-041247",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1373,
-      "to_id": 1371,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261216-040956",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
-      "from_id": 1373,
-      "to_id": 1,
-      "w0": 0.18000000000000002,
-      "kind": "memory",
-      "source_session": "DS-20261216-040956",
-      "rationale": "Stable attractor discovered in dream replay (stability=3)"
-    },
-    {
       "from_id": 1375,
       "to_id": 1371,
       "w0": 0.18000000000000002,
@@ -3273,8 +4417,80 @@
       "w0": 0.18000000000000002,
       "kind": "memory",
       "source_session": "DS-20261218-040952",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1376,
+      "to_id": 132,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1376,
+      "to_id": 118,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1376,
+      "to_id": 43,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1377,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1377,
+      "to_id": 132,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1377,
+      "to_id": 118,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1378,
+      "to_id": 1,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1378,
+      "to_id": 132,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
+      "rationale": "Stable attractor discovered in dream replay (stability=3)"
+    },
+    {
+      "from_id": 1378,
+      "to_id": 118,
+      "w0": 0.18000000000000002,
+      "kind": "memory",
+      "source_session": "DS-20261219-040958",
       "rationale": "Stable attractor discovered in dream replay (stability=3)"
     }
   ],
-  "id_counter": 1376
+  "id_counter": 1379
 }

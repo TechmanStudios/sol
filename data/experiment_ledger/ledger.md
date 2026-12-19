@@ -1,20 +1,19 @@
 # Experiment Ledger
 
-Generated: 2026-12-18T17:37:50.335776+00:00
-Records: 5724 | Runs: 4301
+Generated: 2026-12-19T04:12:07.947845+00:00
+Records: 1943 | Runs: 520
 
 ## cortex
 
-- Runs: 3895 | Generations: 3895 | Accepted: 81 | Acceptance: 2.08%
+- Runs: 115 | Generations: 115 | Accepted: 81 | Acceptance: 70.43%
 
 ### Modes
 
 | Mode | Runs | Gens | Accepted | Acceptance | Best dA | Best dF |
 |---|---:|---:|---:|---:|---:|---:|
-| dry_run | 3813 | 3813 | 0 | 0.00% | 0.0000 | 3.0000 |
+| dry_run | 34 | 34 | 0 | 0.00% | 0.0000 | 3.0000 |
 | mixed | 1 | 1 | 1 | 100.00% | 1.0000 | 8.0000 |
 | open_question | 33 | 33 | 33 | 100.00% | 1.0000 | 8.0000 |
-| pcc_formalization | 1 | 1 | 0 | 0.00% | 1.0000 | 2.0000 |
 | unexplored_param | 2 | 2 | 2 | 100.00% | 1.0000 | 4.0000 |
 | unfalsified | 1 | 1 | 1 | 100.00% | 1.0000 | 1.0000 |
 | unpromoted | 43 | 43 | 43 | 100.00% | 1.0000 | 5.0000 |
@@ -107,13 +106,13 @@ Records: 5724 | Runs: 4301
 
 ## self_train
 
-- Runs: 10 | Generations: 1139 | Accepted: 25 | Acceptance: 2.19%
+- Runs: 9 | Generations: 1138 | Accepted: 25 | Acceptance: 2.20%
 
 ### Modes
 
 | Mode | Runs | Gens | Accepted | Acceptance | Best dA | Best dF |
 |---|---:|---:|---:|---:|---:|---:|
-| fast | 3 | 7 | 2 | 28.57% | 0.0192 | 0.0184 |
+| fast | 2 | 6 | 2 | 33.33% | 0.0192 | 0.0184 |
 | full | 3 | 1103 | 21 | 1.90% | 0.1789 | 0.1191 |
 | overnight | 4 | 29 | 2 | 6.90% | 0.0141 | 0.0110 |
 
@@ -130,27 +129,25 @@ Records: 5724 | Runs: 4301
 | github-actions | overnight | 22053054662 | 10 | 0.0042 | -0.0027 | -0.0035 |
 | github-actions | overnight | 22052842191 | 3 | 0.0023 | -0.0043 | -0.0073 |
 | github-actions | overnight | 22085408552 | 3 | -0.0025 | -0.0070 | -0.0089 |
-| local-desktop | fast | 20260216-163748 | 1 | -0.0031 | -0.0031 | -0.0033 |
 
 ## Knowledge Domains
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| sol_manifold | 5420 | 492 | cortex, dream, self_train |
-| injection:grail | 3894 | 81 | cortex |
-| damping | 3338 | 73 | cortex |
-| dt | 1214 | 32 | cortex |
-| psi_diffusion | 1181 | 12 | cortex |
-| policy_adaptation | 1139 | 25 | self_train |
+| sol_manifold | 1639 | 492 | cortex, dream, self_train |
+| policy_adaptation | 1138 | 25 | self_train |
 | dream_replay | 386 | 386 | dream |
 | entropy_band:0p90 | 379 | 379 | dream |
 | adaptive_rsi | 297 | 172 | rsi |
 | entropy_band:0p70 | 264 | 264 | dream |
 | entropy_band:0p80 | 186 | 186 | dream |
 | open_questions | 136 | 11 | rsi |
+| injection:grail | 114 | 81 | cortex |
+| damping | 100 | 73 | cortex |
 | rho:1 | 90 | 90 | dream |
 | entropy_band:0p60 | 43 | 43 | dream |
 | source:cx_20260615_081845 | 40 | 40 | dream |
+| dt | 39 | 32 | cortex |
 | source:cx_20260316_064244 | 38 | 38 | dream |
 | source:cx_20260323_063706 | 38 | 38 | dream |
 | source:cx_20260330_064835 | 38 | 38 | dream |
@@ -193,6 +190,7 @@ Records: 5724 | Runs: 4301
 | source:cx_20260217_013501 | 30 | 30 | dream |
 | source:cx_20261123_062706 | 28 | 28 | dream |
 | source:cx_20260216_063358 | 24 | 24 | dream |
+| psi_diffusion | 23 | 12 | cortex |
 | entropy_band:0p50 | 21 | 21 | dream |
 | source:cx_20261130_062752 | 21 | 21 | dream |
 | entropy_band:0p10 | 20 | 20 | dream |
@@ -5003,15 +5001,15 @@ Records: 5724 | Runs: 4301
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| threshold_transition | 1958 | 58 | cortex |
-| basin_migration | 545 | 30 | cortex |
-| topological_reorganization | 545 | 30 | cortex |
 | stable_basin_present | 386 | 386 | dream |
 | new_basin_discovered | 385 | 385 | dream |
 | dominant_rho_persistent | 159 | 159 | dream |
 | basin_reinforced | 115 | 115 | dream |
 | high_replay_yield | 81 | 81 | dream |
+| threshold_transition | 79 | 58 | cortex |
 | stable_replay | 77 | 77 | cortex |
+| basin_migration | 30 | 30 | cortex |
+| topological_reorganization | 30 | 30 | cortex |
 | accepted_candidate | 25 | 25 | self_train |
 | fitness_gain | 6 | 6 | rsi |
 | high_resonance | 4 | 3 | resonance |
@@ -5022,13 +5020,12 @@ Records: 5724 | Runs: 4301
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| mechanistic_gap | 3264 | 62 | cortex |
-| unknown_mechanics | 2149 | 56 | cortex |
-| rejected_candidate | 1114 | 0 | self_train |
-| open_question | 549 | 34 | cortex |
-| unmapped_regime | 545 | 30 | cortex |
+| rejected_candidate | 1113 | 0 | self_train |
 | decay_dominant | 380 | 380 | dream |
 | cycle_error | 125 | 0 | rsi |
 | entropy_band_drift | 119 | 119 | dream |
+| mechanistic_gap | 77 | 62 | cortex |
+| unknown_mechanics | 65 | 56 | cortex |
+| open_question | 34 | 34 | cortex |
+| unmapped_regime | 30 | 30 | cortex |
 | phase2_regression | 3 | 0 | resonance |
-| observed_anomalies | 1 | 0 | cortex |
