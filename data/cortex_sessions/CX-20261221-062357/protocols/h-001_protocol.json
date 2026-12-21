@@ -1,0 +1,36 @@
+{
+  "seriesName": "h-001",
+  "question": "Does headless RK4/Euler execution confirm CL-1 (CL-1 (Robust): Baseline restore is non-negotiable for comparability \u2014 no proof packet foun) across damping=[0.5, 5.0, 20.0]?",
+  "invariants": {
+    "dt": 0.12,
+    "c_press": 0.1,
+    "rng_seed": 42
+  },
+  "injections": [
+    {
+      "label": "grail",
+      "amount": 50
+    }
+  ],
+  "steps": 60,
+  "reps": 1,
+  "baseline": "fresh",
+  "metrics_every": 1,
+  "outputs": {
+    "summary_csv": true,
+    "trace_csv": true,
+    "run_bundle_md": true
+  },
+  "falsifiers": [
+    "CL-1 fails deterministic reproducibility across damping=[0.5, 5.0, 20.0]",
+    "MemoryOverlay introduces parasitic id>=1000 basin hijack during probe"
+  ],
+  "notes": "PCC formalization candidate for CL-1",
+  "knobs": {
+    "damping": [
+      0.5,
+      5.0,
+      20.0
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{"ts": "2026-12-21T06:23:57.563363Z", "event": "session_start", "session_id": "CX-20261221-062357", "config": {"max_protocols": "3", "max_total_steps": "100000", "gap_type_filter": "None", "dry_run": "False", "out_dir": "/home/runner/work/sol/sol/data/cortex_sessions", "strict_guardrails": "True", "verbose": "True", "use_memory_overlay": "False", "emit_pcc_candidates": "False", "use_llm_hypotheses": "True"}}
+{"ts": "2026-12-21T06:23:58.718104Z", "event": "meta_gap_prioritized", "top_gap": "unpromoted:CL-1", "boosted_priority": 4.7138}
+{"ts": "2026-12-21T06:23:58.736030Z", "event": "knowledge_scan", "total_gaps": 807, "by_type": {"unpromoted": 6, "unfalsified": 4, "replication": 396, "unexplored_param": 4, "open_question": 225, "pcc_formalization": 99, "weak_evidence": 72, "headless_baseline": 1}}
+{"ts": "2026-12-21T06:23:58.936624Z", "event": "gap_selected", "gap_id": "unpromoted:CL-1", "gap_type": "unpromoted", "priority": 2, "description": "CL-1 (Robust): Baseline restore is non-negotiable for comparability \u2014 no proof packet found"}
+{"ts": "2026-12-21T06:23:58.938675Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-1", "memory_context": "Memory nodes: 81 | Memory edges: 309 | Avg confidence: 0.837 | Tags: amb_domain(24), amb_hippocampal_ensemble(28), amb_kind(24), amb_theorem(24), basin(25), ca3_deep_phase_interneuron(12), ca3_engram_"}
+{"ts": "2026-12-21T06:23:58.938908Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-1", "template": "pcc_formalization_probe"}
+{"ts": "2026-12-21T06:23:58.938985Z", "event": "hypothesis_generated", "hypothesis_id": "H-001", "template": "pcc_formalization_probe", "question": "Does headless RK4/Euler execution confirm CL-1 (CL-1 (Robust): Baseline restore is non-negotiable for comparability \u2014 no"}
+{"ts": "2026-12-21T06:23:58.939552Z", "event": "hypothesis_augmented", "hypothesis_id": "H-001", "memory_falsifiers": 2}
+{"ts": "2026-12-21T06:23:58.939981Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261221-062357/protocols/h-001_protocol.json"}
+{"ts": "2026-12-21T06:23:58.961519Z", "event": "execution_start", "hypothesis_id": "H-001", "series": "h-001"}
+{"ts": "2026-12-21T06:24:00.746552Z", "event": "execution_complete", "hypothesis_id": "H-001", "elapsed_sec": 1.78, "sanity_passed": true, "anomalies": [], "total_session_steps": 180}
+{"ts": "2026-12-21T06:24:00.746764Z", "event": "meta_recorded", "hypothesis_id": "H-001", "template": "pcc_formalization_probe", "gap_type": "unpromoted"}
+{"ts": "2026-12-21T06:24:00.750000Z", "event": "memory_trace_added", "hypothesis_id": "H-001", "conditions": 3}
+{"ts": "2026-12-21T06:24:00.936692Z", "event": "gap_selected", "gap_id": "unpromoted:CL-2", "gap_type": "unpromoted", "priority": 2, "description": "CL-2 (Supported): Degree-power anchored CapLaw generalizes beyond superhubs and is dt-robust at coarse scale \u2014 no proof "}
+{"ts": "2026-12-21T06:24:00.938574Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-2", "memory_context": "Memory nodes: 81 | Memory edges: 309 | Avg confidence: 0.837 | Tags: amb_domain(24), amb_hippocampal_ensemble(28), amb_kind(24), amb_theorem(24), basin(25), ca3_deep_phase_interneuron(12), ca3_engram_"}
+{"ts": "2026-12-21T06:24:00.938764Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-2", "template": "pcc_formalization_probe"}
+{"ts": "2026-12-21T06:24:00.938808Z", "event": "hypothesis_generated", "hypothesis_id": "H-002", "template": "parameter_sweep", "question": "How does damping affect entropy, flux, and mass over 200 steps?"}
+{"ts": "2026-12-21T06:24:00.939173Z", "event": "hypothesis_augmented", "hypothesis_id": "H-002", "memory_falsifiers": 2}
+{"ts": "2026-12-21T06:24:00.939420Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261221-062357/protocols/h-002_protocol.json"}
+{"ts": "2026-12-21T06:24:00.939458Z", "event": "execution_start", "hypothesis_id": "H-002", "series": "h-002"}
+{"ts": "2026-12-21T06:24:12.987486Z", "event": "execution_complete", "hypothesis_id": "H-002", "elapsed_sec": 12.05, "sanity_passed": true, "anomalies": [], "total_session_steps": 2580}
+{"ts": "2026-12-21T06:24:12.987694Z", "event": "meta_recorded", "hypothesis_id": "H-002", "template": "parameter_sweep", "gap_type": "unpromoted"}
+{"ts": "2026-12-21T06:24:12.991853Z", "event": "memory_trace_added", "hypothesis_id": "H-002", "conditions": 4}
+{"ts": "2026-12-21T06:24:13.177965Z", "event": "gap_selected", "gap_id": "unpromoted:CL-3", "gap_type": "unpromoted", "priority": 2, "description": "CL-3 (Robust): The system exhibits metastability; dt compresses time-to-failure into runaway mean-pressure basins \u2014 no p"}
+{"ts": "2026-12-21T06:24:13.180062Z", "event": "gap_enriched", "gap_id": "unpromoted:CL-3", "memory_context": "Memory nodes: 81 | Memory edges: 309 | Avg confidence: 0.837 | Tags: amb_domain(24), amb_hippocampal_ensemble(28), amb_kind(24), amb_theorem(24), basin(25), ca3_deep_phase_interneuron(12), ca3_engram_"}
+{"ts": "2026-12-21T06:24:13.180250Z", "event": "meta_template_suggested", "gap_id": "unpromoted:CL-3", "template": "injection_comparison"}
+{"ts": "2026-12-21T06:24:13.180292Z", "event": "hypothesis_generated", "hypothesis_id": "H-003", "template": "injection_comparison", "question": "Do different injection targets produce distinct basin formations?"}
+{"ts": "2026-12-21T06:24:13.180374Z", "event": "hypothesis_augmented", "hypothesis_id": "H-003", "memory_falsifiers": 2}
+{"ts": "2026-12-21T06:24:13.180621Z", "event": "protocol_saved", "path": "/home/runner/work/sol/sol/data/cortex_sessions/CX-20261221-062357/protocols/h-003_protocol.json"}
+{"ts": "2026-12-21T06:24:13.180659Z", "event": "execution_start", "hypothesis_id": "H-003", "series": "h-003"}
+{"ts": "2026-12-21T06:24:16.172267Z", "event": "execution_complete", "hypothesis_id": "H-003", "elapsed_sec": 2.99, "sanity_passed": true, "anomalies": [], "total_session_steps": 3180}
+{"ts": "2026-12-21T06:24:16.172470Z", "event": "meta_recorded", "hypothesis_id": "H-003", "template": "injection_comparison", "gap_type": "unpromoted"}
+{"ts": "2026-12-21T06:24:16.173622Z", "event": "memory_trace_added", "hypothesis_id": "H-003", "conditions": 1}
+{"ts": "2026-12-21T06:24:16.173644Z", "event": "budget_stop", "reason": "max_protocols reached (3/3)"}

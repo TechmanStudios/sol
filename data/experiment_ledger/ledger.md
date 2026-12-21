@@ -1,11 +1,11 @@
 # Experiment Ledger
 
-Generated: 2026-12-21T04:13:40.956373+00:00
-Records: 1943 | Runs: 520
+Generated: 2026-12-21T06:24:17.038624+00:00
+Records: 1944 | Runs: 521
 
 ## cortex
 
-- Runs: 115 | Generations: 115 | Accepted: 81 | Acceptance: 70.43%
+- Runs: 116 | Generations: 116 | Accepted: 82 | Acceptance: 70.69%
 
 ### Modes
 
@@ -16,7 +16,7 @@ Records: 1943 | Runs: 520
 | open_question | 33 | 33 | 33 | 100.00% | 1.0000 | 8.0000 |
 | unexplored_param | 2 | 2 | 2 | 100.00% | 1.0000 | 4.0000 |
 | unfalsified | 1 | 1 | 1 | 100.00% | 1.0000 | 1.0000 |
-| unpromoted | 43 | 43 | 43 | 100.00% | 1.0000 | 5.0000 |
+| unpromoted | 44 | 44 | 44 | 100.00% | 1.0000 | 5.0000 |
 | weak_evidence | 1 | 1 | 1 | 100.00% | 1.0000 | 10.0000 |
 
 ### Top Runs
@@ -134,7 +134,7 @@ Records: 1943 | Runs: 520
 
 | Signal | Records | Accepted | Experiments |
 |---|---:|---:|---|
-| sol_manifold | 1639 | 492 | cortex, dream, self_train |
+| sol_manifold | 1640 | 493 | cortex, dream, self_train |
 | policy_adaptation | 1138 | 25 | self_train |
 | dream_replay | 386 | 386 | dream |
 | entropy_band:0p90 | 379 | 379 | dream |
@@ -142,8 +142,8 @@ Records: 1943 | Runs: 520
 | entropy_band:0p70 | 264 | 264 | dream |
 | entropy_band:0p80 | 186 | 186 | dream |
 | open_questions | 136 | 11 | rsi |
-| injection:grail | 114 | 81 | cortex |
-| damping | 100 | 73 | cortex |
+| injection:grail | 115 | 82 | cortex |
+| damping | 101 | 74 | cortex |
 | rho:1 | 90 | 90 | dream |
 | entropy_band:0p60 | 43 | 43 | dream |
 | source:cx_20260615_081845 | 40 | 40 | dream |
@@ -5007,7 +5007,7 @@ Records: 1943 | Runs: 520
 | basin_reinforced | 115 | 115 | dream |
 | high_replay_yield | 81 | 81 | dream |
 | threshold_transition | 79 | 58 | cortex |
-| stable_replay | 77 | 77 | cortex |
+| stable_replay | 78 | 78 | cortex |
 | basin_migration | 30 | 30 | cortex |
 | topological_reorganization | 30 | 30 | cortex |
 | accepted_candidate | 25 | 25 | self_train |
@@ -5024,7 +5024,7 @@ Records: 1943 | Runs: 520
 | decay_dominant | 380 | 380 | dream |
 | cycle_error | 125 | 0 | rsi |
 | entropy_band_drift | 119 | 119 | dream |
-| mechanistic_gap | 77 | 62 | cortex |
+| mechanistic_gap | 78 | 63 | cortex |
 | unknown_mechanics | 65 | 56 | cortex |
 | open_question | 34 | 34 | cortex |
 | unmapped_regime | 30 | 30 | cortex |
