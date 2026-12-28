@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-28T04:15:49.092665+00:00",
-  "records": 1944,
-  "runs": 521,
+  "generated_at": "2026-12-28T06:25:21.004777+00:00",
+  "records": 1945,
+  "runs": 522,
   "experiments": {
     "cortex": {
-      "runs": 116,
-      "generations": 116,
-      "accepted_generations": 82,
-      "acceptance_rate": 0.7068965517241379,
+      "runs": 117,
+      "generations": 117,
+      "accepted_generations": 83,
+      "acceptance_rate": 0.7094017094017094,
       "top_runs_by_anchor": [
         {
           "experiment": "cortex",
@@ -192,9 +192,9 @@
           "best_full_delta": 1.0
         },
         "unpromoted": {
-          "generations": 44,
-          "runs": 44,
-          "accepted_generations": 44,
+          "generations": 45,
+          "runs": 45,
+          "accepted_generations": 45,
           "acceptance_rate": 1.0,
           "best_anchor_delta": 1.0,
           "best_full_delta": 5.0
@@ -746,8 +746,8 @@
   },
   "knowledge_domains": {
     "sol_manifold": {
-      "records": 1640,
-      "accepted_generations": 493,
+      "records": 1641,
+      "accepted_generations": 494,
       "experiments": [
         "cortex",
         "dream",
@@ -804,15 +804,15 @@
       ]
     },
     "injection:grail": {
-      "records": 115,
-      "accepted_generations": 82,
+      "records": 116,
+      "accepted_generations": 83,
       "experiments": [
         "cortex"
       ]
     },
     "damping": {
-      "records": 101,
-      "accepted_generations": 74,
+      "records": 102,
+      "accepted_generations": 75,
       "experiments": [
         "cortex"
       ]
@@ -34818,16 +34818,16 @@
         "dream"
       ]
     },
-    "threshold_transition": {
+    "stable_replay": {
       "records": 79,
-      "accepted_generations": 58,
+      "accepted_generations": 79,
       "experiments": [
         "cortex"
       ]
     },
-    "stable_replay": {
-      "records": 78,
-      "accepted_generations": 78,
+    "threshold_transition": {
+      "records": 79,
+      "accepted_generations": 58,
       "experiments": [
         "cortex"
       ]
@@ -34919,8 +34919,8 @@
       ]
     },
     "unknown_mechanics": {
-      "records": 65,
-      "accepted_generations": 56,
+      "records": 66,
+      "accepted_generations": 57,
       "experiments": [
         "cortex"
       ]

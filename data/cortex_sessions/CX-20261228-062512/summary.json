@@ -1,0 +1,34 @@
+{
+  "session_id": "CX-20261228-062512",
+  "completed_at": "2026-12-28T06:25:20.428695Z",
+  "protocols_run": 3,
+  "total_steps": 2180,
+  "hypotheses_generated": 3,
+  "gaps_addressed": [
+    "unpromoted:CL-3",
+    "unpromoted:CL-1",
+    "unpromoted:CL-2"
+  ],
+  "pcc_candidates": [],
+  "sanity_results": [
+    {
+      "hypothesis": "H-001",
+      "series": "h-001",
+      "sanity_passed": true,
+      "anomalies": []
+    },
+    {
+      "hypothesis": "H-002",
+      "series": "h-002",
+      "sanity_passed": true,
+      "anomalies": []
+    },
+    {
+      "hypothesis": "H-003",
+      "series": "h-003",
+      "sanity_passed": true,
+      "anomalies": []
+    }
+  ],
+  "dry_run": false
+}
