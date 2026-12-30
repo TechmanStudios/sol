@@ -300,7 +300,9 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         from sol_lumina_waveguide_bridge import (
             execute_compiled_rom_on_waveguide,
             execute_depth6_pointer_soc_on_waveguide,
+            execute_depth7_autonomous_soc_on_waveguide,
             simulate_depth6_pointer_soc_reference,
+            simulate_depth7_autonomous_coprocessor_soc_reference,
             simulate_load_store_soc_2bit_reference,
         )
         smoke_rom = [(0, 1, 1, 1, 0), (1, 1, 1, 0, 0), (0, 0, 1, 1, 0), (1, 0, 1, 0, 0)]
@@ -313,6 +315,19 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         d6_wg = execute_depth6_pointer_soc_on_waveguide(d6_rom, d6_seq, width=32, autotune=True)
         if d6_wg["trace"] != simulate_depth6_pointer_soc_reference(d6_rom, d6_seq):
             raise RuntimeError("Depth-6 Pointer + Waveguide Channel Co-Processor bridge smoke check FAILED!")
+        _inject_path(_SOL_ROOT)
+        from csm import UnifiedCSMBackendRegistry, prove_all_omega_csm_theorems
+        omega_smoke = prove_all_omega_csm_theorems()
+        if not omega_smoke.get("all_theorems_proved"):
+            raise RuntimeError("Omega_CSM Theorems 1-3 smoke verification FAILED!")
+        d7_rom = [(0, 0, 1, 0, 1, 0), (1, 1, 1, 0, 0, 0), (1, 1, 0, 0, 0, 0), (0, 1, 1, 0, 0, 0)]
+        d7_seq = [1, 1, 1, 1]
+        d7_wg = execute_depth7_autonomous_soc_on_waveguide(d7_rom, d7_seq, width=32, autotune=True)
+        if d7_wg["trace"] != simulate_depth7_autonomous_coprocessor_soc_reference(d7_rom, d7_seq) or d7_wg["ram0_ram1_alias"] != "NO_ALIAS":
+            raise RuntimeError("Depth-7 Autonomous Co-Processor -> Waveguide bridge smoke check FAILED!")
+        csm4_smoke = UnifiedCSMBackendRegistry.with_neuro_symbolic_pcc().execute("neuro_symbolic_lean_pcc")
+        if not csm4_smoke.verified or csm4_smoke.allow_production_execution or csm4_smoke.authorized_claimed:
+            raise RuntimeError("CSM NeuroSymbolicLeanPCCBackend smoke check FAILED!")
         result["engram_intuition_hermetic_ok"] = True
         result["pcc_superlowering_ok"] = True
         result["pcc_waveguide_channels_ok"] = True
@@ -321,6 +336,7 @@ def stage_smoke(cfg: PipelineConfig) -> dict:
         result["pcc_orchestrator_control_plane_ok"] = True
         result["pcc_lumina_waveguide_bridge_ok"] = True
         result["pcc_fast_rk4_and_depth6_bridge_ok"] = True
+        result["pcc_omega_csm_and_depth7_soc_ok"] = True
 
     return result
 

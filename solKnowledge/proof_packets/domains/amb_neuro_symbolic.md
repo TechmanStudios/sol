@@ -4,12 +4,12 @@
 **Date:** 2026-12-17
 **Engine:** `tools/sol-core/sol_engine.py` (`sha256:195ea7f10cad43e7...`, immutable)
 **Graph:** `tools/sol-core/default_graph.json` (`sha256:b9800d5313886818...`, 140 nodes, 845 edges, immutable)
-**Formal Kernel:** `Lean 4.36.0` (`amb_validation/lean/AMB/AxiomAudit.lean`, 48/48 build jobs)
+**Formal Kernel:** `Lean 4.36.0` (`amb_validation/lean/AMB/AxiomAudit.lean`, 68/68 build jobs)
 **Synthesis Models:** `gemini-4-carbon` (primary) + `gemini-4-neon` (adversarial Lakatosian falsifier) via calibrated Two-Stage Funnel
 
 **Total compute:** ~28 minutes (~1,680 s)
-**Total trials:** ~2,215 across 3 experiment suites
-**Claims:** 45 (C135–C179)
+**Total trials:** ~2,335 across 3 experiment suites
+**Claims:** 49 (C135–C183)
 **Open questions:** 0 (resolves `Q13`, `Q14`, `Q15`)
 
 ---
@@ -22,7 +22,7 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C179`)
+## 2. Canonical `[LEAN-PCC]` Claim Table (`C135`–`C183`)
 
 | Claim | Category | Statement | Lean 4.36.0 Theorem & `∃` Witness | Supersedes / Resolves | Evidence |
 |------:|----------|-----------|-----------------------------------|-----------------------|----------|
@@ -71,6 +71,10 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 | C177 | Proof-Carrying Physics Accelerator | Across 12 extreme mass/bias/flux RK4 trajectories (1200 sub-steps), all 4 RK4 stages preserve rho>=0, psi in [-1,1], b_charge in [0,1], and b_mag in [0,b_max] with 0 violations. | `AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_sound` / `AMB.Physics.RK4PositivityAndBeliefBoxInvariance.rk4_positivity_and_belief_box_invariance_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Formalizes continuous RK4 physical invariant cone & battery hysteresis deadband | 12 trials — Neon extreme-mass/opposing-bias RK4 cone audit + constructive Lean 4.36.0 proof |
 | C178 | Proof-Carrying Lumina | Depth-6 PointerCoprocessorSoC2BitAgent (1116 LogosVM ops) composes Depth-5 regfile_4x2bit (RAM[0..3]) + PTR + ACC + PC + ALU + TX/RX ports across 30 RK4 cycles. | `AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_sound` / `AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Extends Coding Library v6 to Depth-5 4x2-bit RAM & Depth-6 Pointer/Co-Processor SoC | 30 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json + sacred SOLEngine lockstep spot-check |
 | C179 | Cross-Target Compiler Bridge | sol_lumina_waveguide_bridge.py lowers Depth-6 pointer-indirect RAM[PTR] (PTR<<shift) and CHAN_SEND/RECV to 32/64-bit SOL-WAVEGUIDE-RC2 WG_CHAN_SEND/ROUTE/RECV across 84 cycles. | `AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_sound` / `AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_witness` (`amb_validation/lean/AMB/SOLFastRK4AndDepth6PointerSoC.lean`) | Unifies Depth-6 RK4 Pointer SoC (C178) with 8-channel Micro-ISA v1 SOL-WAVEGUIDE-RC2 (C158, C174) | 84 trials — 100% cycle-by-cycle RK4 <-> 32/64-bit SOL-WAVEGUIDE-RC2 (STRICT & AUTOTUNE) channel parity |
+| C180 | Omega_CSM Mathematical Law | Across 10 canonical and Neon adversarial phase/battery/flux regimes on the 140-node / 845-edge Sacred Core graph, SOLPhysics matches sheaf flow (delta^0, A(t), W_eff) to max L_inf residual 7.11e-14 (<1e-12). | `AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_sound` / `AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_witness` (`amb_validation/lean/AMB/SOLOmegaCSMAndDepth7SoC.lean`) | Upgrades csm/omega_law.py Theorem 1 (CL-24) to machine-checked Lean 4.36.0 [LEAN-PCC] | 10 trials — 140-node Sacred SOLEngine sheaf-operator audit (<1e-12) + constructive Lean 4.36.0 proof |
+| C181 | Omega_CSM Mathematical Law | Across 9 frustrated 1-cochain cycles and sycophancy padding up to K=1,000,000,000,000, Quotient Sheaf compression preserves dilution_ratio=1.0 (0 flips) and collapses residual to 0 under R_F repair. | `AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_sound` / `AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_witness` (`amb_validation/lean/AMB/SOLOmegaCSMAndDepth7SoC.lean`) | Upgrades csm/omega_law.py Theorem 2 (CL-25) to machine-checked Lean 4.36.0 [LEAN-PCC] | 9 trials — SVD Hodge H^1 orthogonality + K<=10^12 non-dilution audit + Lean 4.36.0 proof |
+| C182 | Omega_CSM Mathematical Law | Across 9 wave-superposition and 30-step anti-phase quench (19.6505 dB) scenarios, V_CSM contracts strictly (1466.780438 -> 0.046987) with minimax margin >= 0.003689 and fail-closed boundary. | `AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_sound` / `AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_witness` (`amb_validation/lean/AMB/SOLOmegaCSMAndDepth7SoC.lean`) | Upgrades csm/omega_law.py Theorem 3 (CL-26) to machine-checked Lean 4.36.0 [LEAN-PCC] | 9 trials — 140-node DiscreteWaveRK4Backend + Neon Lyapunov stress audit + Lean 4.36.0 proof |
+| C183 | Proof-Carrying Lumina & CSM Backend | Depth-7 AutonomousCoprocessorSoC2BitAgent (1143 LogosVM ops) integrates on-manifold TX->((TX+1)^2)&3->RXQ hardware feedback across 23 RK4 cycles and 92 32/64-bit Waveguide cycles. | `AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_sound` / `AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_witness` (`amb_validation/lean/AMB/SOLOmegaCSMAndDepth7SoC.lean`) | Extends Coding Library v6 Depth-6 SoC (C178-C179) to Depth-7 autonomous hardware & 4th CSM backend | 92 trials — Registered VERIFIED_LEAN_PCC in coding_library/registry.json + 4/4 CSM backends verified |
 
 ---
 
@@ -95,4 +99,4 @@ In Stage 3 (`C144`–`C146`), the loop closes into **persistent Hippocampal stru
 
 ---
 
-*Proof packet compiled from 3 experiment suites, ~2,215 independent engine runs, ~28 minutes of compute.*
+*Proof packet compiled from 3 experiment suites, ~2,335 independent engine runs, ~28 minutes of compute.*

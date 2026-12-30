@@ -160,5 +160,21 @@
       "multiplexer"
     ],
     "timestamp": "2026-12-18T12:05:03.239108+00:00"
+  },
+  "autonomous_coprocessor_soc_2bit": {
+    "path": "components/autonomous_coprocessor_soc_2bit.py",
+    "verification_status": "VERIFIED_LEAN_PCC",
+    "lean_theorem": "AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_sound",
+    "lean_witness": "AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_witness",
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "uses_components": [
+      "pointer_coprocessor_soc_2bit",
+      "half_adder",
+      "accumulator_2bit"
+    ],
+    "timestamp": "2026-12-30T17:04:23.808168+00:00"
   }
 }

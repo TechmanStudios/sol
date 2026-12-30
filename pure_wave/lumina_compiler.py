@@ -17,12 +17,16 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 sol_root = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(sol_root))
-sys.path.insert(0, str(sol_root / "pure_wave"))
-sys.path.insert(0, str(sol_root / "scratch"))
+for _p in (sol_root, sol_root / "scratch", sol_root / "pure_wave"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
-from hybrid_subsystem_framework import Instruction
-from logos_compiler import CompiledLogosProgram, LogosCompiler
+if __package__:
+    from .hybrid_subsystem_framework import Instruction
+    from .logos_compiler import CompiledLogosProgram, LogosCompiler
+else:
+    from hybrid_subsystem_framework import Instruction
+    from logos_compiler import CompiledLogosProgram, LogosCompiler
 
 
 class ComponentInstance:

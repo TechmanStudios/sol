@@ -35,3 +35,4 @@ import AMB.SOLCortexEvolvePCC
 import AMB.SOLOrchestratorControlPlanePCC
 import AMB.SOLDepth5SoCWaveguideBridge
 import AMB.SOLFastRK4AndDepth6PointerSoC
+import AMB.SOLOmegaCSMAndDepth7SoC

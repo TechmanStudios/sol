@@ -17,11 +17,11 @@ solKnowledge/proof_packets/
 
 | Domain | Packet | Claims | Open Qs | Trials | Compute (min) | Suites | Last Updated |
 |--------|--------|-------:|--------:|-------:|---------------:|-------:|--------------|
-| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 45 | 0 | 2,215 | 28 | 3 | 2026-12-17 |
+| amb_neuro_symbolic | [amb_neuro_symbolic.md](domains/amb_neuro_symbolic.md) | 49 | 0 | 2,335 | 28 | 3 | 2026-12-17 |
 | jeans_telekinetic | [jeans_telekinetic.md](domains/jeans_telekinetic.md) | 37 | 0 | 8,640 | 181 | 4 | 2026-02-11 |
 | phonon_faraday | [phonon_faraday.md](domains/phonon_faraday.md) | 131 | 0 | 22,431 | 704 | 432 | 2026-02-11 |
 
-**Totals:** 213 claims | 0 open questions | 33,286 trials | 913 min compute
+**Totals:** 217 claims | 0 open questions | 33,406 trials | 913 min compute
 
 ## Global Claim Index
 
@@ -208,6 +208,10 @@ Claims are globally unique (C1, C2, ...) regardless of domain.
 | C177 | amb_neuro_symbolic | [LEAN-PCC] Multi-Stage RK4 Positivity Cone & Belief/Charge/Magnetic Box Invariance proves rho>=0, psi in [-1,1], b_charge in [0,1], and hysteresis non-oscillation deadband |
 | C178 | amb_neuro_symbolic | [LEAN-PCC] Depth-6 Pointer-Indirect & Co-Processor 2-Bit Lumina SoC (Coding Library v6: regfile_4x2bit + pointer_coprocessor_soc_2bit) executes dynamic RAM[PTR] and CHAN_SEND/RECV programs on RK4 physics |
 | C179 | amb_neuro_symbolic | [LEAN-PCC] Cross-Target Depth-6 Pointer & 8-Channel WG_CHAN_SEND/ROUTE/RECV Waveguide Co-Processor Bridge proves 100% cycle-exact (PC, ACC, PTR, RAM[0..3], Chan[0..1]) parity across 32/64-bit Waveguide |
+| C180 | amb_neuro_symbolic | [LEAN-PCC] Omega_CSM Theorem 1 (Sheaf-Fluid Isomorphism) proves 140-node SOLPhysics._compute_derivatives matches phase-gated scalar cellular sheaf flow (<1e-12 L_inf) with zero-sum 0-coboundary conservation |
+| C181 | amb_neuro_symbolic | [LEAN-PCC] Omega_CSM Theorem 2 (Orthogonal Epistemic Reciprocity) proves <delta^0 s, omega_H> = 0, strictly positive local stalk error floor, K-invariant Quotient Sheaf non-dilution, and zero-residual R_F repair |
+| C182 | amb_neuro_symbolic | [LEAN-PCC] Omega_CSM Theorem 3 (Monotonic V_CSM Lyapunov Contraction & Fail-Closed Boundary) proves strict free-energy contraction across Sigma_ABC, positive minimax margin, and allow_production_execution=False |
+| C183 | amb_neuro_symbolic | [LEAN-PCC] Depth-7 Autonomous On-Manifold Co-Processor 2-Bit SoC (Coding Library v7: 16th module autonomous_coprocessor_soc_2bit + CSM NeuroSymbolicLeanPCCBackend) closes TX->RXQ loop on RK4 & 32/64-bit Waveguide |
 
 ## Open Questions
 

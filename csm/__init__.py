@@ -10,6 +10,7 @@ from __future__ import annotations
 from .backends import (
     CSMBackendResult,
     DiscreteWaveRK4Backend,
+    NeuroSymbolicLeanPCCBackend,
     RiemannianSheafKernelBackend,
     UnifiedCSMBackendRegistry,
     WideWordWaveguideShadowBackend,
@@ -27,6 +28,7 @@ from .omega_law import (
 __all__ = [
     "CSMBackendResult",
     "DiscreteWaveRK4Backend",
+    "NeuroSymbolicLeanPCCBackend",
     "RiemannianSheafKernelBackend",
     "TheoremProofCertificate",
     "UnifiedCSMBackendRegistry",

@@ -20,7 +20,10 @@ if str(sol_root) not in sys.path:
 if str(sol_root / "pure_wave") not in sys.path:
     sys.path.insert(0, str(sol_root / "pure_wave"))
 
-from hybrid_subsystem_framework import Instruction
+if __package__:
+    from .hybrid_subsystem_framework import Instruction
+else:
+    from hybrid_subsystem_framework import Instruction
 
 
 class CompiledLogosProgram(list):

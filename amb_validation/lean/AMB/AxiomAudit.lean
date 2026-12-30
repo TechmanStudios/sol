@@ -302,3 +302,13 @@ import AMB
 #print axioms AMB.Lumina.Depth6PointerCoprocessorSoC2Bit.depth6_pointer_coprocessor_soc_2bit_witness
 #print axioms AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_sound
 #print axioms AMB.Bridge.Depth6WaveguideChannelCoprocessorBridge.depth6_waveguide_channel_coprocessor_bridge_witness
+
+-- SOL-AMB v0.64.0 Omega_CSM Theorems 1-3 & Depth-7 Autonomous On-Manifold Co-Processor SoC (Coding Library v7) (C180-C183)
+#print axioms AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_sound
+#print axioms AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_witness
+#print axioms AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_sound
+#print axioms AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_witness
+#print axioms AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_sound
+#print axioms AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_witness
+#print axioms AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_sound
+#print axioms AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_witness

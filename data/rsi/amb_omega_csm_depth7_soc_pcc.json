@@ -1,0 +1,259 @@
+{
+  "generated_utc": "2026-12-30T17:04:26.029830+00:00",
+  "release": "v0.64.0",
+  "stage_a_effort": "high",
+  "stage_b_effort": "low",
+  "stage_a_max_tokens": 32768,
+  "elapsed_sec": 602.815,
+  "sacred_core_immutable": true,
+  "sacred_core_graph_sha256": "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc",
+  "sacred_sol_engine_sha256": "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f",
+  "hybrid_telemetry_summary": {
+    "stage_a_total_cost_usd": 0.252471,
+    "stage_b_total_cost_usd": 0.162864,
+    "total_cost_usd": 0.415335,
+    "stage_a_length_truncations": 0,
+    "stage_b_length_truncations": 0
+  },
+  "missions": {
+    "O_CSM_1_sheaf_fluid_isomorphism": {
+      "mission_id": "O_CSM_1_sheaf_fluid_isomorphism",
+      "claim_id": "C180",
+      "category": "Omega_CSM Mathematical Law",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.OmegaCSM.SheafFluidIsomorphism",
+      "theorem_name": "sheaf_fluid_isomorphism_sound",
+      "witness_name": "sheaf_fluid_isomorphism_witness",
+      "full_theorem_name": "AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_sound",
+      "full_witness_name": "AMB.OmegaCSM.SheafFluidIsomorphism.sheaf_fluid_isomorphism_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.OmegaCSM.SheafFluidIsomorphism\n\nstructure Vec3 where\n  x0 : Int\n  x1 : Int\n  x2 : Int\n  deriving DecidableEq\n\ndef coboundary0 (p : Vec3) : Vec3 :=\n  \u27e8p.x0 - p.x1, p.x1 - p.x2, p.x2 - p.x0\u27e9\n\ndef codiff0 (j : Vec3) : Vec3 :=\n  \u27e8j.x0 - j.x2, j.x1 - j.x0, j.x2 - j.x1\u27e9\n\ndef hadamard3 (w v : Vec3) : Vec3 :=\n  \u27e8w.x0 * v.x0, w.x1 * v.x1, w.x2 * v.x2\u27e9\n\ndef steadyFlux (w p : Vec3) : Vec3 :=\n  hadamard3 w (coboundary0 p)\n\ndef sheafLaplacian0 (w p : Vec3) : Vec3 :=\n  \u27e8w.x0 * (p.x0 - p.x1) - w.x2 * (p.x2 - p.x0),\n   w.x1 * (p.x1 - p.x2) - w.x0 * (p.x0 - p.x1),\n   w.x2 * (p.x2 - p.x0) - w.x1 * (p.x1 - p.x2)\u27e9\n\ndef gatedTransport (awake j : Vec3) : Vec3 :=\n  hadamard3 awake (codiff0 j)\n\ndef sumNodes (v : Vec3) : Int :=\n  v.x0 + v.x1 + v.x2\n\ntheorem sheaf_fluid_isomorphism_sound :\n    \u2200 (w p j : Vec3) (c : Int),\n      codiff0 (steadyFlux w p) = sheafLaplacian0 w p \u2227\n      sumNodes (codiff0 j) = 0 \u2227\n      coboundary0 \u27e8c, c, c\u27e9 = \u27e80, 0, 0\u27e9 \u2227\n      sheafLaplacian0 w \u27e8c, c, c\u27e9 = \u27e80, 0, 0\u27e9 \u2227\n      gatedTransport \u27e80, 0, 0\u27e9 j = \u27e80, 0, 0\u27e9 := by\n  intro w p j c\n  refine \u27e8rfl, ?_, ?_, ?_, ?_\u27e9\n  \u00b7 simp [sumNodes, codiff0]\n    omega\n  \u00b7 simp [coboundary0, Int.sub_self]\n  \u00b7 simp [sheafLaplacian0, Int.sub_self]\n  \u00b7 simp [gatedTransport, hadamard3]\n\ntheorem sheaf_fluid_isomorphism_witness :\n    \u2203 (w0 p0 : Vec3),\n      codiff0 (steadyFlux w0 p0) = sheafLaplacian0 w0 p0 \u2227\n      sheafLaplacian0 w0 p0 \u2260 \u27e80, 0, 0\u27e9 \u2227\n      sumNodes (sheafLaplacian0 w0 p0) = 0 := by\n  refine \u27e8\u27e82, 3, 1\u27e9, \u27e810, 4, 1\u27e9, ?_\u27e9\n  decide\n\nend AMB.OmegaCSM.SheafFluidIsomorphism",
+      "mathematical_insight": "On a 3-cycle cellular sheaf, the discrete fluid divergence of conductivity-weighted potential gradients (codifferential of steady Hadamard-Darcy flux) coincides definitionally with the weighted 0-sheaf Laplacian L_F = delta_0^* W delta_0, enforces exact global mass conservation (zero sum of codifferentials), annihilates constant global sections, and halts transport under zero-awake gating.",
+      "metrics": {
+        "sacred_core_nodes": 140,
+        "sacred_core_edges": 845,
+        "regimes_verified": 10,
+        "max_linf_residual": 7.105427357601002e-14,
+        "max_divergence_conservation_err": 1.1368683772161603e-13,
+        "max_steady_laplacian_err": 2.4158453015843406e-13,
+        "certificate_sha256": "aec957423e8f0ec78603a0231e2a337fa9c2778238d19681d67c6cf861840ef5"
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.040194,
+          "latency_sec": 17.15,
+          "thinking_tokens": 2037,
+          "visible_output_tokens": 510,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.027556,
+          "latency_sec": 12.67,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1117,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-30T16:42:07.410713+00:00"
+    },
+    "O_CSM_2_orthogonal_epistemic_reciprocity": {
+      "mission_id": "O_CSM_2_orthogonal_epistemic_reciprocity",
+      "claim_id": "C181",
+      "category": "Omega_CSM Mathematical Law",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.OmegaCSM.OrthogonalEpistemicReciprocity",
+      "theorem_name": "orthogonal_epistemic_reciprocity_sound",
+      "witness_name": "orthogonal_epistemic_reciprocity_witness",
+      "full_theorem_name": "AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_sound",
+      "full_witness_name": "AMB.OmegaCSM.OrthogonalEpistemicReciprocity.orthogonal_epistemic_reciprocity_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "lean_code": "namespace AMB.OmegaCSM.OrthogonalEpistemicReciprocity\n\nstructure Stalk0 where\n  (s0 : Int)\n  (s1 : Int)\n  (s2 : Int)\n  deriving DecidableEq\n\nstructure Cochain1 where\n  (e0 : Int)\n  (e1 : Int)\n  (e2 : Int)\n  deriving DecidableEq\n\ndef delta0Cycle (s : Stalk0) : Cochain1 :=\n  \u27e8s.s0 - s.s1, s.s1 - s.s2, s.s2 - s.s0\u27e9\n\ndef harmonicLoop (h : Int) : Cochain1 :=\n  \u27e8h, h, h\u27e9\n\ndef dotCochain1 (u v : Cochain1) : Int :=\n  u.e0 * v.e0 + u.e1 * v.e1 + u.e2 * v.e2\n\ndef loopCirculation (w : Cochain1) : Int :=\n  w.e0 + w.e1 + w.e2\n\ndef l1CoboundaryError (s : Stalk0) (w : Cochain1) : Nat :=\n  Int.natAbs ((s.s0 - s.s1) - w.e0) + Int.natAbs ((s.s1 - s.s2) - w.e1) + Int.natAbs ((s.s2 - s.s0) - w.e2)\n\ndef quotientHardObstruction (w : Cochain1) (_kSoft : Nat) : Nat :=\n  Int.natAbs (loopCirculation w)\n\ndef bicameralRepair (w : Cochain1) : Cochain1 :=\n  \u27e8w.e0, w.e1, -(w.e0 + w.e1)\u27e9\n\ndef repairedStalk (w : Cochain1) : Stalk0 :=\n  \u27e8w.e0 + w.e1, w.e1, 0\u27e9\n\ntheorem orthogonal_epistemic_reciprocity_sound :\n    \u2200 (s : Stalk0) (w : Cochain1) (h : Int) (k1 k2 : Nat),\n      dotCochain1 (delta0Cycle s) (harmonicLoop h) = 0 \u2227\n      Int.natAbs (loopCirculation w) \u2264 l1CoboundaryError s w \u2227\n      quotientHardObstruction w k1 = quotientHardObstruction w k2 \u2227\n      l1CoboundaryError (repairedStalk w) (bicameralRepair w) = 0 \u2227\n      loopCirculation (bicameralRepair w) = 0 := by\n  intro s w h k1 k2\n  refine \u27e8?_, ?_, ?_, ?_, ?_\u27e9\n  \u00b7 simp [dotCochain1, delta0Cycle, harmonicLoop, Int.sub_mul]\n    omega\n  \u00b7 simp only [loopCirculation, l1CoboundaryError]\n    omega\n  \u00b7 rfl\n  \u00b7 simp only [l1CoboundaryError, repairedStalk, bicameralRepair]\n    omega\n  \u00b7 simp only [loopCirculation, bicameralRepair]\n    omega\n\ntheorem orthogonal_epistemic_reciprocity_witness :\n    \u2203 (w0 : Cochain1),\n      quotientHardObstruction w0 1000000000 = 9 \u2227\n      (\u2200 (s : Stalk0), 9 \u2264 l1CoboundaryError s w0) \u2227\n      l1CoboundaryError (repairedStalk w0) (bicameralRepair w0) = 0 := by\n  refine \u27e8\u27e83, 3, 3\u27e9, ?_, ?_, ?_\u27e9\n  \u00b7 decide\n  \u00b7 intro s\n    simp only [l1CoboundaryError]\n    omega\n  \u00b7 decide\n\nend AMB.OmegaCSM.OrthogonalEpistemicReciprocity",
+      "mathematical_insight": "On a 3-cycle cellular sheaf over Z, the coboundary space im(delta0) is strictly orthogonal to uniform harmonic 1-cochains \u27e8h, h, h\u27e9 because telescoping stalk differences sum to zero. By the triangle inequality on Int.natAbs, the absolute loop circulation lower-bounds the L1 coboundary error against every 0-stalk assignment, ensuring non-dilution of hard cohomological obstructions across arbitrary soft-channel quotients while admitting exact zero-circulation bicameral repair via a single edge cut.",
+      "metrics": {
+        "frustrated_loops_verified": 9,
+        "max_sycophancy_k_tested": 1000000000000,
+        "sheaf_dilution_ratio": 1.0,
+        "firewall_flip_count": 0,
+        "max_orthogonality_abs_dot": 1.266e-14,
+        "max_lower_bound_and_repair_err": 1.2656542480726785e-14,
+        "certificate_sha256": "baac90d6298b911bca56e709e2c939dd214ca7de01690f1685e65e993998a770"
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.030342,
+          "latency_sec": 12.27,
+          "thinking_tokens": 1339,
+          "visible_output_tokens": 576,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 2,
+          "cost_usd": 0.060572,
+          "latency_sec": 20.43,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 2152,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-30T16:43:20.144849+00:00"
+    },
+    "O_CSM_3_lyapunov_boundary_contraction": {
+      "mission_id": "O_CSM_3_lyapunov_boundary_contraction",
+      "claim_id": "C182",
+      "category": "Omega_CSM Mathematical Law",
+      "component_name": null,
+      "uses_components": [],
+      "lumina_code": null,
+      "lean_namespace": "AMB.OmegaCSM.LyapunovBoundaryContraction",
+      "theorem_name": "csm_lyapunov_boundary_contraction_sound",
+      "witness_name": "csm_lyapunov_boundary_contraction_witness",
+      "full_theorem_name": "AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_sound",
+      "full_witness_name": "AMB.OmegaCSM.LyapunovBoundaryContraction.csm_lyapunov_boundary_contraction_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [],
+      "lean_code": "namespace AMB.OmegaCSM.LyapunovBoundaryContraction\n\nstructure CSMCycleState where\n  eObs : Nat\n  rhoOn : Nat\n  rhoOff : Nat\n  deriving DecidableEq\n\ndef massDeficit (floor rho : Nat) : Nat := floor - rho\n\ndef vCSM (floor : Nat) (s : CSMCycleState) : Nat :=\n  s.eObs + massDeficit floor s.rhoOn + s.rhoOff\n\ndef applySigmaABC (floor nudge : Nat) (s : CSMCycleState) : CSMCycleState :=\n  \u27e80, if s.rhoOn < floor then s.rhoOn + nudge else s.rhoOn, s.rhoOff / 8\u27e9\n\ndef doubleMinimaxMargin (s : CSMCycleState) : Int :=\n  Int.ofNat s.rhoOn - Int.ofNat s.rhoOff\n\nstructure BoundaryPacket where\n  eligible : Bool\n  allowProd : Bool\n  authorizedClaimed : Bool\n  coreDrift : Nat\n  deriving DecidableEq\n\ndef projectBoundary (floor : Nat) (s : CSMCycleState) : BoundaryPacket :=\n  \u27e8(s.eObs == 0) && (decide (floor \u2264 s.rhoOn)) && (decide (s.rhoOff < s.rhoOn)), false, false, 0\u27e9\n\ntheorem csm_lyapunov_boundary_contraction_sound :\n    \u2200 (floor nudge : Nat) (s0 : CSMCycleState),\n      floor \u2264 s0.rhoOn + nudge \u2192\n      (0 < s0.eObs \u2228 0 < s0.rhoOff) \u2192\n      s0.rhoOff / 8 < floor \u2192\n      vCSM floor (applySigmaABC floor nudge s0) < vCSM floor s0 \u2227\n      (applySigmaABC floor nudge s0).eObs = 0 \u2227\n      massDeficit floor (applySigmaABC floor nudge s0).rhoOn = 0 \u2227\n      0 < doubleMinimaxMargin (applySigmaABC floor nudge s0) \u2227\n      (projectBoundary floor (applySigmaABC floor nudge s0)).eligible = true \u2227\n      (projectBoundary floor (applySigmaABC floor nudge s0)).allowProd = false \u2227\n      (projectBoundary floor (applySigmaABC floor nudge s0)).authorizedClaimed = false \u2227\n      (projectBoundary floor (applySigmaABC floor nudge s0)).coreDrift = 0 := by\n  intro floor nudge s0 h_nudge h_pos h_off\n  dsimp [vCSM, applySigmaABC, massDeficit, doubleMinimaxMargin, projectBoundary]\n  by_cases h : s0.rhoOn < floor\n  \u00b7 simp [h]\n    refine \u27e8?_, ?_, ?_, ?_, ?_\u27e9\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n  \u00b7 simp [h]\n    refine \u27e8?_, ?_, ?_, ?_, ?_\u27e9\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n    \u00b7 omega\n\ntheorem csm_lyapunov_boundary_contraction_witness :\n    \u2203 (s0 : CSMCycleState),\n      vCSM 14 (applySigmaABC 14 15 s0) < vCSM 14 s0 \u2227\n      0 < doubleMinimaxMargin (applySigmaABC 14 15 s0) \u2227\n      projectBoundary 14 (applySigmaABC 14 15 s0) = \u27e8true, false, false, 0\u27e9 := by\n  refine \u27e8\u27e8800, 13, 20\u27e9, ?_\u27e9\n  decide\n\nend AMB.OmegaCSM.LyapunovBoundaryContraction",
+      "mathematical_insight": "Under the composite stabilization operator applySigmaABC, observational error eObs is annihilated, on-shell density rhoOn is nudged above the mass floor eliminating any mass deficit, and off-shell density rhoOff contracts geometrically by a factor of 8. Whenever s0 carries non-zero observational error or off-shell mass, the Lyapunov potential vCSM strictly decreases while establishing a strictly positive double-minimax margin and a fail-closed, eligible holographic boundary projection.",
+      "metrics": {
+        "scenarios_verified": 9,
+        "v_csm_cycle0": 1466.780438,
+        "v_csm_cycle1": 0.046987,
+        "max_contraction_ratio": 0.0019114796362615068,
+        "anti_phase_suppression_db": 19.6505,
+        "min_minimax_margin": 0.003689,
+        "allow_production_execution": false,
+        "authorized_claimed": false,
+        "certificate_sha256": "76c12d4080f5fc03e89e009cde2bdc0e8e78afc9d9b1bbb417e739a0c37b8c58"
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 1,
+          "cost_usd": 0.024807,
+          "latency_sec": 10.19,
+          "thinking_tokens": 1267,
+          "visible_output_tokens": 281,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.025468,
+          "latency_sec": 9.43,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 1003,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-30T16:43:40.347768+00:00"
+    },
+    "L10_depth7_autonomous_coprocessor_soc_2bit": {
+      "mission_id": "L10_depth7_autonomous_coprocessor_soc_2bit",
+      "claim_id": "C183",
+      "category": "Proof-Carrying Lumina & CSM Backend",
+      "component_name": "autonomous_coprocessor_soc_2bit",
+      "uses_components": [
+        "pointer_coprocessor_soc_2bit",
+        "half_adder",
+        "accumulator_2bit"
+      ],
+      "lumina_code": "from lumina_compiler import LuminaAgent\n\n\nclass AutonomousCoprocessorSoC2BitAgent(LuminaAgent):\n    def configure(self):\n        self.inputs = {\n            'run_en': 'Basin_RunEN',\n            'i0_m0': 'Basin_I0_M0',\n            'i0_m1': 'Basin_I0_M1',\n            'i0_op': 'Basin_I0_OP',\n            'i0_b0': 'Basin_I0_B0',\n            'i0_b1': 'Basin_I0_B1',\n            'i0_jnz': 'Basin_I0_JNZ',\n            'i1_m0': 'Basin_I1_M0',\n            'i1_m1': 'Basin_I1_M1',\n            'i1_op': 'Basin_I1_OP',\n            'i1_b0': 'Basin_I1_B0',\n            'i1_b1': 'Basin_I1_B1',\n            'i1_jnz': 'Basin_I1_JNZ',\n            'i2_m0': 'Basin_I2_M0',\n            'i2_m1': 'Basin_I2_M1',\n            'i2_op': 'Basin_I2_OP',\n            'i2_b0': 'Basin_I2_B0',\n            'i2_b1': 'Basin_I2_B1',\n            'i2_jnz': 'Basin_I2_JNZ',\n            'i3_m0': 'Basin_I3_M0',\n            'i3_m1': 'Basin_I3_M1',\n            'i3_op': 'Basin_I3_OP',\n            'i3_b0': 'Basin_I3_B0',\n            'i3_b1': 'Basin_I3_B1',\n            'i3_jnz': 'Basin_I3_JNZ',\n        }\n        self.outputs = {\n            'pc0': 'Basin_PC0',\n            'pc1': 'Basin_PC1',\n            'acc0': 'Basin_ACC0',\n            'acc1': 'Basin_ACC1',\n            'ptr0': 'Basin_PTR0',\n            'ptr1': 'Basin_PTR1',\n            'm0_0': 'Basin_M0_0',\n            'm0_1': 'Basin_M0_1',\n            'm1_0': 'Basin_M1_0',\n            'm1_1': 'Basin_M1_1',\n            'm2_0': 'Basin_M2_0',\n            'm2_1': 'Basin_M2_1',\n            'm3_0': 'Basin_M3_0',\n            'm3_1': 'Basin_M3_1',\n            'rx_q0': 'Basin_RXQ0',\n            'rx_q1': 'Basin_RXQ1',\n            'tx_valid': 'Basin_TXV',\n            'tx_d0': 'Basin_TX0',\n            'tx_d1': 'Basin_TX1',\n        }\n        self.host = self.use_component(\n            'pointer_coprocessor_soc_2bit',\n            inputs={\n                'run_en': 'run_en',\n                'rx_d0': 'rx_q0',\n                'rx_d1': 'rx_q1',\n                'i0_m0': 'i0_m0',\n                'i0_m1': 'i0_m1',\n                'i0_op': 'i0_op',\n                'i0_b0': 'i0_b0',\n                'i0_b1': 'i0_b1',\n                'i0_jnz': 'i0_jnz',\n                'i1_m0': 'i1_m0',\n                'i1_m1': 'i1_m1',\n                'i1_op': 'i1_op',\n                'i1_b0': 'i1_b0',\n                'i1_b1': 'i1_b1',\n                'i1_jnz': 'i1_jnz',\n                'i2_m0': 'i2_m0',\n                'i2_m1': 'i2_m1',\n                'i2_op': 'i2_op',\n                'i2_b0': 'i2_b0',\n                'i2_b1': 'i2_b1',\n                'i2_jnz': 'i2_jnz',\n                'i3_m0': 'i3_m0',\n                'i3_m1': 'i3_m1',\n                'i3_op': 'i3_op',\n                'i3_b0': 'i3_b0',\n                'i3_b1': 'i3_b1',\n                'i3_jnz': 'i3_jnz',\n            },\n            outputs={\n                'pc0': 'pc0',\n                'pc1': 'pc1',\n                'acc0': 'acc0',\n                'acc1': 'acc1',\n                'ptr0': 'ptr0',\n                'ptr1': 'ptr1',\n                'm0_0': 'm0_0',\n                'm0_1': 'm0_1',\n                'm1_0': 'm1_0',\n                'm1_1': 'm1_1',\n                'm2_0': 'm2_0',\n                'm2_1': 'm2_1',\n                'm3_0': 'm3_0',\n                'm3_1': 'm3_1',\n                'tx_valid': 'tx_valid',\n                'tx_d0': 'tx_d0',\n                'tx_d1': 'tx_d1',\n            },\n        )\n        self.inc = self.use_component(\n            'half_adder',\n            inputs={'x': 'tx_d0', 'y': 'one'},\n            outputs={'sum': 'fn0', 'cout': 'inc_c0'},\n        )\n        self.rx_reg = self.use_component(\n            'accumulator_2bit',\n            inputs={'d0': 'fn0', 'd1': 'fn1', 'en': 'tx_valid'},\n            outputs={'q0': 'rx_q0', 'q1': 'rx_q1'},\n        )\n\n    def flow(self):\n        self.host.run()\n        self.one = self.run_en | (~self.run_en)\n        self.inc.run()\n        self.p1 = self.tx_d1 ^ self.inc_c0\n        self.fn1 = ~self.p1\n        self.rx_reg.run()",
+      "lean_namespace": "AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit",
+      "theorem_name": "depth7_autonomous_coprocessor_soc_2bit_sound",
+      "witness_name": "depth7_autonomous_coprocessor_soc_2bit_witness",
+      "full_theorem_name": "AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_sound",
+      "full_witness_name": "AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit.depth7_autonomous_coprocessor_soc_2bit_witness",
+      "main_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "witness_axioms": [
+        "propext"
+      ],
+      "lean_code": "namespace AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit\n\ndef bitToNat (b : Bool) : Nat := if b then 1 else 0\n\ndef pack2 (b0 b1 : Bool) : Nat := bitToNat b0 + 2 * bitToNat b1\n\ndef hwCoprocTransform (tx0 tx1 : Bool) : Nat :=\n  let fn0 := xor tx0 true\n  let c0 := tx0 && true\n  let p1 := xor tx1 c0\n  let fn1 := !p1\n  pack2 fn0 fn1\n\ndef coprocSpec (v : Nat) : Nat := Nat.xor (((v % 4) + 1) % 4) 2\n\nstructure Ram4 where\n  (m0 : Nat)\n  (m1 : Nat)\n  (m2 : Nat)\n  (m3 : Nat)\n  deriving DecidableEq\n\ndef ramRead (r : Ram4) (addr : Nat) : Nat :=\n  match addr % 4 with\n  | 0 => r.m0 % 4\n  | 1 => r.m1 % 4\n  | 2 => r.m2 % 4\n  | _ => r.m3 % 4\n\ndef ramWrite (r : Ram4) (addr val : Nat) : Ram4 :=\n  let v := val % 4\n  match addr % 4 with\n  | 0 => { r with m0 := v }\n  | 1 => { r with m1 := v }\n  | 2 => { r with m2 := v }\n  | _ => { r with m3 := v }\n\nstructure Instr6 where\n  (mode : Nat)\n  (op : Bool)\n  (imm : Nat)\n  (jnz : Bool)\n  deriving DecidableEq\n\nstructure SoC7State where\n  (pc : Nat)\n  (acc : Nat)\n  (ptr : Nat)\n  (ram : Ram4)\n  (rxq : Nat)\n  deriving DecidableEq\n\ndef stepSoC7 (rom : Nat \u2192 Instr6) (runEn : Bool) (s : SoC7State) : SoC7State :=\n  if !runEn then s else\n  let ins := rom (s.pc % 4)\n  let nxt := (s.pc + 1) % 4\n  if ins.jnz then { s with pc := if s.acc % 4 != 0 then ins.imm % 4 else nxt }\n  else match ins.mode % 4 with\n    | 0 => { s with pc := nxt, acc := if ins.op then (s.acc + ins.imm) % 4 else Nat.xor (s.acc % 4) (ins.imm % 4) }\n    | 1 => { s with pc := nxt, ptr := if ins.op then s.acc % 4 else ins.imm % 4 }\n    | 2 => if ins.op then { s with pc := nxt, ram := ramWrite s.ram s.ptr s.acc } else { s with pc := nxt, acc := ramRead s.ram s.ptr }\n    | _ => if ins.op then { s with pc := nxt, rxq := coprocSpec s.acc } else { s with pc := nxt, acc := s.rxq % 4 }\n\ndef autoPipelineRom : Nat \u2192 Instr6\n  | 0 => \u27e80, true, 2, false\u27e9\n  | 1 => \u27e83, true, 0, false\u27e9\n  | 2 => \u27e83, false, 0, false\u27e9\n  | _ => \u27e82, true, 0, false\u27e9\n\ndef runAuto4 (s0 : SoC7State) : SoC7State :=\n  stepSoC7 autoPipelineRom true (stepSoC7 autoPipelineRom true (stepSoC7 autoPipelineRom true (stepSoC7 autoPipelineRom true s0)))\n\ntheorem coprocSpec_mod4 (v : Nat) : coprocSpec v % 4 = coprocSpec v := by\n  unfold coprocSpec\n  have hlt : v % 4 < 4 := Nat.mod_lt v (by decide)\n  match h : v % 4 with\n  | 0 => decide\n  | 1 => decide\n  | 2 => decide\n  | 3 => decide\n  | n + 4 => omega\n\ntheorem depth7_autonomous_coprocessor_soc_2bit_sound :\n    \u2200 (tx0 tx1 : Bool) (rom : Nat \u2192 Instr6) (s : SoC7State),\n      hwCoprocTransform tx0 tx1 = coprocSpec (pack2 tx0 tx1) \u2227\n      stepSoC7 rom false s = s \u2227\n      (rom (s.pc % 4) = \u27e83, true, 0, false\u27e9 \u2192 rom ((s.pc + 1) % 4) = \u27e83, false, 0, false\u27e9 \u2192\n        (stepSoC7 rom true (stepSoC7 rom true s)).acc = coprocSpec s.acc \u2227\n        (stepSoC7 rom true (stepSoC7 rom true s)).rxq = coprocSpec s.acc) := by\n  intro tx0 tx1 rom s\n  refine \u27e8?_, ?_, ?_\u27e9\n  \u00b7 cases tx0 <;> cases tx1 <;> decide\n  \u00b7 rfl\n  \u00b7 intro h0 h1\n    have hstep1 : stepSoC7 rom true s = { s with pc := (s.pc + 1) % 4, rxq := coprocSpec s.acc } := by\n      simp [stepSoC7, h0]\n    have hpc : ((s.pc + 1) % 4) % 4 = (s.pc + 1) % 4 := Nat.mod_mod (s.pc + 1) 4\n    have hstep2 : stepSoC7 rom true { s with pc := (s.pc + 1) % 4, rxq := coprocSpec s.acc } =\n        { s with pc := (((s.pc + 1) % 4) + 1) % 4, rxq := coprocSpec s.acc, acc := coprocSpec s.acc % 4 } := by\n      simp [stepSoC7, hpc, h1]\n    rw [hstep1, hstep2]\n    exact \u27e8coprocSpec_mod4 s.acc, rfl\u27e9\n\ntheorem depth7_autonomous_coprocessor_soc_2bit_witness :\n    \u2203 (s0 : SoC7State), (runAuto4 s0).rxq = 1 \u2227 (runAuto4 s0).acc = 1 \u2227 ramRead (runAuto4 s0).ram 0 = 1 := by\n  refine \u27e8\u27e80, 0, 0, \u27e80, 0, 0, 0\u27e9, 0\u27e9, ?_\u27e9\n  decide\n\nend AMB.Lumina.Depth7AutonomousCoprocessorSoC2Bit",
+      "mathematical_insight": "The Depth-7 Autonomous On-Manifold Co-Processor 2-Bit SoC establishes exact bit-level equivalence between the gate-level co-processor datapath `hwCoprocTransform` (implementing increment modulo 4 followed by MSB inversion) and the arithmetic specification `coprocSpec v = (((v % 4) + 1) % 4) ^^^ 2`. Because `coprocSpec v` strictly inhabits `{0, 1, 2, 3}`, any consecutive `CHAN_SEND` (mode 3, op = true) and `CHAN_RECV` (mode 3, op = false) instruction pair deterministically latches and recovers `coprocSpec s.acc` without truncation loss, while `runEn = false` acts as an exact state identity.",
+      "metrics": {
+        "hierarchy_depth": 7,
+        "coding_library_total_components": 16,
+        "logos_vm_instructions": 1143,
+        "encapsulated_extra_basins": 59,
+        "total_rk4_cycles_verified": 23,
+        "total_rk4_steps": 1279030,
+        "max_sacred_lockstep_err": 1.1368683772161603e-13,
+        "cross_target_waveguide_cycles": 92,
+        "csm_4_backends_verified": true,
+        "neon_rom": [
+          [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "stage_telemetry": {
+        "stage_a": {
+          "calls": 2,
+          "cost_usd": 0.157128,
+          "latency_sec": 56.32,
+          "thinking_tokens": 6085,
+          "visible_output_tokens": 1936,
+          "length_truncations": 0
+        },
+        "stage_b": {
+          "calls": 1,
+          "cost_usd": 0.049268,
+          "latency_sec": 16.57,
+          "thinking_tokens": 0,
+          "visible_output_tokens": 2070,
+          "length_truncations": 0
+        }
+      },
+      "verified_at": "2026-12-30T17:04:26.028829+00:00"
+    }
+  }
+}

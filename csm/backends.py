@@ -379,15 +379,148 @@ class WideWordWaveguideShadowBackend:
         )
 
 
-class UnifiedCSMBackendRegistry:
-    """Single registry dispatching across all three SOL compute substrates."""
+class NeuroSymbolicLeanPCCBackend:
+    """
+    Backend 4 (Opt-in `v0.64.0`): Proof-Carrying `Coding Library` Lumina Hardware +
+    32/64-Bit `SOL-WAVEGUIDE-RC2` Cross-Target Lowering + Lean 4.36.0 `[LEAN-PCC]` Audit.
+    """
 
-    def __init__(self) -> None:
+    backend_id = "neuro_symbolic_lean_pcc"
+
+    _ALLOWED_STANDARD_LEAN_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+    _DEFAULT_AUTONOMOUS_ROM: tuple[tuple[int, int, int, int, int, int], ...] = (
+        (0, 0, 1, 0, 1, 0),  # ADD 2         -> ACC = 2
+        (1, 1, 1, 0, 0, 0),  # CHAN_SEND     -> TX = (1, 2), on-manifold RXQ' = ((2+1)^2)&3 = 1
+        (1, 1, 0, 0, 0, 0),  # CHAN_RECV     -> ACC = RXQ = 1
+        (0, 1, 1, 0, 0, 0),  # STORE_IND [0] -> RAM[0] = 1
+    )
+
+    def execute(
+        self,
+        *,
+        component_name: str = "autonomous_coprocessor_soc_2bit",
+        rom_words: list[tuple[int, int, int, int, int, int]] | None = None,
+        run_en_sequence: list[int] | None = None,
+    ) -> CSMBackendResult:
+        _ensure_csm_paths()
+        from coding_library.library_agent import LuminaLibraryAgent
+        from pure_wave.lumina_compiler import LuminaAgent, LuminaCompiler
+        from sol_lumina_waveguide_bridge import (
+            execute_depth6_pointer_soc_on_waveguide,
+            execute_depth7_autonomous_soc_on_waveguide,
+            simulate_depth6_pointer_soc_reference,
+            simulate_depth7_autonomous_coprocessor_soc_reference,
+        )
+        from sol_sovereign_runtime import SovereignRuntimePolicy
+
+        lib = LuminaLibraryAgent()
+        target_name = component_name
+        if target_name not in lib.registry and component_name == "autonomous_coprocessor_soc_2bit":
+            if "pointer_coprocessor_soc_2bit" in lib.registry:
+                target_name = "pointer_coprocessor_soc_2bit"
+
+        meta = dict(lib.registry.get(target_name) or {})
+        code = lib.load_component(target_name) or ""
+        axioms = list(meta.get("axioms") or [])
+        lean_thm = str(meta.get("lean_theorem") or "")
+        lean_wit = str(meta.get("lean_witness") or "")
+        pcc_meta_ok = (
+            bool(code)
+            and meta.get("verification_status") == "VERIFIED_LEAN_PCC"
+            and bool(lean_thm)
+            and bool(lean_wit)
+            and set(axioms).issubset(self._ALLOWED_STANDARD_LEAN_AXIOMS)
+        )
+
+        # Compile Lumina hardware source into LogosVM physical manifold instructions
+        logos_op_count = 0
+        compile_ok = False
+        if code:
+            ns: dict[str, Any] = {}
+            exec(compile(code, f"<csm_pcc:{target_name}>", "exec"), {"LuminaAgent": LuminaAgent, "LuminaCompiler": LuminaCompiler}, ns)
+            agent_cls = None
+            for obj in ns.values():
+                if isinstance(obj, type) and issubclass(obj, LuminaAgent) and obj is not LuminaAgent:
+                    agent_cls = obj
+                    break
+            if agent_cls is not None:
+                agent_cls._source = code
+                prog = LuminaCompiler.compile_agent(agent_cls)
+                logos_op_count = len(prog)
+                compile_ok = logos_op_count > 0
+
+        rom = list(rom_words or self._DEFAULT_AUTONOMOUS_ROM)
+        seq = list(run_en_sequence or [1, 1, 1, 1, 0])
+
+        if target_name == "autonomous_coprocessor_soc_2bit":
+            ref_trace = simulate_depth7_autonomous_coprocessor_soc_reference(rom, seq)
+            wg32 = execute_depth7_autonomous_soc_on_waveguide(rom, seq, width=32, autotune=True)
+            wg64 = execute_depth7_autonomous_soc_on_waveguide(rom, seq, width=64, autotune=False)
+            alias_status = wg32["ram0_ram1_alias"]
+        else:
+            ref_trace = simulate_depth6_pointer_soc_reference(rom, seq)
+            wg32 = execute_depth6_pointer_soc_on_waveguide(rom, seq, width=32, autotune=True)
+            wg64 = execute_depth6_pointer_soc_on_waveguide(rom, seq, width=64, autotune=False)
+            alias_status = "NO_ALIAS"
+
+        waveguide_parity_ok = (
+            bool(wg32["oracle_match"])
+            and bool(wg64["oracle_match"])
+            and wg32["trace"] == ref_trace
+            and wg64["trace"] == ref_trace
+            and alias_status == "NO_ALIAS"
+        )
+
+        allow_prod = bool(SovereignRuntimePolicy().allow_production_execution)
+        immutable_ok, graph_sha, _ = verify_sacred_core_integrity()
+        verified = bool(
+            immutable_ok
+            and pcc_meta_ok
+            and compile_ok
+            and waveguide_parity_ok
+            and (allow_prod is False)
+        )
+
+        return CSMBackendResult(
+            backend_id=self.backend_id,
+            operation=f"lean_pcc_{target_name}_and_waveguide_rc2_parity",
+            verified=verified,
+            policy_status="ELIGIBLE" if verified else "QUARANTINE",
+            allow_production_execution=allow_prod,
+            authorized_claimed=False,
+            sacred_core_sha256=graph_sha,
+            sacred_core_immutable=immutable_ok,
+            metrics={
+                "component_name": target_name,
+                "coding_library_component_count": len(lib.list_components()),
+                "logos_vm_instructions": logos_op_count,
+                "lean_theorem": lean_thm,
+                "lean_witness": lean_wit,
+                "lean_axioms": axioms,
+                "waveguide_32b_autotune_parity": wg32["trace"] == ref_trace,
+                "waveguide_64b_strict_parity": wg64["trace"] == ref_trace,
+                "ram0_ram1_alias": alias_status,
+                "cycles_verified": len(seq),
+                "sovereign_shadow_lockdown": not allow_prod,
+            },
+        )
+
+
+class UnifiedCSMBackendRegistry:
+    """Single registry dispatching across SOL's physical, sheaf, waveguide, and Lean-PCC substrates."""
+
+    def __init__(self, *, include_neuro_symbolic_pcc: bool = False) -> None:
         self._backends: dict[str, Any] = {
             DiscreteWaveRK4Backend.backend_id: DiscreteWaveRK4Backend(),
             RiemannianSheafKernelBackend.backend_id: RiemannianSheafKernelBackend(),
             WideWordWaveguideShadowBackend.backend_id: WideWordWaveguideShadowBackend(),
         }
+        if include_neuro_symbolic_pcc:
+            self._backends[NeuroSymbolicLeanPCCBackend.backend_id] = NeuroSymbolicLeanPCCBackend()
+
+    @classmethod
+    def with_neuro_symbolic_pcc(cls) -> UnifiedCSMBackendRegistry:
+        return cls(include_neuro_symbolic_pcc=True)
 
     def list_backends(self) -> list[str]:
         return list(self._backends.keys())
