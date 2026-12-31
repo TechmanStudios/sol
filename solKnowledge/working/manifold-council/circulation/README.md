@@ -7,7 +7,7 @@
 
 This study accompanies [MNC-RD-001](../README.md). It has a narrower scope. It leaves the council proposal on hold and changes no physics, model, agent, benchmark, governance record or active work queue.
 
-[Graph census and reproduction](TOPOLOGY.md) · [Cloud prompt](CODEX_CLOUD.md) · [Local prompt](CODEX_LOCAL.md)
+[Gemini Carbon science directive · EVCP-H4](GEMINI_CARBON.md) · [Graph census and reproduction](TOPOLOGY.md) · [Cloud prompt](CODEX_CLOUD.md) · [Local prompt](CODEX_LOCAL.md)
 
 ## 1. What might persist?
 
@@ -74,8 +74,9 @@ Report both the absolute squared norm and the fraction. Mark $R$ undefined near 
 
 ## 5. Identity through persistence
 
-**EVCP-H4 · Fourth hypothesis · Deferred for later study**  
-This entry records a question. It leaves the current cloud and local runs unchanged.
+**EVCP-H4 · Fourth hypothesis · Science directive ready · Results pending**
+
+**December 30, 2026** — [Open the Gemini 4 Carbon directive for Antigravity](GEMINI_CARBON.md). The session tests whether a blinded observer can identify the same process after a change in the edges carrying its activity. The existing cloud and local replication prompts remain independent.
 
 [HYPOTHESIS] Can we recognize *which process continued* after its activity moved to different edges or its density profile changed? Two runs may recall the same four bits, yet only one may preserve the trajectory that carried them. Call a continuously traceable process **persistence**. If the observable pattern disappears and is recreated from a cue or stored state, report **reconstruction**. If the trace has gaps, continuity remains unknown.
 

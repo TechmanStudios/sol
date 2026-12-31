@@ -6,6 +6,16 @@
 **Research owner:** Techman Studios  
 **Authorization:** No implementation, experiment execution, model invocation, or promotion is authorized by this document.
 
+## Research notes and session directives
+
+| Document | Purpose |
+| --- | --- |
+| [Gemini Carbon science directive · EVCP-H4](circulation/GEMINI_CARBON.md) | Start the Antigravity investigation into whether signed circulation can identify a continuing process as its activity moves. |
+| [Circulation and cognitive persistence · SOL-EVCP-001](circulation/README.md) | Hypotheses, measurement methods, topology census and independent Codex prompts. |
+| [Frontier model council architecture review · December 30, 2026](SOL-Council-Architecture-Review-2026-12-30.md) | Read-only comparison with SOL v0.64.0, provider roles, integration gaps and a proposed offline evaluation. |
+
+The circulation study is independent of implementation. The offline council build remains on hold.
+
 ## 1. Research vision
 
 Investigate whether heterogeneous AI agents can participate in a shared, evolving SOL dynamical manifold rather than merely exchange messages through an externally scripted orchestration pipeline.
