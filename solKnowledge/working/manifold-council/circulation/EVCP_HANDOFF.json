@@ -1,0 +1,339 @@
+{
+  "investigation": "SOL-EVCP-001",
+  "status": "provisional",
+  "classification": "EXPLAINED",
+  "partial_classifications": {
+    "persistent_directed_transport": "NO DETECTABLE SIGNAL",
+    "projected_residual": "EXPLAINED",
+    "outside_triangle_span": "EXPLAINED",
+    "archive_reanalysis": "BLOCKED",
+    "independent_replication": "UNKNOWN"
+  },
+  "revision": {
+    "repository": "https://github.com/TechmanStudios/sol.git",
+    "branch": "main",
+    "sha": "c157f1e2d272f1982e24d5a6b68e36351414ef9c",
+    "initial_status": "clean",
+    "final_status": "clean",
+    "source_sha256": {
+      "tools/sol-core/sol_engine.py": "a0330418ffe7e728e7038becd73cf676860f1701294dde6c86907c6d880af72f",
+      "tools/sol-core/telemetry.py": "9674b5f15c42060d188d68401728a29115097054ba39d181c511da3e149bd590",
+      "tools/sol-core/sol_graph_kernel.py": "21893761511636d30fb8d689f88d3b17eac188b8d58e5756700ff90e4364d11c",
+      "tools/sol-core/sol_engine_backend_adapter.py": "bd6f7425c301644f85e3e4cb040d1c5ffd08bf7b080e6ab0a5b4499187d961d9",
+      "tools/sol-core/sol_engine.mjs": "18c1f488973c8d453953b8968cd0dc581208876459b8eeca74fb22fc1f131c02",
+      "tools/sol-core/README.md": "d6d012b5fb42325520f2f1731f2428f6a306641c3182b5658fdd7f0b297134fa",
+      "solMath_v2.tex": "98168b50d92f0e62f2b06361cb4faff634606e725e395b0412bf3e6be6f7da2c",
+      "sol_dashboard_v3_8_agentic.html": "5dca9b474648b0acb84f781ca60a614e142e11b8afa69140935b5a5a259fd71d"
+    }
+  },
+  "graph": {
+    "path": "tools/sol-core/default_graph.json",
+    "file_sha256": "d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc",
+    "edge_order_sha256": "102be6d1573ccc66cab3a116e278eab266d00ba7151dedbb3131c9db182d523d",
+    "encoding": "UTF-8 compact JSON array of [from,to] pairs in rawEdges order",
+    "nodes": 140,
+    "edges": 845,
+    "components": 1,
+    "cycle_dimension": 706,
+    "triangles": 1893,
+    "triangle_rank": 693,
+    "chordless_squares": 1454,
+    "combined_rank": 706,
+    "reference_sha": "1d8322e8cbf05d1bd35fd7ed87a42977f91196ae"
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "telemetry": false,
+    "bytecode": false
+  },
+  "config": {
+    "baseline": "fresh",
+    "backend": "dict",
+    "integration_mode": "forward_euler",
+    "rng_seed": 42,
+    "dt": 0.12,
+    "c_press": 0.1,
+    "damping": 0.2,
+    "cap_law": null,
+    "injection": {
+      "label": "grail",
+      "node_id": 1,
+      "amount": 50,
+      "before_step": 1,
+      "success": true
+    },
+    "steps": 200
+  },
+  "traces": {
+    "observed": "EVCP001-F01",
+    "unobserved_endpoint_control": "EVCP001-F02",
+    "endpoint_exact_match": true,
+    "eligible_archived_traces": 0,
+    "temporary_trace_sha256": "e9e65e3ee448f09f3b4c2becf9a901c932c4e45c22fa61f693bdb9dafdab1f52",
+    "derived_series": "EVCP001-F01.csv",
+    "derived_series_sha256": "54268c733829713b27498fde72a4ef056401ca7c30468a4a79ac6800cde02fce"
+  },
+  "frozen_protocol": {
+    "verbatim": "steps 1:200, separate stored, OR updated, AND transport, induced edge supports (full for stored); drop no small edges in fits. finite complete only. norm floor 1e-10; energy floor 1e-20; rank abs 1e-10; closure max abs 1e-9. first above-floor per series reference, signed physical vector cos >=.8 & norm >=10% ref for 5 consecutive incl ref, reverse cos<0; zero-pad changing supports, also full-awake separately. actual directed loop >1e-10 per edge same orientation 5 consecutive AND, rank by longest then bottleneck. compare .88 per update and gain-weighted innovation, phase, density. controls gradient, cycle, square, reversal, zero, disconnected.\n",
+    "sha256": "ebf90f8cba147e5cfa6d87967d441e8b5d96ba6f8aafaaf7484490bad916ec68",
+    "identity_reference_step": 1,
+    "gain_residual_reference_step": 2,
+    "gain_outside_reference_step": 2
+  },
+  "reproduction": {
+    "instructions": "Use an empty scratch directory with the pinned main checkout at sol/. Join observer_python_lines with newline characters into observe.py. Run the command below. The observer writes trace in scratch. See CLOUD_RESULTS.md for the projections and support rules.",
+    "command": "env -i PATH=\"$PATH\" SOL_TELEMETRY_ENABLED=false OTEL_SDK_DISABLED=true DO_NOT_TRACK=1 python -B -S observe.py",
+    "observer_python_lines": [
+      "import sys,json,hashlib",
+      "sys.path.insert(0,'sol/tools/sol-core')",
+      "from sol_engine import SOLEngine",
+      "import telemetry",
+      "assert not telemetry._TELEMETRY_ENABLED",
+      "def snap(e):",
+      " p=e.physics",
+      " return [e.step_count,e.t,[[v.get(k) for k in ('id','rho','semanticMass','z_gate','r_gate','isStellar','psi','isBattery')] for v in p.nodes],[[v[k] for k in ('from','to','flux','conductance','background')] for v in p.edges],p.vort_norm_global,p.vort_norm_global_ema]",
+      "e=SOLEngine.from_default_graph()",
+      "out=[snap(e)]",
+      "ok=e.inject('grail',50); assert ok",
+      "out.append(snap(e))",
+      "for i in range(200):",
+      " e.step()",
+      " out.append(snap(e))",
+      "s=json.dumps(out,separators=(',',':'),allow_nan=False).encode()",
+      "open('trace','wb').write(s)",
+      "print(hashlib.sha256(s).hexdigest(),e.backend,e.physics.integration_mode,ok,out[0][2][0],out[1][2][0],out[-1][:2],e.compute_metrics())",
+      "f=SOLEngine.from_default_graph()",
+      "assert f.inject('grail',50)",
+      "for i in range(200):f.step()",
+      "print(snap(f)==out[-1],e.physics.nodes==f.physics.nodes,e.physics.edges==f.physics.edges,e.compute_metrics()==f.compute_metrics())"
+    ],
+    "observer_sha256": "323284a185ab0b9e447175547934dd42eb14005d95707d6dbeeae2e0d744c6d8"
+  },
+  "values": {
+    "directed_loop_frames": {
+      "stored": 0,
+      "updated": 0,
+      "bilateral": 0
+    },
+    "longest_directed_loop_steps": 0,
+    "fully_awake_frames": 26,
+    "skipped_edge_frames": 1411,
+    "above_floor_stale_edge_frames": 1216,
+    "unilateral_updated_edge_frames": 15826,
+    "above_floor_bilateral_edge_frames": 147328,
+    "gain_range": [
+      0.3778935923369138,
+      2.1302867250163127
+    ],
+    "energies_and_fractions": {
+      "stored_identity": {
+        "total_energy": {
+          "maximum": 1.489147675417557,
+          "endpoint": 1.2914014260141262
+        },
+        "residual_energy": {
+          "maximum": 0.0015912780825491368,
+          "endpoint": 0.0002850010974564257
+        },
+        "outside_energy": {
+          "maximum": 3.922178755347113e-06,
+          "endpoint": 2.579838222698953e-06
+        },
+        "residual_fraction": {
+          "maximum": 0.015072131495626452,
+          "endpoint": 0.00022069132936926783
+        },
+        "outside_fraction": {
+          "maximum": 2.8647564863378188e-06,
+          "endpoint": 1.9977043316899148e-06
+        }
+      },
+      "stored_gain": {
+        "total_energy": {
+          "maximum": 1.5055258797669224,
+          "endpoint": 1.3133143117540946
+        },
+        "residual_energy": {
+          "maximum": 0.06902285502794749,
+          "endpoint": 0.06006168554353837
+        },
+        "outside_energy": {
+          "maximum": 2.5799514417088104e-05,
+          "endpoint": 2.530606557722581e-05
+        },
+        "residual_fraction": {
+          "maximum": 0.04661086357552324,
+          "endpoint": 0.045732910245467835
+        },
+        "outside_fraction": {
+          "maximum": 1.926885692993508e-05,
+          "endpoint": 1.926885692993508e-05
+        }
+      },
+      "updated_identity": {
+        "total_energy": {
+          "maximum": 1.4890657139590635,
+          "endpoint": 1.2914014260141262
+        },
+        "residual_energy": {
+          "maximum": 0.0015905819908186513,
+          "endpoint": 0.0002850010974564257
+        },
+        "outside_energy": {
+          "maximum": 3.895881063842944e-06,
+          "endpoint": 2.579838222698953e-06
+        },
+        "residual_fraction": {
+          "maximum": 0.015071646617150374,
+          "endpoint": 0.00022069132936926783
+        },
+        "outside_fraction": {
+          "maximum": 2.8647564863378188e-06,
+          "endpoint": 1.9977043316899148e-06
+        }
+      },
+      "updated_gain": {
+        "total_energy": {
+          "maximum": 1.5055258797669224,
+          "endpoint": 1.3133143117540946
+        },
+        "residual_energy": {
+          "maximum": 0.06902285502794749,
+          "endpoint": 0.06006168554353837
+        },
+        "outside_energy": {
+          "maximum": 2.5760721675519786e-05,
+          "endpoint": 2.530606557722581e-05
+        },
+        "residual_fraction": {
+          "maximum": 0.04660450594570705,
+          "endpoint": 0.045732910245467835
+        },
+        "outside_fraction": {
+          "maximum": 1.926885692993508e-05,
+          "endpoint": 1.926885692993508e-05
+        }
+      },
+      "bilateral_identity": {
+        "total_energy": {
+          "maximum": 1.4877019790365997,
+          "endpoint": 1.2914014260141262
+        },
+        "residual_energy": {
+          "maximum": 0.0015905819908186513,
+          "endpoint": 0.0002850010974564257
+        },
+        "outside_energy": {
+          "maximum": 3.895881063842944e-06,
+          "endpoint": 2.579838222698953e-06
+        },
+        "residual_fraction": {
+          "maximum": 0.015050314979614768,
+          "endpoint": 0.00022069132936926783
+        },
+        "outside_fraction": {
+          "maximum": 2.8664254698642296e-06,
+          "endpoint": 1.9977043316899148e-06
+        }
+      },
+      "bilateral_gain": {
+        "total_energy": {
+          "maximum": 1.5050947402977133,
+          "endpoint": 1.3133143117540946
+        },
+        "residual_energy": {
+          "maximum": 0.06902284546490713,
+          "endpoint": 0.06006168554353837
+        },
+        "outside_energy": {
+          "maximum": 2.5760721675519786e-05,
+          "endpoint": 2.530606557722581e-05
+        },
+        "residual_fraction": {
+          "maximum": 0.04648296462055183,
+          "endpoint": 0.045732910245467835
+        },
+        "outside_fraction": {
+          "maximum": 1.926885692993508e-05,
+          "endpoint": 1.926885692993508e-05
+        }
+      }
+    },
+    "weighted_bilateral": {
+      "residual_lag1_median_cosine": -0.99785106,
+      "residual_lag2_median_cosine": 0.9999993,
+      "outside_lag1_median_cosine": -0.97577588,
+      "outside_lag2_median_cosine": 0.99997124,
+      "negative_adjacent_cosines_each": 198,
+      "longest_reference_aligned_residual_steps": 1,
+      "peak_outside_step": 184
+    },
+    "square": {
+      "step": 184,
+      "node_ids": [
+        93,
+        107,
+        116,
+        138,
+        93
+      ],
+      "traversal_flux": [
+        -0.00745448,
+        0.00091316,
+        0.00707403,
+        -0.00191983
+      ],
+      "directed": false
+    },
+    "sleeping_edge": {
+      "edge": [
+        7,
+        6
+      ],
+      "flux": -0.005492741510873,
+      "sleeping_steps_inclusive": [
+        167,
+        182
+      ]
+    },
+    "initial_density": 50,
+    "final_density": 38.500730996652905,
+    "final_grail_density": 11.979741921703805,
+    "decay_only_endpoint_norm": 1.345862938916426e-12
+  },
+  "controls": {
+    "analysis_only_passed": [
+      "weighted gradient",
+      "known triangle cycle",
+      "triangle-free square",
+      "sign reversal",
+      "zero flow",
+      "disconnected graph",
+      "gradient plus cycle"
+    ],
+    "absolute_tolerance": 1e-12,
+    "maximum_divergence_error": 7.65499e-14,
+    "maximum_decomposition_reconstruction_error": 1.73472e-18,
+    "maximum_triangle_orthogonality_error": 3.08066e-18,
+    "direct_qr_peak_crosscheck_error": 1.66556e-15,
+    "maximum_flux_update_error": 3.469446951953614e-18,
+    "maximum_density_update_error": 1.7763568394002505e-15,
+    "maximum_weight_normalized_innovation_error": 4.163336342344337e-17,
+    "directed_graph_crosscheck": "SCC and topological sort"
+  },
+  "uncertainties": [
+    "Independent replication UNKNOWN",
+    "External signed archive availability UNKNOWN",
+    "Other backend outcomes UNKNOWN",
+    "Sleeping edge gains are metric only",
+    "One trajectory",
+    "Raw trace temporary"
+  ],
+  "local_followups": [
+    "Verify source, graph and trace hashes before comparison",
+    "Recompute projections and signed loops independently",
+    "Separate different versions, histories and backends"
+  ]
+}

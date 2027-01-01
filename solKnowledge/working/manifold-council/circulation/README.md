@@ -1,7 +1,9 @@
 # Emergent circulation and cognitive persistence in SOL
 
 **SOL-EVCP-001 · Research direction 0.2 · Techman Studios · 2026-12-29**  
-**Status** — Static graph census complete. Dynamic evidence pending. Observation only.
+**Status** — Cloud observation complete. Independent replication pending. Observation only.
+
+[EVIDENCE] The [cloud result](CLOUD_RESULTS.md) found **zero directed loops in 200 post-input frames** of the default Python example. The gain-weighted component outside the triangle span reversed direction on successive steps. See the [replication handoff](EVCP_HANDOFF.json) for revision, protocol and measurements.
 
 **Can SOL retain information in the way activity moves, even after the density pattern that started it has changed?** Look for the same signed flow around a region after an input ends. Then test whether that flow helps predict what SOL does next when density alone gives an incomplete answer.
 

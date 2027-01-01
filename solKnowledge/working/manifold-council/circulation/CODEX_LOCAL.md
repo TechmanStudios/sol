@@ -1,6 +1,6 @@
 # SOL-EVCP-001 · Local replication
 
-Open the local SOL workspace. Paste the block and append the cloud response or its EVCP_HANDOFF block when available. The local run can start independently.
+Open the local SOL workspace. Paste the block and append the [cloud handoff](EVCP_HANDOFF.json) from the [measured example](CLOUD_RESULTS.md). The local run can start independently.
 
 ```text
 Replicate SOL-EVCP-001 locally. Does a signed circulation pattern persist beyond an input, and does it predict a later route or recall outcome beyond simpler state variables? Measure existing physics only. Treat the cloud answer as a claim to check independently.
